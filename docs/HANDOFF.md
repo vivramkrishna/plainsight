@@ -6,7 +6,9 @@ Newest entries at the top of each section. Date every entry.
 
 ## Status
 
-_(Claude writes `Scaffold ready` here once the scaffold is committed.)_
+**Scaffold ready** · 2026-11-21 · commit `4aa98ba` on `main`. Worktree `~/Work/code/plainsight-codex` exists on
+`codex/a0-start`. Run `npm install` there first. `npm test` (38 tests), `npm run typecheck`, `npm run lint` are green on `main`.
+Start Wave A (see *Requests to Codex*).
 
 ## Contracts (Claude-owned; build against them, never edit)
 
