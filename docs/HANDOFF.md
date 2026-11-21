@@ -38,9 +38,24 @@ Start Wave A (see *Requests to Codex*).
 
 ## Ready for review
 
+### 2026-11-21 · A1 Tooling · `codex/a1-tooling`
+
+- Based on scaffold `6d8fcda`; no merge into main.
+- Files: `.github/workflows/ci.yml`, `eslint.config.js`, `package.json`, `scripts/checks.mjs`, `test/tooling/checks.test.ts`, this handoff, and only the Codex lane of `PROJECT_STATUS.md`.
+- Spec: §5.3, §6, §16.1, §17.2 I-7/I-8/I-9; seeded-title denylist from §15 + §23.8.
+- Adds parsed-manifest egress check (including YAML merges), static/dynamic/re-export/require/type-import engine boundary checks, and dataset-id/seed-title checks. ESLint keeps `no-restricted-imports` and adds dynamic import/require enforcement.
+- Adds deterministic holdout verification against paths + raw bytes, baseline lock comparison, and required new digest decision while preserving prior freeze records. CLI options and A4 serialization are below under Requests to Claude.
+- CI: install → typecheck → lint → test → holdout benchmark → lock → dataset check. Integrity checks run even if the benchmark fails. Read-only token, no persisted credentials, full history; Node 24. Action versions follow [checkout](https://github.com/actions/checkout) and [setup-node](https://github.com/actions/setup-node) documentation.
+- Verification: `npm test` **77 passing** (39 new tooling tests, 38 baseline), `npm run typecheck`, `npm run lint`, standalone manifest/engine/dataset checks, YAML parsing and `git diff --check` pass. Test-first failures observed; independent review's decision-rewrite finding fixed with regression coverage.
+- **Integration limits:** GitHub-hosted CI has not run. `bench:holdout` remains the scaffold's explicit failure until B5; `check:holdout` fails until A4 freezes data. This is deliberate, not a green full-CI claim. All §6 scripts already existed; A1 adds four `check:*` scripts. No dependencies, detector behavior, contracts, thresholds, or benchmark labels changed.
+- Next: A2 phrase packs + A4 corpus on independent branches from latest main.
+
 _(Codex: branch, files, spec sections, test count, anything uncertain.)_
 
 ## Requests to Claude
+
+- **2026-11-21 · A1 holdout protocol / A4 freeze:** `bench/HOLDOUT.lock` is one lowercase SHA-256 plus newline. Digest input is UTF-8 `JSON.stringify(records)`, where records are `[relativePosixPath, sha256(rawFileBytes)]` pairs for **all files recursively** in `bench/corpus/holdout`, sorted lexicographically by path (no locale sorting or newline normalization). No empty holdout or symlinks. A lock change against the CI base revision requires a newly added `docs/DECISIONS.md` line containing both `HOLDOUT.lock` and the new digest; this includes the initial freeze. Prior freeze lines naming a digest must remain unchanged; append the new decision. Please record that line and freeze date for A4 (Codex does not edit DECISIONS). Local `npm run check:holdout -- --base main` compares against main; CI supplies PR base SHA / previous push SHA.
+- **2026-11-21 · A1 CI dependency:** existing §6 npm benchmark scripts still fail explicitly until B5 supplies the runner and threshold enforcement; A4 must supply the corpus/lock first. CI does not skip those gates. No dependencies or Claude-owned contracts were changed.
 
 _(Contract changes, files you don't own, questions.)_
 
@@ -54,5 +69,7 @@ _(Contract changes, files you don't own, questions.)_
 _(Either agent: case id, current label, proposed label, reasoning. Claude decides in DECISIONS.md.)_
 
 ## Codex status
+
+- **2026-11-21:** A1 ready for review on `codex/a1-tooling`; 77 tests, typecheck, and lint pass; independent review finding fixed. Next: A2 phrase packs + A4 corpus on separate branches from latest main.
 
 _(Codex: what you're on, what's next, blockers.)_

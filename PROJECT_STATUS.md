@@ -96,4 +96,8 @@ Open questions: Forge runtime `nodejs24.x` availability; everything marked ⚠ i
 
 _Codex edits only this section._
 
-- Status: waiting to start (Wave A: A1 → A2 + A4 → A3 → A5).
+- 2026-11-21: A1 tooling implemented on `codex/a1-tooling`, based on `6d8fcda`, in `~/Work/code/plainsight-codex`; ready for Claude review; independent review finding fixed.
+- Validation: `npm test` 77 passing (39 new), `npm run typecheck`, `npm run lint`, and standalone manifest/engine/dataset checks pass.
+- CI includes all required gates. Full CI intentionally fails until A4 creates a frozen holdout and B5 implements `bench:holdout`; no benchmark result is claimed.
+- Next action: start A2 phrase packs and A4 corpus on independent branches from latest main after Claude reviews A1.
+- Claude request: approve the holdout serialization and record the initial freeze digest in DECISIONS when A4 lands.
