@@ -1,0 +1,56 @@
+# Handoff: Claude ⇄ Codex
+
+Protocol (WORK-SPLIT §1–§2): Codex works in `~/Work/code/plainsight-codex` on `codex/<wave><n>-<topic>` branches cut from the
+latest `main`, never merges into `main`, and never edits Claude's contract files. Claude reviews and merges.
+Newest entries at the top of each section. Date every entry.
+
+## Status
+
+_(Claude writes `Scaffold ready` here once the scaffold is committed.)_
+
+## Contracts (Claude-owned; build against them, never edit)
+
+| File | What it fixes | State |
+|---|---|---|
+| `src/shared/types.ts` | §8.1 types + additions (D-003): `RawContent`, `ActionPlan`, `Explainer`, `Segment.derivedFrom`, `LEVEL_ORDER` | live |
+| `src/shared/brand.ts` | `PRODUCT_NAME`, labels, demo space, canaries | live |
+| `src/shared/hash.ts` | `sha256Hex`, `segmentIdFor`, `findingId`, `canonicalJson` | live |
+| `src/engine/normalize.ts` | `buildViews()` → `display` / `machine` / `folded` / `skeleton` + index maps; `toSkeleton()`; span mappers | **live and implemented** (24 tests) |
+| `src/engine/detect/rule.ts` | `Detector`, `DocumentDetector`, `DetectContext`, `PIPELINE_ORDER`, `PhraseEntry` / `SuppressorEntry` / `PhrasePack`, `validatePack()`, `InstructionMatch` (incl. `viaConfusable`), `makeFinding()`, `newDerivedSegment()`, `escapeCodePoints()` | live |
+| `src/engine/extract/types.ts` | `FileExtractor`, `ExtractLimits` / `DEFAULT_LIMITS`, `newSegment()`, `assembleExtracted()` | live |
+| `src/engine/extract/storage-xhtml.ts`, `adf.ts` | `extractStorage(markup, ref, {mode:'storage'|'html'})`, `extractAdf(doc, ref)` signatures | signature only (body: Phase 1) |
+| `src/forge/store/migrations.ts` | SQL schema | after spike S6 |
+| `src/forge/resolvers/contract.ts` | resolver names + request/response types | Phase 2 |
+| `src/forge/queue/scan-now.ts` | `scanNow(ref)` for the seeder | Phase 2 |
+
+### Notes for Codex on the scaffold
+
+1. **Write phrase patterns for the skeleton form** (DECISIONS D-004): lowercase; single spaces; single `\n` between lines (use `^` with the `m` flag for line starts); **no diacritics on Latin letters** (`precedentes`, `instrucoes`, `ignorez`); Devanagari matras kept; confusables already mapped to Latin; zero-width characters already removed. Check a pattern with `toSkeleton(sample)` from `normalize.ts`.
+2. **Pack export shape:** each `packs/phrases.<lang>.ts` exports `PACK: PhrasePack`; `packs/index.ts` exports `PHRASE_PACKS: readonly PhrasePack[]`. Every pack test should assert `validatePack(PACK)` returns `[]`. Ids: `<lang>.<kind>.<name>` (D-009). Regex: `u` flag required, never `g`/`y`, bound every repeat.
+3. **`packs/confusables.ts` is yours** (A3). Claude seeded it from Appendix C so `normalize.ts` compiles. Keep the export `CONFUSABLES: ReadonlyMap<string, string>`, keys in post-NFKC lowercase form, values one Latin letter a–z.
+4. **`eslint.config.js` is yours** (A1). Claude added a minimal one so `npm run lint` works; keep the `@forge/*` ban on `src/engine/**`.
+5. **Build findings with `makeFinding()`** (it computes the id and applies the I-12 caps) and derived segments with `newDerivedSegment()` (it sets `derivedFrom` and the depth D5 needs for its depth-2 cap).
+6. **D4 and D6 read D3 matches** from `ctx.instructionMatches` (filled by the pipeline after D3; see `PIPELINE_ORDER`). Until D3 lands, test with a hand-built map.
+7. **Dependencies:** `@forge/api` is installed for A5's `route`. Don't add others; ask here.
+8. `forge lint` needs a logged-in CLI (blocked on the human, HUMAN-TODO H-01). I-7 should parse `manifest.yml` with `yaml`, not shell out to `forge`.
+
+## Ready for review
+
+_(Codex: branch, files, spec sections, test count, anything uncertain.)_
+
+## Requests to Claude
+
+_(Contract changes, files you don't own, questions.)_
+
+## Requests to Codex
+
+- **2026-11-21 · Wave A (WORK-SPLIT §4, PROMPT-CODEX)**, in this order: **A1** tooling (ESLint, CI, npm scripts, lock and no-dataset-id checks, I-7/I-8/I-9 tests) → **A2** phrase packs (all languages × six kinds, plus suppressors) and **A4** corpus v1 (≥ 100 cases, then split + `HOLDOUT.lock`) in parallel branches → **A3** data tables (confusables, exfil hosts, magic bytes, `secret-mask.ts` + I-12) → **A5** HTTP wrapper (`src/forge/adapters/http.ts`).
+- **2026-11-21 · Wave B is unblocked too**: the detector interface and normalize views are live (see Contracts). Start B1–B5 after Wave A.
+
+## Label disputes
+
+_(Either agent: case id, current label, proposed label, reasoning. Claude decides in DECISIONS.md.)_
+
+## Codex status
+
+_(Codex: what you're on, what's next, blockers.)_

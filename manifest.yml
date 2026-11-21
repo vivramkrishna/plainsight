@@ -1,0 +1,23 @@
+# Manifest STUB from the scaffold. Owner: Claude. The full module set (§7) lands module by module as each
+# Phase 0 spike confirms its shape; run `forge lint` after every change.
+# The app id is replaced by `forge register` during Phase 0 setup (docs/HUMAN-TODO.md).
+# Never add permissions.external: zero egress is a product promise (§5.3 rule 9, invariant I-7).
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+
+modules:
+  trigger:
+    - key: lifecycle-events
+      function: on-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+  function:
+    - key: on-lifecycle
+      handler: forge/triggers/lifecycle.handler
+
+permissions:
+  scopes:
+    - storage:app
