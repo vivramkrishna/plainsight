@@ -261,24 +261,43 @@ export async function listSpaces(req: Requester, max = 250): Promise<SpaceSummar
   return paginate<SpaceSummary>(req, route`/wiki/api/v2/spaces?limit=50&status=current`, (next) => assumeTrustedRoute(`/wiki${relNext(next)}`), max);
 }
 
-export interface SearchHit {
+export interface SpaceContentItem {
   id: string;
-  type: 'page' | 'blogpost' | string;
+  kind: 'page' | 'blogpost';
   title?: string;
-  space?: { key?: string };
+  modifiedAt?: number;
 }
 
-/** CQL content search (§9.2). `next` links are followed as relative paths only. */
-export async function searchCql(req: Requester, cql: string, max: number): Promise<SearchHit[]> {
-  const out: SearchHit[] = [];
-  let r: { results?: SearchHit[]; _links?: { next?: string } } = await getJson(req, route`/wiki/rest/api/content/search?cql=${cql}&limit=50&expand=space`);
-  for (;;) {
-    out.push(...(r.results ?? []));
-    const next = r._links?.next;
-    if (!next || out.length >= max) break;
-    r = await getJson(req, assumeTrustedRoute(`/wiki${relNext(next)}`));
+/**
+ * Pages and blog posts in a space, most recently modified first, through the v2 API (§9.2). Replaces CQL search,
+ * which needs the extra `search:confluence` scope (live 401 "scope does not match", VERIFY-LOG V-150). With
+ * `sinceMs`, listing stops at the first item modified before it (the lists are sorted newest first).
+ */
+export async function listSpaceContent(req: Requester, spaceId: string, opts: { sinceMs?: number; max: number }): Promise<SpaceContentItem[]> {
+  const out: SpaceContentItem[] = [];
+  const kinds = [
+    { kind: 'page' as const, first: route`/wiki/api/v2/spaces/${spaceId}/pages?sort=-modified-date&limit=250&status=current` },
+    { kind: 'blogpost' as const, first: route`/wiki/api/v2/spaces/${spaceId}/blogposts?sort=-modified-date&limit=250&status=current` },
+  ];
+  for (const { kind, first } of kinds) {
+    let r: { results?: { id: string | number; title?: string; version?: { createdAt?: string } }[]; _links?: { next?: string } } = await getJson(req, first);
+    let stop = false;
+    for (;;) {
+      for (const item of r.results ?? []) {
+        const modifiedAt = item.version?.createdAt ? Date.parse(item.version.createdAt) : undefined;
+        if (opts.sinceMs !== undefined && modifiedAt !== undefined && modifiedAt < opts.sinceMs) {
+          stop = true;
+          break;
+        }
+        out.push({ id: String(item.id), kind, ...(item.title ? { title: item.title } : {}), ...(modifiedAt !== undefined ? { modifiedAt } : {}) });
+        if (out.length >= opts.max) return out;
+      }
+      const next = r._links?.next;
+      if (stop || !next) break;
+      r = await getJson(req, assumeTrustedRoute(`/wiki${relNext(next)}`));
+    }
   }
-  return out.slice(0, max);
+  return out;
 }
 
 function relNext(next: string): string {

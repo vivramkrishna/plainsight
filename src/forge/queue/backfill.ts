@@ -3,7 +3,8 @@
 import type { ContentRef } from '../../shared/types';
 import { ENGINE_VERSION } from '../../engine/version';
 import type { Deps } from '../deps';
-import { searchCql, listSpaces } from '../adapters/confluence';
+import { listSpaceContent, listSpaces } from '../adapters/confluence';
+import { findSpace } from '../adapters/confluence-write';
 import { listStale } from '../store/content-state';
 import { purgeFindings } from '../store/findings';
 import { purgeScans } from '../store/scans';
@@ -47,11 +48,13 @@ export async function startBackfill(deps: Deps, actor: string, spaceKeys?: strin
 export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<number> {
   await ensureSchema(deps.migrations, deps.kv);
   if (job.kind === 'seed') return (await runSeed(deps, job.actor ?? 'app', job.jiraProjectKey)).pages.length;
-  const cql = job.cql ?? `space = "${job.spaceKey!.replace(/"/g, '')}" and type in (page, blogpost) order by lastmodified desc`;
-  const hits = await searchCql(deps.asApp.confluence, cql, job.maxItems);
-  const jobs: ScanJob[] = hits
-    .filter((h) => h.type === 'page' || h.type === 'blogpost')
-    .map((h) => ({ ref: { product: 'confluence', kind: h.type as 'page' | 'blogpost', id: String(h.id), ...(h.space?.key ? { spaceKey: h.space.key } : {}), ...(h.title ? { title: h.title } : {}) }, reason: job.reason, runId: job.runId }));
+  const space = job.spaceKey ? await findSpace(deps.asApp.confluence, job.spaceKey) : undefined;
+  const items = space ? await listSpaceContent(deps.asApp.confluence, space.id, { max: job.maxItems, ...(job.sinceMs !== undefined ? { sinceMs: job.sinceMs } : {}) }) : [];
+  const jobs: ScanJob[] = items.map((h) => ({
+    ref: { product: 'confluence', kind: h.kind, id: h.id, spaceKey: space!.key, ...(h.title ? { title: h.title } : {}) },
+    reason: job.reason,
+    runId: job.runId,
+  }));
   await enqueueNow(deps.scanQueue, jobs);
   const p = await deps.kv.get<BackfillProgress>(progressKey(job.runId));
   if (p) {
@@ -65,8 +68,12 @@ export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<
 export async function nightlySweep(deps: Deps): Promise<number> {
   await ensureSchema(deps.migrations, deps.kv);
   const runId = `nightly-${new Date(deps.clock.now()).toISOString().slice(0, 10)}`;
-  await deps.kv.set(progressKey(runId), { runId, spaces: ['*'], queued: 0, done: 0, startedAt: deps.clock.now(), status: 'running' } satisfies BackfillProgress, { value: 7, unit: 'DAYS' });
-  await deps.backfillQueue.push([{ body: { runId, cql: 'lastmodified >= now("-1d") and type in (page, blogpost) order by lastmodified desc', maxItems: NIGHTLY_MAX, reason: 'nightly' } }]);
+  const spaces = (await listSpaces(deps.asApp.confluence)).map((sp) => sp.key);
+  const sinceMs = deps.clock.now() - DAY;
+  await deps.kv.set(progressKey(runId), { runId, spaces, queued: 0, done: 0, startedAt: deps.clock.now(), status: spaces.length ? 'running' : 'done' } satisfies BackfillProgress, { value: 7, unit: 'DAYS' });
+  for (let i = 0; i < spaces.length; i += 50) {
+    await deps.backfillQueue.push(spaces.slice(i, i + 50).map((spaceKey) => ({ body: { runId, spaceKey, sinceMs, maxItems: NIGHTLY_MAX, reason: 'nightly' as const } })));
+  }
   const stale = await listStale(deps.db, ENGINE_VERSION, NIGHTLY_MAX);
   await enqueueNow(
     deps.scanQueue,

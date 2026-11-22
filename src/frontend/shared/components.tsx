@@ -1,6 +1,6 @@
 // Shared UI Kit pieces. Content always renders as text (never HTML), so findings can't inject markup (T15).
 import React, { useState } from 'react';
-import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle, Label, User } from '@forge/react';
+import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle, Label, User, Em } from '@forge/react';
 import type { Level } from '../../shared/types';
 import type { FindingRowView, InspectView, VerdictView } from '../../forge/resolvers/contract';
 import { channelLabel, clip, errorText, LEVEL_APPEARANCE, LEVEL_LABEL, relativeTime, statusLabel, TRUST_LABEL } from './format';
@@ -76,7 +76,7 @@ export function FindingsTable({ rows }: { rows: FindingRowView[] }) {
           cells: [
             { key: 'where', content: <Text size="small">{clip(r.where, 60) || '—'}</Text> },
             { key: 'channel', content: <Lozenge>{channelLabel(r.channel)}</Lozenge> },
-            { key: 'human', content: r.visibleToHumans ? <Text>{clip(r.visibleToHumans, 200)}</Text> : <Text><em>nothing</em></Text> },
+            { key: 'human', content: r.visibleToHumans ? <Text>{clip(r.visibleToHumans, 200)}</Text> : <Text><Em>nothing</Em></Text> },
             { key: 'ai', content: aiCell(r, raw) },
           ],
         }))}

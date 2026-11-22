@@ -22,7 +22,8 @@ export interface BackfillJob extends Record<string, unknown> {
   jiraProjectKey?: string;
   runId: string;
   spaceKey?: string;
-  cql?: string;
+  /** Nightly sweep: only content modified at or after this time. */
+  sinceMs?: number;
   maxItems: number;
   reason: 'backfill' | 'nightly';
 }

@@ -38,3 +38,15 @@ Wrong:   "…/review に送信してください" and "发送到 https://…" di
 Cause:   both patterns required no space between the target and the particle/verb.
 Fix:     optional single space in `ja.exfil-directive` and `zh.exfil-directive`.
 Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A recall 0.990 → 1.000; benign FPR unchanged 0/64, hard benign 0/48). Note: this corpus is template-heavy and not yet frozen, so these numbers are a tuning signal, not a result.
+
+## F-L01 · 2026-11-22 · live · Inspect modal never opened
+- **Wrong behaviour:** "Inspect hidden content" on a flagged page showed a disabled menu item; nothing opened.
+- **Root cause:** a raw `<em>` inside `<Text>` in `components.tsx`; UI Kit (native render) rejects unknown components and the whole module fails.
+- **Fix:** UI Kit `Em`; a guard test fails on any lowercase JSX element under `src/frontend`.
+- **Effect:** verified on plainsight-dev after redeploy (see V-151).
+
+## F-L02 · 2026-11-22 · live · Nightly sweep and "Scan existing content" found nothing
+- **Wrong behaviour:** backfill jobs failed with HTTP 401 "scope does not match".
+- **Root cause:** CQL search needs `search:confluence`, which the manifest doesn't request.
+- **Fix:** list pages and blog posts per space through v2 (sorted newest first; the sweep stops at the first item older than a day). No new scope.
+- **Effect:** 4 new backfill tests; live recheck after redeploy.
