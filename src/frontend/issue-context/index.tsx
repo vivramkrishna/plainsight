@@ -1,22 +1,36 @@
+// Jira issue context (§11.5): verdicts for the description and each comment, with the shared Inspect panel.
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Spinner, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Stack, Text } from '@forge/react';
 import { call, isFail } from '../shared/api';
-import { Pad, VerdictHeader } from '../shared/components';
-import type { IssueContextView } from '../../forge/resolvers/contract';
+import { ErrorBox, Loading, Pad, VerdictHeader } from '../shared/components';
+import { InspectPanel } from '../shared/inspect-panel';
+import type { Fail, IssueContextView } from '../../forge/resolvers/contract';
 
 function App() {
   const [v, setV] = useState<IssueContextView | undefined>();
-  const [err, setErr] = useState<string | undefined>();
+  const [err, setErr] = useState<Fail | undefined>();
+  const [open, setOpen] = useState<string | undefined>();
   useEffect(() => {
-    void call('getIssueContext', {}).then((r) => (isFail(r) ? setErr(r.error) : setV(r)));
+    void call('getIssueContext', {}).then((r) => (isFail(r) ? setErr(r) : setV(r)));
   }, []);
-  if (err) return <Pad><Text>Couldn't load: {err}</Text></Pad>;
-  if (!v) return <Pad><Spinner /></Pad>;
+  if (err) return <Pad><ErrorBox e={err} /></Pad>;
+  if (!v) return <Pad><Loading /></Pad>;
+  if (!v.items.length) return <Pad><Text>Not scanned yet. Plainsight checks work items when they are created or edited.</Text></Pad>;
   return (
     <Pad>
       <Stack space="space.200">
         {v.items.map((i) => (
-          <VerdictHeader key={i.item.contentId} v={i} />
+          <Stack key={i.item.contentId} space="space.100">
+            <Text weight="bold">{i.item.kind === 'jira-comment' ? 'Comment' : 'Description'}</Text>
+            <VerdictHeader v={i} />
+            {i.level !== 'SAFE' && i.scanned ? (
+              open === i.item.contentId ? (
+                <InspectPanel product="jira" contentId={i.item.contentId} />
+              ) : (
+                <Button onClick={() => setOpen(i.item.contentId)}>Inspect</Button>
+              )
+            ) : null}
+          </Stack>
         ))}
       </Stack>
     </Pad>

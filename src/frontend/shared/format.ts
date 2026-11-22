@@ -1,0 +1,70 @@
+// Pure UI helpers (tested in test/frontend). Copy follows §11.6: plain words, what was found, where, what we did.
+
+import type { Level, Mode, Trust } from '../../shared/types';
+
+export const LEVEL_LABEL: Readonly<Record<Level, string>> = { SAFE: 'Safe', SUSPICIOUS: 'Needs a look', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
+export const LEVEL_APPEARANCE: Readonly<Record<Level, 'success' | 'moved' | 'removed' | 'default'>> = { SAFE: 'success', SUSPICIOUS: 'moved', DANGEROUS: 'removed', UNKNOWN: 'default' };
+
+export const STATUS_LABEL: Readonly<Record<string, string>> = {
+  clear: 'Clear', flagged: 'Flagged', quarantined: 'Quarantined', released: 'Released', confirmed: 'Confirmed malicious',
+  ready_to_release: 'Ready to release', allowlisted: 'Reviewed safe', unknown: "Couldn't check", not_scanned: 'Not scanned yet',
+};
+
+export const MODE_LABEL: Readonly<Record<Mode, string>> = { observe: 'Observe (record only)', warn: 'Warn (label and notify)', quarantine: 'Quarantine (restrict until reviewed)' };
+export const MODE_OPTIONS = (Object.keys(MODE_LABEL) as Mode[]).map((m) => ({ label: MODE_LABEL[m], value: m }));
+
+export const TRUST_LABEL: Readonly<Record<Trust, string>> = { trusted: 'Trusted', internal: 'Internal', low: 'Low trust (guest, customer or app)', unknown: 'Unknown' };
+
+export const CHANNEL_LABEL: Readonly<Record<string, string>> = {
+  visible: 'Visible text', 'hidden-style': 'Hidden styling', 'invisible-unicode': 'Invisible characters', 'tag-smuggled': 'Unicode tags',
+  'vs-smuggled': 'Variation selectors', 'editor-only': 'Editor-only', metadata: 'Alt text / metadata', encoded: 'Encoded text',
+  attachment: 'Attachment', 'image-text': 'Text in image',
+};
+
+export const channelLabel = (c: string) => CHANNEL_LABEL[c] ?? c;
+export const statusLabel = (s: string) => STATUS_LABEL[s] ?? s;
+
+/** "3 minutes ago", "2 days ago"; `now` injectable for tests. */
+export function relativeTime(iso: string | undefined, now = Date.now()): string {
+  if (!iso) return '';
+  const t = Date.parse(iso.includes('T') || iso.endsWith('Z') ? iso : `${iso.replace(' ', 'T')}Z`);
+  if (!Number.isFinite(t)) return iso;
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  const unit = (n: number, u: string) => `${n} ${u}${n === 1 ? '' : 's'} ago`;
+  if (s < 60) return 'just now';
+  if (s < 3600) return unit(Math.floor(s / 60), 'minute');
+  if (s < 86_400) return unit(Math.floor(s / 3600), 'hour');
+  return unit(Math.floor(s / 86_400), 'day');
+}
+
+export const pct = (x: number | null | undefined) => (x === null || x === undefined ? 'n/a' : `${Math.round(x * 1000) / 10}%`);
+export const ms = (x: number | null | undefined) => (x === null || x === undefined ? 'n/a' : x < 1000 ? `${Math.round(x)} ms` : `${(x / 1000).toFixed(1)} s`);
+
+/** Textarea → list: one entry per line or comma, trimmed, de-duplicated, empty dropped. */
+export function parseList(text: string, lower = false): string[] {
+  const out = text.split(/[\n,]/).map((s) => s.trim()).filter(Boolean).map((s) => (lower ? s.toLowerCase() : s));
+  return [...new Set(out)];
+}
+
+/** Clip to n code points with an ellipsis. */
+export function clip(s: string | undefined, n: number): string {
+  if (!s) return '';
+  const cps = Array.from(s);
+  return cps.length <= n ? s : cps.slice(0, n - 1).join('') + '…';
+}
+
+/** Error text for a resolver failure, with the HTTP status and a next step (§11.3). */
+export function errorText(e: { error: string; status?: number }): string {
+  const next = e.status === 403 ? ' Ask a Confluence admin or a Plainsight reviewer.' : e.status === 404 ? ' Rescan the page, then try again.' : e.status && e.status >= 500 ? ' Try again; if it keeps failing, check the app logs.' : '';
+  return `${e.status ? `(${e.status}) ` : ''}${e.error}${next}`;
+}
+
+/** Progress 0..1 for a backfill run. */
+export const backfillFraction = (p: { done: number; spaces: string[]; status: string }) => (p.status === 'done' ? 1 : p.spaces.length ? Math.min(1, p.done / p.spaces.length) : 0);
+
+/** Keys for the queue's multi-select. */
+export const itemKey = (i: { product: string; contentId: string }) => `${i.product}:${i.contentId}`;
+export function parseItemKey(k: string): { product: 'confluence' | 'jira'; contentId: string } | undefined {
+  const m = /^(confluence|jira):([A-Za-z0-9_-]{1,64})$/.exec(k);
+  return m ? { product: m[1] as 'confluence' | 'jira', contentId: m[2]! } : undefined;
+}

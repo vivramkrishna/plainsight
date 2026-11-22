@@ -1,13 +1,30 @@
-// Shared UI Kit pieces. Text from content always renders as text (never HTML), so it is XSS-safe by construction.
-import React from 'react';
-import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
+// Shared UI Kit pieces. Content always renders as text (never HTML), so findings can't inject markup (T15).
+import React, { useState } from 'react';
+import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle, Label } from '@forge/react';
 import type { Level } from '../../shared/types';
 import type { FindingRowView, InspectView, VerdictView } from '../../forge/resolvers/contract';
+import { channelLabel, clip, errorText, LEVEL_APPEARANCE, LEVEL_LABEL, relativeTime, statusLabel, TRUST_LABEL } from './format';
 
-const APPEARANCE: Record<Level, 'success' | 'moved' | 'removed' | 'default'> = { SAFE: 'success', SUSPICIOUS: 'moved', DANGEROUS: 'removed', UNKNOWN: 'default' };
-const LABEL: Record<Level, string> = { SAFE: 'Safe', SUSPICIOUS: 'Needs a look', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
+export const LevelLozenge = ({ level }: { level: Level }) => (
+  <Lozenge appearance={LEVEL_APPEARANCE[level]} isBold={level === 'DANGEROUS'}>
+    {LEVEL_LABEL[level]}
+  </Lozenge>
+);
 
-export const LevelLozenge = ({ level }: { level: Level }) => <Lozenge appearance={APPEARANCE[level]} isBold={level === 'DANGEROUS'}>{LABEL[level]}</Lozenge>;
+export const Pad = ({ children }: { children: React.ReactNode }) => <Box padding="space.200">{children}</Box>;
+
+export const Loading = ({ label = 'Loading…' }: { label?: string }) => (
+  <Inline space="space.100" alignBlock="center">
+    <Spinner size="small" />
+    <Text>{label}</Text>
+  </Inline>
+);
+
+export const ErrorBox = ({ e, title = "Couldn't load this" }: { e: { error: string; status?: number }; title?: string }) => (
+  <SectionMessage appearance="error" title={title}>
+    <Text>{errorText(e)}</Text>
+  </SectionMessage>
+);
 
 export function VerdictHeader({ v }: { v: VerdictView }) {
   return (
@@ -19,63 +36,75 @@ export function VerdictHeader({ v }: { v: VerdictView }) {
       {v.detail.map((d, i) => (
         <Text key={i}>{d}</Text>
       ))}
-      {v.status === 'quarantined' ? <Text>Status: quarantined (restricted until someone reviews it).</Text> : null}
+      <Text size="small" color="color.text.subtlest">
+        {statusLabel(v.status)}
+        {v.scannedAt ? ` · checked ${relativeTime(v.scannedAt)}` : ''}
+        {v.allowlisted ? ` · reviewed safe by ${v.allowlisted.by}` : ''}
+      </Text>
     </Stack>
   );
 }
 
-function aiCell(r: FindingRowView) {
+function aiCell(r: FindingRowView, raw: boolean) {
+  if (raw && r.raw) return <Code>{r.raw}</Code>;
   return (
-    <Stack space="space.050">
-      <Text>
-        {r.highlight.prefix}
-        <Code>{r.highlight.match || r.aiReads}</Code>
-        {r.highlight.suffix}
-      </Text>
-      {r.raw ? <Text size="small">Raw: {r.raw}</Text> : null}
-    </Stack>
+    <Text>
+      {clip(r.highlight.prefix, 160)}
+      <Code>{clip(r.highlight.match || r.aiReads, 280)}</Code>
+      {clip(r.highlight.suffix, 160)}
+    </Text>
   );
 }
 
 export function FindingsTable({ rows }: { rows: FindingRowView[] }) {
-  if (!rows.length) return <Text>No findings.</Text>;
+  const [raw, setRaw] = useState(false);
+  if (!rows.length) return <Text>Nothing hidden or addressed to AI was found.</Text>;
+  const anyRaw = rows.some((r) => r.raw);
   return (
-    <DynamicTable
-      caption="What humans see vs what AI reads"
-      head={{ cells: [{ key: 'where', content: 'Where' }, { key: 'channel', content: 'Channel' }, { key: 'human', content: 'Visible to humans' }, { key: 'ai', content: 'What AI reads' }] }}
-      rows={rows.map((r) => ({
-        key: r.id,
-        cells: [
-          { key: 'where', content: <Text size="small">{r.where || '—'}</Text> },
-          { key: 'channel', content: <Lozenge>{r.channel}</Lozenge> },
-          { key: 'human', content: r.visibleToHumans ? <Text>{r.visibleToHumans.slice(0, 200)}</Text> : <Text><em>nothing</em></Text> },
-          { key: 'ai', content: aiCell(r) },
-        ],
-      }))}
-    />
+    <Stack space="space.100">
+      {anyRaw ? (
+        <Inline space="space.100" alignBlock="center">
+          <Toggle id="raw-toggle" isChecked={raw} onChange={() => setRaw(!raw)} />
+          <Label labelFor="raw-toggle">Show raw code points</Label>
+        </Inline>
+      ) : null}
+      <DynamicTable
+        caption="What humans see vs what AI reads"
+        head={{ cells: [{ key: 'where', content: 'Where' }, { key: 'channel', content: 'How it hides' }, { key: 'human', content: 'People see' }, { key: 'ai', content: 'AI reads' }] }}
+        rows={rows.map((r) => ({
+          key: r.id,
+          cells: [
+            { key: 'where', content: <Text size="small">{clip(r.where, 60) || '—'}</Text> },
+            { key: 'channel', content: <Lozenge>{channelLabel(r.channel)}</Lozenge> },
+            { key: 'human', content: r.visibleToHumans ? <Text>{clip(r.visibleToHumans, 200)}</Text> : <Text><em>nothing</em></Text> },
+            { key: 'ai', content: aiCell(r, raw) },
+          ],
+        }))}
+      />
+    </Stack>
   );
 }
 
 export function InspectBody({ v }: { v: InspectView }) {
+  const restrictFailed = v.actions.find((a) => a.type === 'restrict' && a.outcome === 'failed');
   return (
     <Stack space="space.200">
       <VerdictHeader v={v} />
       <FindingsTable rows={v.rows} />
       {v.provenance ? (
         <Text>
-          {v.provenance.seededByDemo ? 'Seeded by Plainsight demo' : `Added by ${v.provenance.authorAccountId ?? 'unknown'}`}
+          {v.provenance.seededByDemo ? 'Seeded by the Plainsight demo' : `Added by ${v.provenance.authorLabel ?? v.provenance.authorAccountId ?? 'an unknown author'}`}
           {v.provenance.version ? ` in version ${v.provenance.version}` : ''}
-          {v.provenance.stealthEdit ? ' · Stealth edit: visible text unchanged' : ''}
+          {v.provenance.trust !== 'unknown' ? ` · ${TRUST_LABEL[v.provenance.trust]}` : ''}
+          {v.provenance.stealthEdit ? ' · Stealth edit: the visible text did not change' : ''}
         </Text>
       ) : null}
-      {v.reach ? <Text>Readable by: {v.reach.summary}</Text> : null}
-      {v.actions.some((a) => a.type === 'restrict' && a.outcome === 'failed') ? (
-        <SectionMessage appearance="warning" title="Couldn't restrict">
-          <Text>The app lacks permission to restrict this page. Grant it permission in the space, or use Warn mode.</Text>
+      {v.reach ? <Text>Who could be affected: {v.reach.summary}</Text> : null}
+      {restrictFailed ? (
+        <SectionMessage appearance="warning" title="Couldn't restrict this page">
+          <Text>{clip(restrictFailed.detail, 200)}. Grant the app permission to restrict pages in this space, or use Warn mode.</Text>
         </SectionMessage>
       ) : null}
     </Stack>
   );
 }
-
-export const Pad = ({ children }: { children: React.ReactNode }) => <Box padding="space.200">{children}</Box>;
