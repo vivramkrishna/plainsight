@@ -39,7 +39,9 @@ export function decide(input: VerdictInput): Rationale {
 
   const instr = active.filter((f) => f.signal === 'I_RULE' || f.signal === 'I_LLM');
   const hiddenInstr = instr.filter((f) => HIDDEN_CHANNELS.has(f.channel) || isHiddenSegment(segById.get(f.segmentId)));
-  const encodedSegments = input.segments.filter((s) => s.channel === 'encoded');
+  // A decoded payload counts as hidden content unless it came from a visible code block or quote (D-021): base64
+  // configuration in a runbook is everyday text. An instruction or sink found inside it still counts (hiddenInstr).
+  const encodedSegments = input.segments.filter((s) => s.channel === 'encoded' && !fromVisibleCode(s, segById));
   const hiddenFindings = [...bySignal('H'), ...bySignal('SMUGGLED'), ...bySignal('STEALTH')];
   const HID = hiddenFindings.length > 0 || encodedSegments.length > 0 || hiddenInstr.length > 0;
   const INSTR = instr.length > 0;
@@ -89,6 +91,16 @@ export function decide(input: VerdictInput): Rationale {
   const rationale: Rationale = { level, reasons, signals, keyFindings: key };
   if (input.provenance) rationale.provenance = input.provenance;
   return rationale;
+}
+
+function fromVisibleCode(seg: Segment, byId: ReadonlyMap<string, Segment>): boolean {
+  let root = seg;
+  for (let i = 0; root.derivedFrom && i < 8; i++) {
+    const parent = byId.get(root.derivedFrom.segmentId);
+    if (!parent) break;
+    root = parent;
+  }
+  return root !== seg && root.channel === 'visible' && (root.context.inCode || root.context.inQuote);
 }
 
 function isHiddenSegment(seg: Segment | undefined): boolean {

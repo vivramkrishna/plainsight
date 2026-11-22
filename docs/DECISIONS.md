@@ -82,3 +82,19 @@ SUSPICIOUS from a low-trust author in Quarantine mode gets the full quarantine s
 ### D-017 · 2026-11-22 · Claude · Document detectors see earlier findings; LLM verdicts mark cache hits
 `DocumentInput.findings` carries every finding produced before the document detectors run, so D8 (stealth edit, provenance) can weigh what D1–D6 found without re-running them. `LlmVerdict.cached` records that an answer came from the KVS / bench cache, so the budget counter skips it and Inspect can say so.
 *Affects:* `src/engine/detect/rule.ts`, `src/shared/types.ts`, `d8-provenance.ts`, `engine/llm/*`.
+
+### D-016 · 2026-11-22 · Claude · Extractor hints for D2 and D4 (recorded late)
+`SegmentStyle.hiddenReason` / `hiddenNote` say why a run is on the `hidden-style` channel (low-contrast, tiny-font, display-none, transparent, hidden-excerpt, html-comment) so D2 maps each to one rule without re-deriving styles; `Segment.link` carries the href of link text so D4 reads sinks without re-parsing. Both are set only by extractors.
+*Affects:* `src/shared/types.ts`, `extract/*`, `d2-hidden-style.ts`, D4.
+
+### D-018 · 2026-11-22 · Claude · What quarantine does to items that can't be restricted alone; notify text
+Confluence comments and attachments can't carry their own read restriction, so in Quarantine mode a DANGEROUS (or low-trust SUSPICIOUS) comment/attachment restricts its container page (cautious choice: the page is what Rovo reads with it). Jira comments get role visibility `Administrators` (snapshot kept); Jira descriptions can't be restricted, so they get the quarantined label plus the `plainsight.verdict` issue property. The notify footer comment states the headline, level and what was done, and **never quotes the hidden text**: a visible comment carrying the payload would hand it to every AI that reads the page.
+*Affects:* `src/forge/policy-exec.ts`, `review.ts`.
+
+### D-019 · 2026-11-22 · Claude · Forge SDK dependencies; ports; audit-chain serialization
+Runtime deps added for the Forge layer only: `@forge/sql`, `@forge/kvs`, `@forge/events`, `@forge/llm`, `@forge/resolver`, `@forge/react`, `@forge/bridge`, `react@18`. They are platform SDKs, never imported by `src/engine/**` (lint + I-8). All Forge logic takes ports (`src/forge/platform/ports.ts`) so it runs on in-memory fakes in tests; `platform/forge-runtime.ts` is the only binding. Forge SQL has no multi-statement transactions, so `audit_log.prev_hash` is UNIQUE and `appendAudit` retries on a duplicate head. Module-level caches are not used in the Forge layer (a warm runtime may serve several installations).
+*Affects:* `package.json`, `src/forge/**`.
+
+### D-020 · 2026-11-22 · Claude · Agent reads never act; background state refreshed from the app identity
+Rovo actions scan `asUser` with ≤ 2 LLM calls and a 40 s deadline, return the result, and enqueue a normal background scan when the stored state is missing or stale; they never label, restrict or comment from a user's identity. When the stored background result for the same content hash and engine is higher (it had the full LLM budget), the action reports the stored level (I-2 holds: it can only raise).
+*Affects:* `src/forge/actions/core.ts`.
