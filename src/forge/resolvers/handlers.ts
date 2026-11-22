@@ -175,6 +175,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
       deps.kv.get<seed.SeedState>(seed.SEED_STATE_KEY), deps.kv.get<string>('backfill:latest'),
     ]);
     const progress = latest ? await deps.kv.get<BackfillProgress>(progressKey(latest)) : undefined;
+    const seedProgress = await deps.kv.get<seed.SeedProgress>(seed.SEED_PROGRESS_KEY);
     const view: OverviewView = {
       checklist: { demoLoaded: !!seedState, modeChosen: (await deps.kv.get('settings:v1')) !== undefined, anyScans: counts.total > 0 },
       stats: {
@@ -183,6 +184,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
       },
       recent: recent.map(queueRow), defaultMode: settings.defaultMode,
       ...(progress ? { latestBackfill: backfillView(progress) } : {}),
+      ...(seedProgress ? { seed: { status: seedProgress.status, created: seedProgress.created, total: seedProgress.total, ...(seedProgress.error ? { error: seedProgress.error } : {}) } } : {}),
     };
     return view;
   },

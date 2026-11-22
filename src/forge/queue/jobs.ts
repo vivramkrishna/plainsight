@@ -16,6 +16,10 @@ export interface ScanJob extends Record<string, unknown> {
 }
 
 export interface BackfillJob extends Record<string, unknown> {
+  /** 'seed' runs the demo seeder (§15) on this queue for its 600 s budget. */
+  kind?: 'space' | 'seed';
+  actor?: string;
+  jiraProjectKey?: string;
   runId: string;
   spaceKey?: string;
   cql?: string;

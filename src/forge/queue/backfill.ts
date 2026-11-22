@@ -12,6 +12,7 @@ import { loadSettings } from '../store/settings';
 import { appendAudit } from '../store/audit';
 import { ensureSchema } from '../store/migrations';
 import { enqueueNow, type BackfillJob, type ScanJob } from './jobs';
+import { runSeed } from '../seed/index';
 
 export interface BackfillProgress {
   runId: string;
@@ -45,6 +46,7 @@ export async function startBackfill(deps: Deps, actor: string, spaceKeys?: strin
 
 export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<number> {
   await ensureSchema(deps.migrations, deps.kv);
+  if (job.kind === 'seed') return (await runSeed(deps, job.actor ?? 'app')).pages.length;
   const cql = job.cql ?? `space = "${job.spaceKey!.replace(/"/g, '')}" and type in (page, blogpost) order by lastmodified desc`;
   const hits = await searchCql(deps.asApp.confluence, cql, job.maxItems);
   const jobs: ScanJob[] = hits

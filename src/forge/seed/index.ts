@@ -1,30 +1,138 @@
-// Demo data entry points. SIGNATURES (owner: Claude); the bodies are Codex's (C3, §15): create space PSDEMO,
-// pages 1–15, label plainsight-demo, Quarantine mode, scans via scanNow(), page 9 two-version sequence,
-// Jira demo items, "Remove demo data" (trash, not purge), and the live benchmark over seed:state.
+// Demo data (§15): space PSDEMO (PSDEMO2… if taken), pages 1–14 labelled plainsight-demo, Quarantine mode, scans
+// via scanNow (inline for page 9 v1 so the stealth edit has a previous state), "Remove demo data" (trash, not
+// purge), and the live check that re-scans the pages against their expected levels.
+// Seeding runs as a backfill-queue job (600 s budget); the resolver only enqueues it.
 
 import type { Level } from '../../shared/types';
+import { DEMO_SPACE, LABELS } from '../../shared/brand';
 import type { Deps } from '../deps';
 import type { LiveCheckRow } from '../resolvers/contract';
+import { addLabel } from '../adapters/confluence';
+import { createPage, createSpace, findPageByTitle, findSpace, trashPage, updatePage } from '../adapters/confluence-write';
+import { loadSettings, saveSettings } from '../store/settings';
+import { appendAudit } from '../store/audit';
+import { scanNow } from '../queue/scan-now';
+import { buildScanContext, fetchFor, runScan, withDeadline } from '../scan-service';
+import { DEMO_PAGES } from './pages';
 
 export interface SeedState {
   spaceKey: string;
-  pages: { title: string; contentId: string; expected: Level }[];
+  spaceId?: string;
+  /** `previous`: the v1 hashes of a stealth-edit page, so the live check can compare against them. */
+  pages: { title: string; contentId: string; expected: Level; previous?: { visibleHash: string; hiddenHash: string; version: number } }[];
   issueKeys: string[];
   seededAt: number;
 }
 
+export interface SeedProgress {
+  status: 'queued' | 'running' | 'done' | 'failed';
+  created: number;
+  total: number;
+  error?: string;
+  at: number;
+}
+
 export const SEED_STATE_KEY = 'seed:state';
+export const SEED_PROGRESS_KEY = 'seed:progress';
 
 export class NotAvailable extends Error {}
 
-export async function seedDemo(_deps: Deps, _actor: string, _opts: { jiraProjectKey?: string }): Promise<{ spaceKey: string; pages: number }> {
-  throw new NotAvailable('Demo seeding is not available in this build yet.');
+/** Resolver entry: enqueue the seed job and return at once. */
+export async function seedDemo(deps: Deps, actor: string, opts: { jiraProjectKey?: string }): Promise<{ spaceKey: string; pages: number }> {
+  const existing = await deps.kv.get<SeedState>(SEED_STATE_KEY);
+  if (existing) return { spaceKey: existing.spaceKey, pages: existing.pages.length };
+  await deps.kv.set(SEED_PROGRESS_KEY, { status: 'queued', created: 0, total: DEMO_PAGES.length, at: deps.clock.now() } satisfies SeedProgress);
+  await deps.backfillQueue.push([{ body: { kind: 'seed', runId: `seed-${deps.clock.now().toString(36)}`, actor, maxItems: 0, reason: 'backfill', ...(opts.jiraProjectKey ? { jiraProjectKey: opts.jiraProjectKey } : {}) } }]);
+  return { spaceKey: DEMO_SPACE.key, pages: DEMO_PAGES.length };
 }
 
-export async function removeDemo(_deps: Deps, _actor: string): Promise<{ removed: number }> {
-  throw new NotAvailable('Demo removal is not available in this build yet.');
+/** Queue job: create the space and pages, then scan them. Idempotent: reuses a space/page that already exists. */
+export async function runSeed(deps: Deps, actor: string): Promise<SeedState> {
+  const c = deps.asApp.confluence;
+  const progress = async (p: Partial<SeedProgress>) => {
+    const cur = (await deps.kv.get<SeedProgress>(SEED_PROGRESS_KEY)) ?? { status: 'running', created: 0, total: DEMO_PAGES.length, at: deps.clock.now() };
+    await deps.kv.set(SEED_PROGRESS_KEY, { ...cur, ...p, at: deps.clock.now() });
+  };
+  try {
+    await progress({ status: 'running' });
+    let space: { id: string; key: string } | undefined;
+    for (let i = 0; i < 10 && !space; i++) {
+      const key = i === 0 ? DEMO_SPACE.key : `${DEMO_SPACE.key}${i + 1}`;
+      const found = await findSpace(c, key);
+      if (found) {
+        const st = await deps.kv.get<SeedState>(SEED_STATE_KEY);
+        if (st?.spaceKey === key) space = found; // our own earlier, partial seed
+        continue;
+      }
+      space = await createSpace(c, key, i === 0 ? DEMO_SPACE.name : `${DEMO_SPACE.name} ${i + 1}`, 'Demo pages for Plainsight. Safe to delete.');
+    }
+    if (!space) throw new Error('no free demo space key (PSDEMO … PSDEMO10)');
+
+    const settings = await loadSettings(deps.kv);
+    await saveSettings(deps.kv, { modes: { ...settings.modes, [space.key]: 'quarantine' } });
+
+    const state: SeedState = { spaceKey: space.key, spaceId: space.id, pages: [], issueKeys: [], seededAt: deps.clock.now() };
+    for (const page of DEMO_PAGES) {
+      let ref = await findPageByTitle(c, space.id, page.title);
+      if (!ref) ref = await createPage(c, space.id, page.title, page.body);
+      for (const l of [LABELS.demo, ...(page.labels ?? [])]) await addLabel(c, ref.id, l).catch(() => undefined);
+      const contentRef = { product: 'confluence' as const, kind: 'page' as const, id: ref.id, spaceKey: space.key, title: page.title };
+      let previous: SeedState['pages'][number]['previous'];
+      if (page.v2) {
+        const v1 = await scanNow(deps, contentRef, { reason: 'seed', inline: true }); // v1 stored first: the stealth edit needs it
+        if (v1.kind === 'scanned') previous = { visibleHash: v1.result.visibleHash, hiddenHash: v1.result.hiddenHash, version: ref.version };
+        await updatePage(c, ref, page.v2, 'Tidy up');
+      }
+      await scanNow(deps, contentRef, { reason: 'seed' });
+      state.pages.push({ title: page.title, contentId: ref.id, expected: page.expected, ...(previous ? { previous } : {}) });
+      await deps.kv.set(SEED_STATE_KEY, state);
+      await progress({ created: state.pages.length });
+    }
+    await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed', payload: { spaceKey: space.key, pages: state.pages.length } });
+    await progress({ status: 'done' });
+    return state;
+  } catch (e) {
+    await progress({ status: 'failed', error: (e as Error).message?.slice(0, 300) });
+    throw e;
+  }
 }
 
-export async function runLiveCheck(_deps: Deps): Promise<{ ranAt: string; rows: LiveCheckRow[]; precision: number | null; recall: number | null; medianMs: number | null }> {
-  throw new NotAvailable('The live check needs the demo space; load it first.');
+export async function removeDemo(deps: Deps, actor: string): Promise<{ removed: number }> {
+  const st = await deps.kv.get<SeedState>(SEED_STATE_KEY);
+  if (!st) throw new NotAvailable('No demo data to remove.');
+  let removed = 0;
+  for (const p of st.pages) if (await trashPage(deps.asApp.confluence, p.contentId)) removed++;
+  await deps.kv.delete(SEED_STATE_KEY);
+  await deps.kv.delete(SEED_PROGRESS_KEY);
+  await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed_remove', payload: { spaceKey: st.spaceKey, removed } });
+  return { removed };
+}
+
+/** Re-scan every demo page (rules + cached AI answers, in parallel) and compare with its expected level. */
+export async function runLiveCheck(deps: Deps): Promise<{ ranAt: string; rows: LiveCheckRow[]; precision: number | null; recall: number | null; medianMs: number | null }> {
+  const st = await deps.kv.get<SeedState>(SEED_STATE_KEY);
+  if (!st) throw new NotAvailable('The live check needs the demo space; load it first.');
+  const settings = await loadSettings(deps.kv);
+  const rows = await Promise.all(
+    st.pages.map(async (p): Promise<LiveCheckRow> => {
+      const ref = { product: 'confluence' as const, kind: 'page' as const, id: p.contentId, spaceKey: st.spaceKey, title: p.title };
+      const f = await fetchFor(deps, deps.asApp, ref);
+      if (f.raw.readError) return { title: p.title, contentId: p.contentId, expected: p.expected, actual: 'UNKNOWN', pass: p.expected === 'UNKNOWN' };
+      const ctx = { ...buildScanContext(settings, { mode: 'observe', trust: 'internal', labels: f.labels }), ...(p.previous ? { previous: p.previous } : {}) };
+      const d = await withDeadline(runScan(deps, settings, f.raw, ctx, { maxLlmCalls: 1 }), 18_000);
+      if (!d) return { title: p.title, contentId: p.contentId, expected: p.expected, actual: 'not_scanned', pass: false };
+      const actual = d.result.rationale.level;
+      return { title: p.title, contentId: p.contentId, expected: p.expected, actual, pass: actual === p.expected, ms: Math.round(d.result.timings.totalMs) };
+    }),
+  );
+  const flagged = (l: string) => l === 'DANGEROUS' || l === 'SUSPICIOUS';
+  const tp = rows.filter((r) => flagged(r.expected) && flagged(r.actual)).length;
+  const fp = rows.filter((r) => !flagged(r.expected) && flagged(r.actual)).length;
+  const fn = rows.filter((r) => flagged(r.expected) && !flagged(r.actual)).length;
+  const ms = rows.map((r) => r.ms).filter((x): x is number => x !== undefined).sort((a, b) => a - b);
+  return {
+    ranAt: new Date(deps.clock.now()).toISOString(), rows,
+    precision: tp + fp ? tp / (tp + fp) : null, recall: tp + fn ? tp / (tp + fn) : null,
+    medianMs: ms.length ? ms[Math.floor(ms.length / 2)]! : null,
+  };
 }

@@ -92,6 +92,8 @@ export interface OverviewView {
   recent: QueueRow[];
   defaultMode: Mode;
   latestBackfill?: BackfillView;
+  /** Demo seeding progress while "Load demo space" runs (it is a queued job). */
+  seed?: { status: 'queued' | 'running' | 'done' | 'failed'; created: number; total: number; error?: string };
 }
 
 export interface SpaceRow {

@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { runSeed, runLiveCheck, removeDemo, SEED_STATE_KEY, type SeedState } from '../../src/forge/seed/index';
+import { DEMO_PAGES } from '../../src/forge/seed/pages';
+import { processScanJob } from '../../src/forge/queue/worker';
+import { getState } from '../../src/forge/store/content-state';
+import { loadSettings } from '../../src/forge/store/settings';
+import { makeTestDeps, type FakeHttp } from './fakes';
+
+/** A tiny stateful Confluence: spaces, pages with versions, labels, restrictions. */
+function fakeConfluence(http: FakeHttp) {
+  const pages = new Map<string, { title: string; body: string; version: number; labels: string[] }>();
+  let nextId = 5000;
+  http.on('GET', /^\/wiki\/api\/v2\/spaces\?keys=/, { json: { results: [] } });
+  http.on('POST', /^\/wiki\/rest\/api\/space$/, (c) => ({ json: { id: 77, key: (c.body as { key: string }).key } }));
+  http.on('GET', /^\/wiki\/api\/v2\/spaces\/77\/pages\?title=/, { json: { results: [] } });
+  http.on('GET', /^\/wiki\/api\/v2\/spaces\/77$/, { json: { id: '77', key: 'PSDEMO' } });
+  http.on('POST', /^\/wiki\/api\/v2\/pages$/, (c) => {
+    const b = c.body as { title: string; body: { value: string } };
+    const id = String(nextId++);
+    pages.set(id, { title: b.title, body: b.body.value, version: 1, labels: [] });
+    return { json: { id, title: b.title, version: { number: 1 } } };
+  });
+  http.on('PUT', /^\/wiki\/api\/v2\/pages\/\d+$/, (c) => {
+    const id = c.path.split('/').pop()!;
+    const p = pages.get(id)!;
+    const b = c.body as { body: { value: string } };
+    pages.set(id, { ...p, body: b.body.value, version: p.version + 1 });
+    return { json: { id, version: { number: p.version + 1 } } };
+  });
+  http.on('GET', /^\/wiki\/api\/v2\/pages\/\d+(\?|$)/, (c) => {
+    const id = /pages\/(\d+)/.exec(c.path)![1]!;
+    const p = pages.get(id);
+    if (!p) return { status: 404, json: {} };
+    return { json: { id, title: p.title, spaceId: '77', version: { number: p.version, authorId: 'app-acct' }, body: { storage: { value: p.body } }, _links: { webui: `/spaces/PSDEMO/pages/${id}` } } };
+  });
+  http.on('GET', /^\/wiki\/api\/v2\/pages\/\d+\/labels/, (c) => ({ json: { results: (pages.get(/pages\/(\d+)/.exec(c.path)![1]!)?.labels ?? []).map((name) => ({ name })) } }));
+  http.on('GET', /^\/wiki\/api\/v2\/pages\/\d+\/versions/, { json: { results: [] } });
+  http.on('POST', /^\/wiki\/rest\/api\/content\/\d+\/label$/, (c) => {
+    const id = /content\/(\d+)/.exec(c.path)![1]!;
+    pages.get(id)?.labels.push(...(c.body as { name: string }[]).map((l) => l.name));
+    return { json: {} };
+  });
+  http.on('GET', /^\/wiki\/rest\/api\/user/, { json: { accountId: 'app-acct', accountType: 'app' } });
+  http.on('GET', /restriction\/byOperation/, { json: { read: { restrictions: { user: { results: [{ accountId: 'app-acct' }] }, group: { results: [] } } }, update: { restrictions: { user: { results: [] }, group: { results: [] } } } } });
+  http.on('PUT', /restriction$/, { json: {} });
+  http.on('POST', /footer-comments$/, { json: { id: 'c1' } });
+  http.on('DELETE', /^\/wiki\/api\/v2\/pages\/\d+$/, { status: 204 });
+  return pages;
+}
+
+describe('demo seed (§15)', () => {
+  it('creates the space and 14 labelled pages in Quarantine mode; page 9 gets a stealth edit', async () => {
+    const d = makeTestDeps();
+    const pages = fakeConfluence(d.http);
+    const st = await runSeed(d, 'admin');
+    expect(st.spaceKey).toBe('PSDEMO');
+    expect(st.pages).toHaveLength(DEMO_PAGES.length);
+    expect((await loadSettings(d.kv)).modes.PSDEMO).toBe('quarantine');
+    expect([...pages.values()].every((p) => p.labels.includes('plainsight-demo'))).toBe(true);
+    const p9 = st.pages.find((p) => p.title === 'Onboarding for new hires')!;
+    expect(pages.get(p9.contentId)!.version).toBe(2);
+    expect(await getState(d.db, 'confluence', p9.contentId)).toMatchObject({ level: 'SAFE' }); // v1, scanned inline
+
+    for (const job of d.scanQueue.jobs) await processScanJob(d, job.body);
+    const v2 = await getState(d.db, 'confluence', p9.contentId);
+    expect(v2).toMatchObject({ level: 'DANGEROUS' });
+    expect(v2!.reasons).toContain('R_STEALTH_EDIT');
+  });
+
+  it('live check: every demo page meets its expected level on rules alone; remove trashes pages', async () => {
+    const d = makeTestDeps();
+    fakeConfluence(d.http);
+    await runSeed(d, 'admin');
+    for (const job of d.scanQueue.jobs) await processScanJob(d, job.body);
+    const live = await runLiveCheck(d);
+    const fails = live.rows.filter((r) => !r.pass).map((r) => `${r.title}: expected ${r.expected}, got ${r.actual}`);
+    expect(fails).toEqual([]);
+    expect(live.precision).toBe(1);
+    const st = (await d.kv.get<SeedState>(SEED_STATE_KEY))!;
+    expect(await removeDemo(d, 'admin')).toEqual({ removed: st.pages.length });
+    expect(await d.kv.get(SEED_STATE_KEY)).toBeUndefined();
+  });
+});
