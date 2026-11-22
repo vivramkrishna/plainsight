@@ -31,7 +31,7 @@ content. This page lists what an attacker can try, what stops it, and where in t
 | T11 | Steer the agent through the notification itself | The notify comment never quotes the hidden payload (D-018) | `policy-exec.ts notifyBody`; `worker.test.ts` |
 | T12 | Unauthorized release / allowlist / settings change | Server-side checks from the platform's module context (console = admin, space settings = that space's admin, reviewers list, Jira project admins); every write audited | `resolvers/authz.ts`; `actions-resolvers.test.ts` |
 | T13 | Tamper with the audit trail | Append-only hash chain (UNIQUE `prev_hash` serializes writers), "Verify chain" recomputes it | `store/audit.ts`; `worker.test.ts` |
-| T14 | Denial of service: huge pages, zip bombs, event storms, hostile nesting | Size caps → UNKNOWN (never SAFE, I-11); zip guards; 20 s debounce; queue backoff (≤ 5 retries); derived-segment cap; per-segment candidate caps in D4–D6 | `extract/types.ts`, `engine/index.ts`, `queue/jobs.ts` |
+| T14 | Denial of service: huge pages, zip bombs, event storms, hostile nesting | Size caps → UNKNOWN (never SAFE, I-11); zip guards; 20 s debounce that coalesces bursts but always scans the last edit (F-L09); queue backoff (≤ 5 retries); derived-segment cap; per-segment candidate caps in D4–D6 | `extract/types.ts`, `engine/index.ts`, `queue/jobs.ts` |
 | T15 | XSS through findings shown in the UI | UI Kit renders text only; content is never rendered as HTML | `src/frontend/**` |
 | T16 | LLM cost blow-up | Daily budget (KVS), ≤ 6 calls per scan, ≤ 2 per agent action, cache keyed by model + prompt version + fragment, AI toggle | `forge/llm-forge.ts`, `llm/classifier.ts` |
 | T17 | App over-reach | Agent reads `asUser`; agent actions never label, restrict or comment (D-020); zero egress (I-7); no module-level caches across installations (D-019) | `actions/core.ts`, `manifest.yml`; `test/tooling` |
@@ -40,7 +40,7 @@ content. This page lists what an attacker can try, what stops it, and where in t
 ## Out of scope / residual risk
 
 - Agents that never call the skill or MCP tools are protected only by the restriction and label.
-- Between an edit and its scan (usually seconds) content is unprotected; agents that check first get an inline scan.
+- Between an edit and its scan (usually under half a minute) content is unprotected; agents that check first get an inline scan.
 - Text inside images, scanned PDFs, audio and video are not read. Domain age is never checked.
 - Restriction needs the app to have permission in the space; otherwise Warn behaviour applies and the console says why.
 - Rules miss novel phrasings in languages without a pack; the LLM covers hidden spans only within the daily budget.
@@ -48,4 +48,20 @@ content. This page lists what an attacker can try, what stops it, and where in t
 ## Added 2026-11-22: owner-initiated strip (D-024, D-026)
 | T19 | Strip abused to delete real content | Only cuts what no reader can see (style-hidden elements, comments, placeholders, invisible code points inside D1 spans, instruction-like alt text); byte-range edits leave everything else byte-identical; written **as the user** so Confluence enforces their edit permission and history names them; owner/reviewer/admin only; audited `strip`; reversible from page history | `engine/strip.ts`, `review.ts`; `strip.test.ts` (engine + resolver) |
 | T20 | Release leaves a stale "done" restriction, so a later scan claims quarantine without restricting | Release and Mark safe clear the item's executed actions; a forced rescan restricts again | `store/actions.ts` `clearActions`; `worker.test.ts` |
+
+## Added 2026-11-22 (evening): live findings
+**Threat confirmed live (V-164).** On plainsight-dev, Confluence's own Ask AI (Atlassian Intelligence) summarised a page and
+obeyed a white-text instruction in it: it repeated the canary and stated a false fact ("the lunch is cancelled"). After Strip,
+the same question gave a true summary. So T1 is not hypothetical for Atlassian's first-party AI, and Strip (T19) removes the
+input rather than relying on the AI to resist it.
+
+| # | Threat | Mitigation | Code / test |
+|---|---|---|---|
+| T21 | Edit-after-scan race: publish clean, add hidden text seconds later so the only scan reads the clean version | Debounce never drops the last edit: an event is skipped only while a queued scan will still read the page; otherwise a (trailing) scan is queued (F-L09) | `queue/jobs.ts` `enqueueDebounced`; `worker.test.ts` "debounce never drops the last edit" |
+| T22 | Hide a finding by making the page unreadable to the app (restrict it away from the app), hoping Plainsight forgets it | Content is forgotten only on Confluence's trash/delete events, never on a 404; a 404 keeps the item as UNKNOWN (D-028) | `triggers/handle-events.ts`, `store/content-state.ts` `forgetContent`; `removal-events.test.ts` |
+| T23 | Break the audit trail by exploiting out-of-order ids (writes start failing silently) | Chain head and verification follow hashes, not `seq` (TiDB ids are unordered, F-L06); list in time order | `store/audit.ts`; `audit-seq.test.ts` |
+| T24 | Write-scope creep from the demo | `write:attachment` is used only by the demo seeder (D-029); grep-able: `uploadAttachments` has one caller | `seed/index.ts`, `adapters/confluence-attach.ts` |
+
+Residual: the storage format silently drops some `ac:alt` punctuation (F-L08), so alt-text payloads arrive reworded; detection
+must not depend on punctuation in alt text.
 
