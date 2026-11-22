@@ -57,16 +57,11 @@ export interface FetchedContent {
   containerId: string;
 }
 
-const spaceKeyCache = new Map<string, string>();
-
 export async function spaceKeyFor(req: Requester, spaceId: string | undefined): Promise<string | undefined> {
+  // No module-level cache: a warm runtime may serve several installations.
   if (!spaceId) return undefined;
-  const hit = spaceKeyCache.get(spaceId);
-  if (hit) return hit;
   try {
-    const s = await getJson<{ key?: string }>(req, route`/wiki/api/v2/spaces/${spaceId}`);
-    if (s.key) spaceKeyCache.set(spaceId, s.key);
-    return s.key;
+    return (await getJson<{ key?: string }>(req, route`/wiki/api/v2/spaces/${spaceId}`)).key;
   } catch {
     return undefined;
   }

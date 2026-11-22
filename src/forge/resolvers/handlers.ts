@@ -76,10 +76,11 @@ async function verdictView(deps: Deps, ctx: ResolverContext, settings: Settings,
 
 function findingRow(f: Finding, segs: Map<string, Segment>): FindingRowView {
   const seg = segs.get(f.segmentId);
-  const hidden = seg ? HIDDEN_CHANNELS.has(seg.channel) || !!seg.derivedFrom : f.channel !== 'visible';
-  const aiFull = seg && hidden ? seg.text : f.matched;
+  const segHidden = !!seg && (HIDDEN_CHANNELS.has(seg.channel) || !!seg.derivedFrom);
+  const hidden = segHidden || HIDDEN_CHANNELS.has(f.channel);
+  const aiFull = segHidden ? seg!.text : f.matched;
   const ai = Array.from(aiFull).slice(0, 600).join('');
-  const at = seg && hidden ? f.span.start : ai.indexOf(f.matched);
+  const at = segHidden ? f.span.start : ai.indexOf(f.matched);
   const start = Math.max(0, Math.min(at, ai.length));
   const end = Math.min(ai.length, start + f.matched.length);
   return {

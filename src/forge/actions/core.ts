@@ -55,7 +55,8 @@ export function resolveTarget(input: ActionInput): Target {
   const ctx = input.context;
   if (ctx?.confluence?.contentId !== undefined && /^\d+$/.test(String(ctx.confluence.contentId))) {
     const cid = String(ctx.confluence.contentId);
-    const kind = ctx.confluence.resourceType === 'blogpost' ? 'blogpost' : undefined;
+    const rt = ctx.confluence.resourceType;
+    const kind = rt === 'blogpost' || rt === 'page' ? rt : undefined;
     return { ok: true, candidates: kind ? [{ product: 'confluence', kind, id: cid }] : confluenceCandidates(cid) };
   }
   if (ctx?.jira?.issueKey && ISSUE_KEY.test(ctx.jira.issueKey)) return { ok: true, candidates: [jiraRef(ctx.jira.issueKey)] };
