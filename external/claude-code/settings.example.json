@@ -1,0 +1,16 @@
+{
+  "_comment": "EXAMPLE. A PreToolUse hook that blocks direct Confluence/Jira reads through the Atlassian MCP server and tells Claude Code to use Plainsight instead. Adjust the matcher to the tool names your Atlassian MCP server exposes (check with /mcp) and the Plainsight server name you configured. No network call happens in the hook.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__atlassian__getConfluencePage|mcp__atlassian__getJiraIssue|mcp__atlassian__getConfluencePageFooterComments|mcp__atlassian__getConfluencePageInlineComments",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Read Atlassian content through Plainsight: call mcp__plainsight__get-safe-content with the same page id, URL or issue key instead.\"}}'"
+          }
+        ]
+      }
+    ]
+  }
+}

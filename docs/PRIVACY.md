@@ -1,3 +1,22 @@
 # Privacy
 
-Owner: Codex (Wave D, §18.2). Placeholder from the scaffold.
+**What Plainsight stores** (Forge SQL and KVS of your installation only):
+
+- Content ids, titles, URLs, space/project keys, version numbers, content hashes, verdicts and reasons.
+- Finding evidence: the matched span, capped at 280 characters (a raw code-point preview is capped at 120). Spans that look
+  like secrets (AWS keys, JWTs, private-key headers, GitHub/Slack/Atlassian tokens, long hex near "key/token/secret") are
+  masked to their first and last four characters before storage.
+- Author account ids and a trust level (trusted / internal / low), scan timings, actions taken, and an append-only audit log.
+- Settings (modes, reviewers, AI check toggle and cap, allowed hosts, training labels, retention).
+
+**What it never stores:** page or comment bodies, attachment files, or anything outside your site.
+
+**Where data goes:** nowhere outside Atlassian. The manifest declares no external hosts. The optional AI check uses the
+Forge-hosted LLM and sends only short candidate spans (never whole pages, never the user's question). Answers are cached in
+your installation's KVS.
+
+**Retention:** findings, scans and action records are purged after the retention period (default 90 days, configurable);
+the audit log is kept for 365 days. Uninstalling the app deletes its storage (platform behaviour).
+
+**Who sees what:** agents read content with the asking user's permissions; Inspect re-reads the page as the viewer. The admin
+console is limited to Confluence admins; release and allowlist actions are checked server-side.

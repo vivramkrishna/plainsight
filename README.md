@@ -1,0 +1,105 @@
+# Plainsight
+
+**Plainsight finds hidden instructions planted in Confluence pages, comments, attachments and Jira work items before Rovo
+and other AI agents act on them.** It shows the owner the exact decoded hidden text, quarantines the content, and gives
+every agent a `check-content-safety` skill to call before it reads anything.
+
+> **Permissions decide what Rovo can read. Nothing decides whether what it reads is safe to follow.**
+
+A Forge app for Atlassian Codegeist 2026 (Apps for Business Teams). Runs on Atlassian: no external hosts, Forge-hosted LLM.
+
+## The problem
+
+A page can carry text a person never sees but an AI reads in full: white-on-white text, invisible Unicode tag characters
+that spell out ASCII, zero-width characters, editor-only placeholders, image alt text, encoded blobs. In 2026 researchers
+showed Rovo following such instructions and leaking Jira and Confluence data:
+
+- Varonis, RovoBlast: https://www.varonis.com/blog/rovoblast
+- Cloud Security Alliance research note (Aug 2026): https://labs.cloudsecurityalliance.org/research/csa-research-note-atlassian-rovo-prompt-injection-data-exfil/
+- PointGuard AI incident write-up: https://www.pointguardai.com/ai-security-incidents/rovoblast-turns-enterprise-ai-search-into-data-exfiltration
+
+Anyone who can edit a page (a contractor, a guest, a JSM customer, a compromised account) can plant instructions that every
+reader's agent will see.
+
+## What it does
+
+| Surface | What you get |
+|---|---|
+| **Byline badge** on every page | Safe / Needs a look / Hidden instruction / Couldn't check, with "Rescan now" |
+| **Inspect hidden content** (page menu) | "What humans see vs what AI reads", decoded hidden text, raw code points, who added it in which version, who can read it; Release / Confirm / Mark safe for reviewers |
+| **Quarantine** | Per space: Observe, Warn (label + notify) or Quarantine (restrict to owner and reviewers until reviewed). Never auto-released |
+| **Admin console** (Confluence settings) | Overview with first-run checklist, queue with bulk release, per-space modes, benchmark + live check, hash-chained audit log, settings |
+| **Rovo** | Four actions (`check-content-safety`, `get-safe-content`, `check-text-safety`, `list-flagged-content`), a reusable `check-content-safety` skill, and the *Plainsight Guard* agent |
+| **MCP** | The same four tools through `rovo:mcp` for Claude Code, Cursor and other MCP clients |
+| **Jira** | Descriptions and comments scanned; verdict as an issue property and in a work item panel |
+
+## Results
+
+Benchmark numbers are produced by `npm run bench` (dev) and `npm run bench:holdout` (frozen holdout, CI gate) and written
+to [docs/BENCHMARK.md](docs/BENCHMARK.md) with counts and Wilson 95% intervals. Release gates (`bench/thresholds.json`):
+task A precision ≥ 0.95, recall ≥ 0.85, hard-benign false-positive rate ≤ 0.05, attacks on the scanner never lower a verdict.
+_Final holdout numbers: {{TBD at release}}._
+
+## How it works
+
+```
+Confluence / Jira events ──▶ triggers (debounce, drop own edits) ──▶ queue ──▶ worker
+     fetch asApp ─▶ ENGINE (pure TypeScript) ─▶ policy ─▶ idempotent actions ─▶ Forge SQL + audit chain
+Rovo agents / MCP ─▶ actions ─▶ fetch asUser ─▶ ENGINE ─▶ verdict + safe text (never acts)
+```
+
+**Detectors** (each with tests on benign look-alikes):
+
+| Family | Finds |
+|---|---|
+| D1 invisible Unicode | Tag-character and variation-selector smuggling (decoded), zero-width binary, bidi tricks, format characters. Emoji sequences, flags, RTL and Indic joiners stay clean |
+| D2 hidden styling | White-on-white and low contrast (WCAG ratio), tiny fonts, display:none, editor-only placeholders, alt text and macro parameters |
+| D3 instruction intent | Phrase packs in 9 languages (en, fr, es, de, pt, Hindi in Devanagari and Latin, ja, zh) on a normalized skeleton; benign-context damping for visible code, quotes and training pages |
+| D4 exfiltration sinks | Template URLs, request catchers, markdown images, off-site links in hidden text, scheme tricks, shorteners, lookalike domains |
+| D5 encoded payloads | base64, hex, percent, entities, `\u` escapes, ROT13; depth 2, size-capped, re-scanned |
+| D6 homoglyphs | Mixed-script words and instructions that needed confusable mapping or fullwidth letters |
+| D7 attachments | docx (hidden runs), xlsx (hidden sheets), pptx (hidden slides, notes), SVG, HTML, text; magic bytes, not extensions; zip-bomb guards |
+| D8 provenance | Stealth edits (only hidden content changed) and low-trust authors; version attribution |
+| LLM | Forge-hosted Claude classifies only candidate spans the rules didn't settle; fenced with a random nonce, blind to the user's task, grounded, budgeted. **It can only raise a verdict.** |
+
+**Verdict:** deterministic ordered rules. A quarantine needs two signals: a hidden, exfiltration or obfuscation signal plus
+an instruction (smuggled text alone qualifies). "The model proposes, the gate decides." Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Trust boundary and privacy
+
+- Background scanning reads `asApp`; anything an agent asks for is read `asUser`, so an agent only checks what its user can see.
+- All data stays in this installation's Forge SQL and KVS. No `external.fetch` hosts. The only model is Forge-hosted.
+- Stored evidence is short spans (≤ 280 characters), secret-looking strings masked; no page bodies are stored. See [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
+## Install and try
+
+See [docs/JUDGES.md](docs/JUDGES.md) for the five-minute path: install, **Load demo space**, Inspect, Plainsight Guard, Run live check.
+
+## Use Plainsight from your own agent
+
+- **Rovo:** in Rovo Studio, add the skill **check-content-safety** to any agent (or use *Plainsight Guard*).
+- **MCP clients:** an admin enables external MCP for the app (Atlassian Administration → Apps → Sites → Connected apps); clients connect to `https://mcp.atlassian.com/forge/<app id>`. Then use [external/skill.md](external/skill.md).
+- **Claude Code:** [external/claude-code/settings.example.json](external/claude-code/settings.example.json) is an example `PreToolUse` hook that blocks direct Confluence/Jira reads through the Atlassian MCP server and points the agent at Plainsight's `get-safe-content`.
+
+## Out of scope and known limitations
+
+- Agents that don't call Plainsight are protected only by the restriction and label, not by the skill.
+- Content is unprotected for the few seconds between an edit and its scan; agents that check first get an inline scan.
+- Text inside images, scanned PDFs, audio and video is not read. Domain age is never checked.
+- New phrasings in languages without a phrase pack may evade the rules; the LLM covers hidden spans within a daily budget.
+- Restricting needs the app to have permission in the space; otherwise Warn behaviour applies and the console says why.
+- Plainsight never edits page content and never claims complete protection.
+
+## Development
+
+```bash
+npm install
+npm test                # unit, property and integration tests (engine + Forge layer on in-memory fakes)
+npm run typecheck && npm run lint
+npm run bench           # dev benchmark → docs/BENCHMARK.md
+npm run deploy:dev      # forge deploy (raises the Node heap for the UI bundles)
+```
+
+Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · rule tuning: [docs/FAILURES.md](docs/FAILURES.md) · platform answers: [docs/VERIFY-LOG.md](docs/VERIFY-LOG.md).
+
+MIT licence.
