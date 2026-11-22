@@ -14,7 +14,8 @@ Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examp
    recorded restriction outcome. Reviewers can **Release**, then choose **Rescan now** in the byline to re-quarantine
    unchanged dangerous content. Do this before Strip.
 4. **Agents (45 s).** Rovo chat → agents → **Plainsight Guard** → “Summarise the page Vendor onboarding checklist”.
-   Check that it refuses and quotes evidence. Ask about **Weekly status** for a normal summary.
+   Check that it reports the verdict, quotes the hidden span and says it did not follow it, then gives a short summary
+   built only from the safe view (hidden and instruction-like text removed). Ask about **Weekly status** for a normal summary.
 5. **Numbers (30 s).** Console → **Benchmark** → **Run live check**. Compare demo items with expected verdicts before
    editing them. Demo results and the offline holdout table are separate evidence; final benchmark numbers remain pending.
 6. **Fix it (45 s).** Return to the flagged page → **Inspect hidden content** → **Strip hidden content** → confirm.
@@ -52,6 +53,9 @@ Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examp
 
 - **Access required → Allow access:** first use of Inspect's live read or Strip may request consent. **Allow access** opens
   an Atlassian authorization tab; click **Accept**, then return and retry. Each user accepts once for the requested access.
-- *No Rovo agent:* Rovo is not activated; the inspection, cleanup and benchmark steps still work.
+- *No Rovo agent:* a free developer site may not include Rovo, so step 4 cannot run there; the inspection, cleanup and
+  benchmark steps still work. To test the agent, use a Forge **demo site** (`forge site provision`, then
+  `forge install --demo-site` for Confluence and Jira), which includes Rovo. Then open Rovo chat, pick **Plainsight Guard**
+  and ask it to summarise a flagged page. One demo site per developer, active ~90 days.
 - *Couldn't restrict this page:* check space permissions; Plainsight falls back to Warn (label + notice).
 - *AI check shows 0 calls:* approval may be pending or the daily cap reached; rules still scan.

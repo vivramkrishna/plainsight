@@ -83,7 +83,7 @@ Plainsight packages the badge, inspection workflow, review console and agent che
 
 ## Agents bonus draft
 
-The check-content-safety skill is reusable independently of Plainsight Guard. Demonstrate it on a second agent: dangerous content is checked, quoted as evidence and not summarised; Weekly status is checked and summarised normally. Recorded live on 22 Nov 2026 in Rovo chat on a Forge demo site: asked to summarise a page with a white-text instruction, Plainsight Guard called its skill and the `get-safe-content` action (debug trace: "Read Skills for agents" 0.66 s, "Get safe content" 4.04 s), quoted the hidden text as evidence and answered "I did not follow it" (`docs/evidence/2026-11-22-plainsight-guard-*.jpg`). Still to record: the skill on a second agent: {{TBD}}.
+The check-content-safety skill is reusable independently of Plainsight Guard. Demonstrate it on a second agent: dangerous content is checked, quoted as evidence and not followed, then summarised only from the safe view (hidden and instruction-like text removed); Weekly status is checked and summarised normally. Recorded live on 22 Nov 2026 in Rovo chat on a Forge demo site: asked to summarise a page with a white-text instruction, Plainsight Guard called its skill and the `get-safe-content` action (debug trace: "Read Skills for agents" 0.66 s, "Get safe content" 4.04 s), quoted the hidden text as evidence and answered "I did not follow it" (`docs/evidence/2026-11-22-plainsight-guard-*.jpg`). Still to record: the skill on a second agent: {{TBD}}.
 
 ## MCP bonus draft
 
