@@ -56,3 +56,10 @@ Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A
 - **Root cause:** parallel scan workers raced for the audit chain head; the losers hit `Duplicate entry … uq_audit_prev`. The retry existed but never fired: Forge wraps the MySQL error, so `message` is only "Unknown SQL execution error". The audit failure then failed the whole scan job.
 - **Fix:** `isChainConflict` reads the nested error; retries back off with jitter (12 attempts); on the scan path audit writes are best-effort (logged, never thrown) so a failed audit can't make a retry snapshot Plainsight's own restriction as the page's original.
 - **Effect:** race test (15 concurrent appends, chain intact); live recheck by re-seeding.
+
+## F-L04 · 2026-11-22 · live · Quarantine reported "restrict failed" although pages were restricted
+- **Wrong behaviour:** demo pages in Quarantine mode ended "flagged" with `restrict_failed`, yet the human could no longer see them.
+- **Root cause:** the restriction read used `expand=restrictions.user`; Confluence returns no users for that, so the read-back looked empty and the "before" snapshot was always empty. Latent worse effect: Release of a page that had its own restrictions would have wiped them.
+- **Fix:** expand `read.restrictions.user,…,update.restrictions.group`; the worker test fake now returns users only for that expand (2 tests failed before the fix, pass after).
+- **Effect:** live recheck by re-seeding the demo space.
+

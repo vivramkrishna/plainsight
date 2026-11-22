@@ -188,8 +188,9 @@ interface V1Restriction {
   restrictions?: { user?: { results?: { accountId?: string }[] }; group?: { results?: { id?: string; name?: string }[] } };
 }
 
+/** The expand must name each operation (`read.restrictions.user`); `restrictions.user` returns no users at all (V-154). */
 export async function getRestrictions(req: Requester, contentId: string): Promise<RestrictionSnapshot> {
-  const r = await getJson<{ read?: V1Restriction; update?: V1Restriction }>(req, route`/wiki/rest/api/content/${contentId}/restriction/byOperation?expand=restrictions.user,restrictions.group`);
+  const r = await getJson<{ read?: V1Restriction; update?: V1Restriction }>(req, route`/wiki/rest/api/content/${contentId}/restriction/byOperation?expand=read.restrictions.user,read.restrictions.group,update.restrictions.user,update.restrictions.group`);
   const principal = (x?: V1Restriction): RestrictionPrincipal => ({
     users: (x?.restrictions?.user?.results ?? []).map((u) => u.accountId).filter((v): v is string => !!v),
     groups: (x?.restrictions?.group?.results ?? []).map((g) => g.id ?? g.name).filter((v): v is string => !!v),

@@ -20,8 +20,11 @@ function siteBasics(d: TestDeps) {
   d.http.on('GET', /^\/wiki\/rest\/api\/user\?accountId=/, { json: { accountId: 'user-1', accountType: 'atlassian' } });
   d.http.on('GET', /^\/wiki\/api\/v2\/pages\/1001\/versions/, { json: { results: [] } });
   let restricted: unknown = null;
-  d.http.on('GET', /^\/wiki\/rest\/api\/content\/1001\/restriction\/byOperation/, () => ({
-    json: restricted
+  // Like the live API (V-154): without `read.restrictions.user` in expand, no user list comes back at all.
+  d.http.on('GET', /^\/wiki\/rest\/api\/content\/1001\/restriction\/byOperation/, (c) => ({
+    json: !c.path.includes('read.restrictions.user')
+      ? { read: { restrictions: {} }, update: { restrictions: {} } }
+      : restricted
       ? { read: { restrictions: { user: { results: (restricted as string[]).map((accountId) => ({ accountId })) }, group: { results: [] } } }, update: { restrictions: { user: { results: [] }, group: { results: [] } } } }
       : { read: { restrictions: { user: { results: [] }, group: { results: [] } } }, update: { restrictions: { user: { results: [] }, group: { results: [] } } } },
   }));
