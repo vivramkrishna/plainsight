@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Read Atlassian content through Plainsight: call mcp__plainsight__get-safe-content with the same page id, URL or issue key instead.\"}}'"
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Read Atlassian content through Plainsight: call mcp__plainsight__get-safe-content using contentId for a page id, contentUrl for a URL, or issueKey for a Jira key.\"}}'"
           }
         ]
       }

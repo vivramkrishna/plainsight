@@ -41,7 +41,7 @@ function App() {
     <Pad>
       <Stack space="space.150">
         <VerdictHeader v={v} />
-        {!v.scanned ? <Text>Scanning usually takes under 10 seconds.</Text> : null}
+        {!v.scanned ? <Text>This page has not been checked yet. Choose Rescan now, then reopen this view to check the result.</Text> : null}
         <Button isDisabled={scanning} onClick={rescan}>{scanning ? 'Scanning…' : 'Rescan now'}</Button>
         {v.level !== 'SAFE' && v.scanned ? <Text size="small">To see exactly what was found, open ••• → Inspect hidden content.</Text> : null}
       </Stack>

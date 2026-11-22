@@ -33,7 +33,7 @@ export function QueueTable({ rows, canReview, onChanged, selectable = false, sel
   onToggle?: (key: string) => void;
 }) {
   const [open, setOpen] = useState<ItemKey | undefined>();
-  if (!rows.length) return <Text>No flagged content. Plainsight records every scan; flagged items appear here.</Text>;
+  if (!rows.length) return <Text>No items to show in this view. Try different Queue filters, or open Spaces to scan a space.</Text>;
   return (
     <Stack space="space.200">
       <DynamicTable
@@ -126,7 +126,7 @@ export function QueueTab() {
         {confirm ? (
           <Modal onClose={() => setConfirm(false)}>
             <ModalHeader><ModalTitle>Release {selected.size} items?</ModalTitle></ModalHeader>
-            <ModalBody><Text>Each item gets back the restrictions it had before Plainsight quarantined it, and the Plainsight labels are removed. This is recorded in the audit log.</Text></ModalBody>
+            <ModalBody><Text>Saved access restrictions are restored where available and Plainsight labels are removed for each selected item or its parent. Findings stay on record. Review the selected items before confirming; each release is recorded in the audit log.</Text></ModalBody>
             <ModalFooter>
               <Button appearance="subtle" onClick={() => setConfirm(false)}>Cancel</Button>
               <Button appearance="primary" onClick={bulk}>Release</Button>

@@ -15,7 +15,7 @@ function App() {
   }, []);
   if (err) return <Pad><ErrorBox e={err} /></Pad>;
   if (!v) return <Pad><Loading /></Pad>;
-  if (!v.items.length) return <Pad><Text>Not scanned yet. Plainsight checks work items when they are created or edited.</Text></Pad>;
+  if (!v.items.length) return <Pad><Text>This work item has not been checked yet. Edit and save it to request a check, then reopen Content safety.</Text></Pad>;
   return (
     <Pad>
       <Stack space="space.200">

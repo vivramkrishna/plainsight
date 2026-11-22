@@ -17,7 +17,7 @@ export function InspectPanel({ product, contentId }: { product?: Product; conten
   };
   useEffect(() => void load(), [product, contentId]);
   if (err) return <ErrorBox e={err} />;
-  if (!v) return <Loading label="Reading the page…" />;
+  if (!v) return <Loading label="Reading this content…" />;
   return (
     <Stack space="space.200">
       <InspectBody v={v} />

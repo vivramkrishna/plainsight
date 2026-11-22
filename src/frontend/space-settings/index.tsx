@@ -23,7 +23,7 @@ function App() {
   if (!v) return <Pad><Loading /></Pad>;
   const setMode = async (mode: Req<'setSpaceMode'>['mode']) => {
     const r = await call('setSpaceMode', { spaceKey: v.spaceKey, mode });
-    setMsg(isFail(r) ? errorText(r) : 'Saved.');
+    setMsg(isFail(r) ? errorText(r) : 'Mode saved for this space. Choose Scan this space to check existing content.');
     await load();
   };
   const scan = async () => {

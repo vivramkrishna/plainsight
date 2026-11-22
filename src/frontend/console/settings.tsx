@@ -25,7 +25,7 @@ export function SettingsTab() {
     if (isFail(r)) setMsg({ ok: false, text: errorText(r) });
     else {
       setS(r.settings);
-      setMsg({ ok: true, text: 'Settings saved.' });
+      setMsg({ ok: true, text: 'Settings saved for this site. Open Spaces to scan existing content with these settings.' });
     }
   };
   const removeDemo = async () => {
@@ -74,7 +74,7 @@ export function SettingsTab() {
         {removing ? (
           <Modal onClose={() => setRemoving(false)}>
             <ModalHeader><ModalTitle>Remove demo data?</ModalTitle></ModalHeader>
-            <ModalBody><Text>The demo pages move to the space trash (you can restore them from there). The demo space itself is kept.</Text></ModalBody>
+            <ModalBody><Text>Demo pages move to the space trash, where you can restore them. The space and Jira demo work items stay in place. Note the Jira item keys before removing the demo; remove those items separately if needed.</Text></ModalBody>
             <ModalFooter>
               <Button appearance="subtle" onClick={() => setRemoving(false)}>Cancel</Button>
               <Button appearance="warning" onClick={removeDemo}>Remove</Button>

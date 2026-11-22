@@ -32,25 +32,25 @@ export function BenchmarkTab() {
           rows={b.shipped.rows.map((r, i) => ({ key: String(i), cells: [{ key: 'm', content: <Text>{r.metric}</Text> }, { key: 'v', content: <Text>{r.value}</Text> }, { key: 'n', content: <Text>{r.n}</Text> }] }))}
         />
       ) : (
-        <Text>Benchmark numbers are recorded at release time; they are not available in this build yet.</Text>
+        <Text>Release benchmark results are not available in this build. Use Run live check to test loaded demo items; this does not measure holdout performance.</Text>
       )}
       <Heading size="small">Live check</Heading>
-      <Text>Re-scans the demo pages now and compares each with what it should be.</Text>
+      <Text>Checks demo pages, attachments and any seeded Jira items against their expected verdicts. Load the demo space in Overview first, then choose Run live check.</Text>
       <Button isDisabled={running} onClick={live}>{running ? 'Checking…' : 'Run live check'}</Button>
       {msg ? <Text>{msg}</Text> : null}
       {b.live ? (
         <Stack space="space.100">
           <Text>
-            {b.live.rows.filter((r) => r.pass).length} of {b.live.rows.length} pages as expected · precision {pct(b.live.precision)} · recall {pct(b.live.recall)} · median {ms(b.live.medianMs)}
+            {b.live.rows.filter((r) => r.pass).length} of {b.live.rows.length} items as expected · precision {pct(b.live.precision)} · recall {pct(b.live.recall)} · median {ms(b.live.medianMs)}
           </Text>
           <DynamicTable
-            head={{ cells: [{ key: 't', content: 'Page' }, { key: 'e', content: 'Expected' }, { key: 'a', content: 'Actual' }, { key: 'p', content: '' }, { key: 'ms', content: 'Time' }] }}
+            head={{ cells: [{ key: 't', content: 'Item' }, { key: 'e', content: 'Expected' }, { key: 'a', content: 'Actual' }, { key: 'p', content: '' }, { key: 'ms', content: 'Time' }] }}
             rows={b.live.rows.map((r, i) => ({
               key: String(i),
               cells: [
                 { key: 't', content: <Text>{r.title}</Text> },
                 { key: 'e', content: <LevelLozenge level={r.expected} /> },
-                { key: 'a', content: r.actual === 'not_scanned' ? <Text>timed out</Text> : <LevelLozenge level={r.actual} /> },
+                { key: 'a', content: r.actual === 'not_scanned' ? <Text>No result; run the live check again.</Text> : <LevelLozenge level={r.actual} /> },
                 { key: 'p', content: <Lozenge appearance={r.pass ? 'success' : 'removed'}>{r.pass ? '✓' : '✗'}</Lozenge> },
                 { key: 'ms', content: <Text>{ms(r.ms)}</Text> },
               ],

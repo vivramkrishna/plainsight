@@ -20,6 +20,8 @@ describe('frontend format helpers', () => {
     expect(parseList('a.com, B.com\n a.com\n\n', true)).toEqual(['a.com', 'b.com']);
     expect(clip('abcdef', 4)).toBe('abc…');
     expect(errorText({ error: 'Nope', status: 403 })).toBe('(403) Nope Ask a Confluence admin or a Plainsight reviewer.');
+    expect(errorText({ error: 'Request failed' })).toBe('Request failed Reload this view and try again; if it still fails, ask your admin to check app access.');
+    expect(errorText({ error: 'Missing', status: 404 })).toContain('Check that the content still exists and that you can open it, then try again.');
     expect(statusLabel('ready_to_release')).toBe('Ready to release');
     expect(parseItemKey(itemKey({ product: 'jira', contentId: 'KAN-1' }))).toEqual({ product: 'jira', contentId: 'KAN-1' });
     expect(parseItemKey('x:1')).toBeUndefined();
