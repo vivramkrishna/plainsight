@@ -76,7 +76,7 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 
 **Step 5: evaluation and hardening** — not started (needs A4 corpus + B5 bench).
 
-Tests: **623 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`18dbea6`). Deployed to development as v2.2.0+ (redeploy after each slice). ENGINE_VERSION 0.3.0 (F-001 pack change).
+Tests: **623 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`18dbea6`). Deployed to development as v2.4.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.3.0 (F-001 pack change).
 
 ## Implementation Details
 
