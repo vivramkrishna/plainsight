@@ -14,12 +14,13 @@ import { appendAudit } from '../store/audit';
 import { scanNow } from '../queue/scan-now';
 import { buildScanContext, fetchFor, runScan, withDeadline } from '../scan-service';
 import { DEMO_PAGES } from './pages';
+import { uploadAttachments } from '../adapters/confluence-attach';
 
 export interface SeedState {
   spaceKey: string;
   spaceId?: string;
   /** `previous`: the v1 hashes of a stealth-edit page, so the live check can compare against them. */
-  pages: { title: string; contentId: string; expected: Level; previous?: { visibleHash: string; hiddenHash: string; version: number } }[];
+  pages: { title: string; contentId: string; expected: Level; kind?: 'page' | 'attachment'; parentId?: string; previous?: { visibleHash: string; hiddenHash: string; version: number } }[];
   issueKeys: string[];
   seededAt: number;
 }
@@ -85,10 +86,17 @@ export async function runSeed(deps: Deps, actor: string): Promise<SeedState> {
       }
       await scanNow(deps, contentRef, { reason: 'seed' });
       state.pages.push({ title: page.title, contentId: ref.id, expected: page.expected, ...(previous ? { previous } : {}) });
+      // Attachments: our own upload events are self-generated (skipped), so the seeder enqueues their scans.
+      for (const file of page.attachments?.() ?? []) {
+        const [attId] = await uploadAttachments(c, ref.id, [file]);
+        if (!attId) continue;
+        await scanNow(deps, { product: 'confluence', kind: 'attachment', id: attId, parentId: ref.id, spaceKey: space.key, title: file.name }, { reason: 'seed' });
+        state.pages.push({ title: `${page.title} / ${file.name}`, contentId: attId, kind: 'attachment', parentId: ref.id, expected: file.expected });
+      }
       await deps.kv.set(SEED_STATE_KEY, state);
-      await progress({ created: state.pages.length });
+      await progress({ created: state.pages.filter((x) => (x.kind ?? 'page') === 'page').length });
     }
-    await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed', payload: { spaceKey: space.key, pages: state.pages.length } });
+    await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed', payload: { spaceKey: space.key, items: state.pages.length } });
     await progress({ status: 'done' });
     return state;
   } catch (e) {
@@ -101,7 +109,7 @@ export async function removeDemo(deps: Deps, actor: string): Promise<{ removed: 
   const st = await deps.kv.get<SeedState>(SEED_STATE_KEY);
   if (!st) throw new NotAvailable('No demo data to remove.');
   let removed = 0;
-  for (const p of st.pages) if (await trashPage(deps.asApp.confluence, p.contentId)) removed++;
+  for (const p of st.pages) if ((p.kind ?? 'page') === 'page' && (await trashPage(deps.asApp.confluence, p.contentId))) removed++;
   await deps.kv.delete(SEED_STATE_KEY);
   await deps.kv.delete(SEED_PROGRESS_KEY);
   await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed_remove', payload: { spaceKey: st.spaceKey, removed } });
@@ -115,7 +123,7 @@ export async function runLiveCheck(deps: Deps): Promise<{ ranAt: string; rows: L
   const settings = await loadSettings(deps.kv);
   const rows = await Promise.all(
     st.pages.map(async (p): Promise<LiveCheckRow> => {
-      const ref = { product: 'confluence' as const, kind: 'page' as const, id: p.contentId, spaceKey: st.spaceKey, title: p.title };
+      const ref = { product: 'confluence' as const, kind: p.kind ?? ('page' as const), id: p.contentId, spaceKey: st.spaceKey, title: p.title, ...(p.parentId ? { parentId: p.parentId } : {}) };
       const f = await fetchFor(deps, deps.asApp, ref);
       if (f.raw.readError) return { title: p.title, contentId: p.contentId, expected: p.expected, actual: 'UNKNOWN', pass: p.expected === 'UNKNOWN' };
       const ctx = { ...buildScanContext(settings, { mode: 'observe', trust: 'internal', labels: f.labels }), ...(p.previous ? { previous: p.previous } : {}) };

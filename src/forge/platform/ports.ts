@@ -17,8 +17,8 @@ export interface HttpResponse {
 export interface RequestInit {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
-  /** JSON text for API calls; FormData for multipart uploads (attachments, VERIFY-LOG V-115). */
-  body?: string | FormData;
+  /** JSON text for API calls; raw bytes for multipart uploads (@forge/api takes ArrayBuffer, not FormData; V-115). */
+  body?: string | ArrayBuffer;
 }
 
 export type Requester = (route: Route, init?: RequestInit) => Promise<HttpResponse>;

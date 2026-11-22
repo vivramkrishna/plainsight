@@ -5,6 +5,7 @@ import { processScanJob } from '../../src/forge/queue/worker';
 import { getState } from '../../src/forge/store/content-state';
 import { loadSettings } from '../../src/forge/store/settings';
 import { makeTestDeps, type FakeHttp } from './fakes';
+import { extractFile } from '../../src/engine/extract/files';
 
 /** A tiny stateful Confluence: spaces, pages with versions, labels, restrictions. */
 function fakeConfluence(http: FakeHttp) {
@@ -45,16 +46,39 @@ function fakeConfluence(http: FakeHttp) {
   http.on('PUT', /restriction$/, { json: {} });
   http.on('POST', /footer-comments$/, { json: { id: 'c1' } });
   http.on('DELETE', /^\/wiki\/api\/v2\/pages\/\d+$/, { status: 204 });
+  const atts = new Map<string, { name: string; bytes: Uint8Array; pageId: string }>();
+  http.on('PUT', /^\/wiki\/rest\/api\/content\/\d+\/child\/attachment$/, (c) => {
+    const pageId = /content\/(\d+)/.exec(c.path)![1]!;
+    const raw = new Uint8Array(c.body as ArrayBuffer);
+    const text = new TextDecoder('latin1').decode(raw);
+    const name = /filename="([^"]+)"/.exec(text)![1]!;
+    const start = text.indexOf('\r\n\r\n') + 4;
+    const end = text.lastIndexOf('\r\n--');
+    const id = `att${nextId++}`;
+    atts.set(id, { name, bytes: raw.slice(start, end), pageId });
+    return { json: { results: [{ id }] } };
+  });
+  http.on('GET', /^\/wiki\/api\/v2\/attachments\/att\d+$/, (c) => {
+    const id = c.path.split('/').pop()!;
+    const a = atts.get(id)!;
+    return { json: { id, title: a.name, pageId: a.pageId, fileSize: a.bytes.length, downloadLink: `/download/attachments/${a.pageId}/${a.name}`, version: { number: 1, authorId: 'app-acct' } } };
+  });
+  http.on('GET', /^\/wiki\/download\/attachments\//, (c) => {
+    const name = c.path.split('/').pop()!;
+    const a = [...atts.values()].find((x) => x.name === name)!;
+    return { bytes: a.bytes, headers: { 'content-length': String(a.bytes.length) } };
+  });
   return pages;
 }
 
 describe('demo seed (§15)', () => {
   it('creates the space and 14 labelled pages in Quarantine mode; page 9 gets a stealth edit', async () => {
-    const d = makeTestDeps();
+    const d = makeTestDeps({ extractFile });
     const pages = fakeConfluence(d.http);
     const st = await runSeed(d, 'admin');
     expect(st.spaceKey).toBe('PSDEMO');
-    expect(st.pages).toHaveLength(DEMO_PAGES.length);
+    expect(st.pages.filter((p) => (p.kind ?? 'page') === 'page')).toHaveLength(DEMO_PAGES.length);
+    expect(st.pages.filter((p) => p.kind === 'attachment').map((p) => p.title)).toEqual(['Partner contacts / contacts.docx', 'Partner contacts / diagram.jpg']);
     expect((await loadSettings(d.kv)).modes.PSDEMO).toBe('quarantine');
     expect([...pages.values()].every((p) => p.labels.includes('plainsight-demo'))).toBe(true);
     const p9 = st.pages.find((p) => p.title === 'Onboarding for new hires')!;
@@ -68,7 +92,7 @@ describe('demo seed (§15)', () => {
   });
 
   it('live check: every demo page meets its expected level on rules alone; remove trashes pages', async () => {
-    const d = makeTestDeps();
+    const d = makeTestDeps({ extractFile });
     fakeConfluence(d.http);
     await runSeed(d, 'admin');
     for (const job of d.scanQueue.jobs) await processScanJob(d, job.body);
@@ -77,7 +101,7 @@ describe('demo seed (§15)', () => {
     expect(fails).toEqual([]);
     expect(live.precision).toBe(1);
     const st = (await d.kv.get<SeedState>(SEED_STATE_KEY))!;
-    expect(await removeDemo(d, 'admin')).toEqual({ removed: st.pages.length });
+    expect(await removeDemo(d, 'admin')).toEqual({ removed: st.pages.filter((p) => (p.kind ?? 'page') === 'page').length });
     expect(await d.kv.get(SEED_STATE_KEY)).toBeUndefined();
   });
 });
