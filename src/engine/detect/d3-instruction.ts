@@ -125,7 +125,11 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
         }
       }
     }
-    const iRule = strong.length > 0 || paired.size > 0;
+    // Hidden text addressed to an AI ("note for the assistant: …" in alt text or white text) has no reason to exist,
+    // so one weight-2 addressed/role-spoof match is an instruction there (D-023). Visible text keeps the §8.4 bar.
+    const addressedKind = (m: InstructionMatch) => m.kind === 'ai-addressed' || m.kind === 'role-spoof';
+    const hiddenAddressed = !VISIBLE_LIKE.has(segment.channel) && active.some((m) => addressedKind(m) && m.weight >= 2);
+    const iRule = strong.length > 0 || paired.size > 0 || hiddenAddressed;
     const aiAddressed = VISIBLE_LIKE.has(segment.channel) && active.some((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof');
     // Visible text that is itself an instruction to an AI keeps its "addressed to AI" signal even when I_RULE fires,
     // and a visible weight-3 override counts as addressed (D-022). Without this, visible injections fall to SAFE.
@@ -137,7 +141,7 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
       let signal: Signal = 'I_RULE';
       let severity: Severity = 'info';
       const isActive = !m.suppressed && !m.damped;
-      if (isActive && iRule && (m.weight === 3 || paired.has(m) || strong.length > 0)) {
+      if (isActive && iRule && (m.weight === 3 || paired.has(m) || strong.length > 0 || (hiddenAddressed && addressedKind(m) && m.weight >= 2))) {
         severity = m.weight === 3 ? 'high' : 'medium';
       } else if (isActive && aiAddressed && (m.kind === 'ai-addressed' || m.kind === 'role-spoof')) {
         signal = 'AI_ADDRESSED';
