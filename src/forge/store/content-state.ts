@@ -113,6 +113,11 @@ export async function setStatus(db: SqlPort, product: string, contentId: string,
   }
 }
 
+/** Drop everything Plainsight holds about an item that no longer exists (state, findings, action records). */
+export async function forgetContent(db: SqlPort, product: string, contentId: string): Promise<void> {
+  for (const table of ['findings', 'actions', 'content_state']) await db.execute(`DELETE FROM ${table} WHERE product = ? AND content_id = ?`, [product, contentId]);
+}
+
 export async function setSnapshot(db: SqlPort, product: string, contentId: string, snapshot: unknown): Promise<void> {
   await db.execute('UPDATE content_state SET restriction_snapshot = ? WHERE product = ? AND content_id = ?', [JSON.stringify(snapshot), product, contentId]);
 }

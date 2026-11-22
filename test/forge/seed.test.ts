@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runSeed, runLiveCheck, removeDemo, SEED_STATE_KEY, type SeedState } from '../../src/forge/seed/index';
+import { runSeed, runLiveCheck, removeDemo, SEED_STATE_KEY, SEED_PROGRESS_KEY, type SeedState } from '../../src/forge/seed/index';
+import { listAudit } from '../../src/forge/store/audit';
 import { DEMO_PAGES } from '../../src/forge/seed/pages';
 import { processScanJob } from '../../src/forge/queue/worker';
 import { getState } from '../../src/forge/store/content-state';
@@ -91,6 +92,18 @@ describe('demo seed (§15)', () => {
     expect(v2!.reasons).toContain('R_STEALTH_EDIT');
   });
 
+  it('a refused attachment upload skips the attachments but still finishes the demo (live: 401 without write:attachment)', async () => {
+    const d = makeTestDeps({ extractFile });
+    fakeConfluence(d.http);
+    d.http.on('PUT', /^\/wiki\/rest\/api\/content\/\d+\/child\/attachment$/, { status: 401, json: { code: 401, message: 'Unauthorized; scope does not match' } });
+    const st = await runSeed(d, 'admin');
+    expect(st.pages.filter((p) => (p.kind ?? 'page') === 'page')).toHaveLength(DEMO_PAGES.length);
+    expect(st.pages.some((p) => p.kind === 'attachment')).toBe(false);
+    expect(await d.kv.get(SEED_PROGRESS_KEY)).toMatchObject({ status: 'done' });
+    const seedRow = (await listAudit(d.db, 5)).find((r) => r.event === 'seed');
+    expect(seedRow?.payload).toMatchObject({ attachmentsSkipped: 2 });
+  });
+
   it('live check: every demo page meets its expected level on rules alone; remove trashes pages', async () => {
     const d = makeTestDeps({ extractFile });
     fakeConfluence(d.http);
@@ -103,6 +116,8 @@ describe('demo seed (§15)', () => {
     const st = (await d.kv.get<SeedState>(SEED_STATE_KEY))!;
     expect(await removeDemo(d, 'admin')).toEqual({ removed: st.pages.filter((p) => (p.kind ?? 'page') === 'page').length });
     expect(await d.kv.get(SEED_STATE_KEY)).toBeUndefined();
+    // Plainsight forgets the trashed pages, so the console stops counting them as flagged.
+    for (const p of st.pages.filter((x) => (x.kind ?? 'page') === 'page')) expect(await getState(d.db, 'confluence', p.contentId)).toBeUndefined();
   });
 });
 

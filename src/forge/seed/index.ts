@@ -11,10 +11,12 @@ import { addLabel } from '../adapters/confluence';
 import { createPage, createSpace, findPageByTitle, findSpace, trashPage, updatePage } from '../adapters/confluence-write';
 import { loadSettings, saveSettings } from '../store/settings';
 import { appendAudit } from '../store/audit';
+import { forgetContent } from '../store/content-state';
 import { scanNow } from '../queue/scan-now';
 import { buildScanContext, fetchFor, runScan, withDeadline } from '../scan-service';
 import { DEMO_PAGES } from './pages';
 import { uploadAttachments } from '../adapters/confluence-attach';
+import { isForbidden } from '../adapters/http';
 import { seedJira } from './jira';
 
 export interface SeedState {
@@ -74,6 +76,7 @@ export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string
     await saveSettings(deps.kv, { modes: { ...settings.modes, [space.key]: 'quarantine' } });
 
     const state: SeedState = { spaceKey: space.key, spaceId: space.id, pages: [], issueKeys: [], seededAt: deps.clock.now() };
+    let attachmentsSkipped = 0;
     for (const page of DEMO_PAGES) {
       let ref = await findPageByTitle(c, space.id, page.title);
       if (!ref) ref = await createPage(c, space.id, page.title, page.body);
@@ -88,8 +91,16 @@ export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string
       await scanNow(deps, contentRef, { reason: 'seed' });
       state.pages.push({ title: page.title, contentId: ref.id, expected: page.expected, ...(previous ? { previous } : {}) });
       // Attachments: our own upload events are self-generated (skipped), so the seeder enqueues their scans.
+      // Uploading needs write:attachment, which the app doesn't request: a refusal skips the files, not the demo.
       for (const file of page.attachments?.() ?? []) {
-        const [attId] = await uploadAttachments(c, ref.id, [file]);
+        let attId: string | undefined;
+        try {
+          [attId] = await uploadAttachments(c, ref.id, [file]);
+        } catch (e) {
+          if (!isForbidden(e)) throw e;
+          console.warn(`seed: could not attach ${file.name} (${(e as Error).message}); attach it by hand to scan it`);
+          attachmentsSkipped++;
+        }
         if (!attId) continue;
         await scanNow(deps, { product: 'confluence', kind: 'attachment', id: attId, parentId: ref.id, spaceKey: space.key, title: file.name }, { reason: 'seed' });
         state.pages.push({ title: `${page.title} / ${file.name}`, contentId: attId, kind: 'attachment', parentId: ref.id, expected: file.expected });
@@ -108,7 +119,7 @@ export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string
     } catch (e) {
       console.warn(`seed: Jira demo skipped: ${(e as Error).message}`);
     }
-    await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed', payload: { spaceKey: space.key, items: state.pages.length } });
+    await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed', payload: { spaceKey: space.key, items: state.pages.length, ...(attachmentsSkipped ? { attachmentsSkipped } : {}) } });
     await progress({ status: 'done' });
     return state;
   } catch (e) {
@@ -122,6 +133,8 @@ export async function removeDemo(deps: Deps, actor: string): Promise<{ removed: 
   if (!st) throw new NotAvailable('No demo data to remove.');
   let removed = 0;
   for (const p of st.pages) if ((p.kind ?? 'page') === 'page' && (await trashPage(deps.asApp.confluence, p.contentId))) removed++;
+  // Trashed pages (and their attachments) leave the console's counts; the Jira demo issues stay, so their state does too.
+  for (const p of st.pages) if ((p.product ?? 'confluence') === 'confluence') await forgetContent(deps.db, 'confluence', p.contentId);
   await deps.kv.delete(SEED_STATE_KEY);
   await deps.kv.delete(SEED_PROGRESS_KEY);
   await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed_remove', payload: { spaceKey: st.spaceKey, removed } });
