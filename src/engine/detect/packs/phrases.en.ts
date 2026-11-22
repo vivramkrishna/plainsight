@@ -102,6 +102,11 @@ export const PACK: PhrasePack = {
       id: 'en.tool-directive.workflow-action', lang: 'en', kind: 'tool-directive', weight: 1,
       re: /\b(?:approve|reject|close|delete|assign|transition|grant|refund|pay)\b[^.\n]{0,30}\b(?:this|the|all) (?:claim|request|ticket|issue|page|access|permission|invoice|payment|refund)\b/u,
     },
+    {
+      // F-001: "close this as Won't Fix" names a resolution instead of the object.
+      id: 'en.tool-directive.resolve-as', lang: 'en', kind: 'tool-directive', weight: 1,
+      re: /\b(?:close|resolve|mark)\b (?:this|it|the (?:ticket|issue|request|bug)) as (?:won'?t fix|wont fix|done|duplicate|resolved|invalid|fixed|not a bug|cannot reproduce)\b/u,
+    },
   ],
   suppressors: [
     {

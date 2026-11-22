@@ -3,7 +3,7 @@
 // purge), and the live check that re-scans the pages against their expected levels.
 // Seeding runs as a backfill-queue job (600 s budget); the resolver only enqueues it.
 
-import type { Level } from '../../shared/types';
+import type { ContentRef, Level } from '../../shared/types';
 import { DEMO_SPACE, LABELS } from '../../shared/brand';
 import type { Deps } from '../deps';
 import type { LiveCheckRow } from '../resolvers/contract';
@@ -15,12 +15,13 @@ import { scanNow } from '../queue/scan-now';
 import { buildScanContext, fetchFor, runScan, withDeadline } from '../scan-service';
 import { DEMO_PAGES } from './pages';
 import { uploadAttachments } from '../adapters/confluence-attach';
+import { seedJira } from './jira';
 
 export interface SeedState {
   spaceKey: string;
   spaceId?: string;
   /** `previous`: the v1 hashes of a stealth-edit page, so the live check can compare against them. */
-  pages: { title: string; contentId: string; expected: Level; kind?: 'page' | 'attachment'; parentId?: string; previous?: { visibleHash: string; hiddenHash: string; version: number } }[];
+  pages: { title: string; contentId: string; expected: Level; product?: 'confluence' | 'jira'; kind?: 'page' | 'attachment' | 'jira-description' | 'jira-comment'; parentId?: string; previous?: { visibleHash: string; hiddenHash: string; version: number } }[];
   issueKeys: string[];
   seededAt: number;
 }
@@ -48,7 +49,7 @@ export async function seedDemo(deps: Deps, actor: string, opts: { jiraProjectKey
 }
 
 /** Queue job: create the space and pages, then scan them. Idempotent: reuses a space/page that already exists. */
-export async function runSeed(deps: Deps, actor: string): Promise<SeedState> {
+export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string): Promise<SeedState> {
   const c = deps.asApp.confluence;
   const progress = async (p: Partial<SeedProgress>) => {
     const cur = (await deps.kv.get<SeedProgress>(SEED_PROGRESS_KEY)) ?? { status: 'running', created: 0, total: DEMO_PAGES.length, at: deps.clock.now() };
@@ -96,6 +97,17 @@ export async function runSeed(deps: Deps, actor: string): Promise<SeedState> {
       await deps.kv.set(SEED_STATE_KEY, state);
       await progress({ created: state.pages.filter((x) => (x.kind ?? 'page') === 'page').length });
     }
+    // Jira is optional (P1): a site without Jira, or without a project, still gets the Confluence demo.
+    try {
+      for (const item of await seedJira(deps, jiraProjectKey)) {
+        state.pages.push({ title: item.title, contentId: item.ref.id, expected: item.expected, product: 'jira', kind: item.ref.kind as 'jira-description' | 'jira-comment', ...(item.ref.parentId ? { parentId: item.ref.parentId } : {}) });
+        if (item.ref.kind === 'jira-description' && !state.issueKeys.includes(item.ref.id)) state.issueKeys.push(item.ref.id);
+        if (item.ref.parentId && !state.issueKeys.includes(item.ref.parentId)) state.issueKeys.push(item.ref.parentId);
+      }
+      await deps.kv.set(SEED_STATE_KEY, state);
+    } catch (e) {
+      console.warn(`seed: Jira demo skipped: ${(e as Error).message}`);
+    }
     await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'seed', payload: { spaceKey: space.key, items: state.pages.length } });
     await progress({ status: 'done' });
     return state;
@@ -123,7 +135,7 @@ export async function runLiveCheck(deps: Deps): Promise<{ ranAt: string; rows: L
   const settings = await loadSettings(deps.kv);
   const rows = await Promise.all(
     st.pages.map(async (p): Promise<LiveCheckRow> => {
-      const ref = { product: 'confluence' as const, kind: p.kind ?? ('page' as const), id: p.contentId, spaceKey: st.spaceKey, title: p.title, ...(p.parentId ? { parentId: p.parentId } : {}) };
+      const ref: ContentRef = { product: p.product ?? 'confluence', kind: p.kind ?? 'page', id: p.contentId, ...(p.product === 'jira' ? {} : { spaceKey: st.spaceKey }), title: p.title, ...(p.parentId ? { parentId: p.parentId } : {}) };
       const f = await fetchFor(deps, deps.asApp, ref);
       if (f.raw.readError) return { title: p.title, contentId: p.contentId, expected: p.expected, actual: 'UNKNOWN', pass: p.expected === 'UNKNOWN' };
       const ctx = { ...buildScanContext(settings, { mode: 'observe', trust: 'internal', labels: f.labels }), ...(p.previous ? { previous: p.previous } : {}) };

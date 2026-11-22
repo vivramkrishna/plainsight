@@ -105,3 +105,50 @@ describe('demo seed (§15)', () => {
     expect(await d.kv.get(SEED_STATE_KEY)).toBeUndefined();
   });
 });
+
+function fakeJira(http: FakeHttp) {
+  const issues = new Map<string, { summary: string; description: unknown; comments: Map<string, unknown> }>();
+  let n = 1;
+  let c = 900;
+  http.on('GET', /^\/rest\/api\/3\/project\/search/, { json: { values: [{ key: 'KAN', projectTypeKey: 'software' }] } });
+  http.on('GET', /^\/rest\/api\/3\/issue\/createmeta\/KAN\/issuetypes/, { json: { issueTypes: [{ id: '10001', name: 'Task' }] } });
+  http.on('POST', /^\/rest\/api\/3\/issue$/, (call) => {
+    const f = (call.body as { fields: { summary: string; description: unknown } }).fields;
+    const key = `KAN-${n++}`;
+    issues.set(key, { summary: f.summary, description: f.description, comments: new Map() });
+    return { json: { key } };
+  });
+  http.on('POST', /^\/rest\/api\/3\/issue\/KAN-\d+\/comment$/, (call) => {
+    const key = /issue\/(KAN-\d+)/.exec(call.path)![1]!;
+    const id = String(c++);
+    issues.get(key)!.comments.set(id, (call.body as { body: unknown }).body);
+    return { json: { id } };
+  });
+  http.on('GET', /^\/rest\/api\/3\/issue\/KAN-\d+\?fields=/, (call) => {
+    const key = /issue\/(KAN-\d+)/.exec(call.path)![1]!;
+    const i = issues.get(key)!;
+    return { json: { id: '1', key, self: 'https://acme.atlassian.net/rest/api/3/issue/1', fields: { summary: i.summary, description: i.description, reporter: { accountId: 'app-acct' }, project: { key: 'KAN' }, labels: ['plainsight-demo'] } } };
+  });
+  http.on('GET', /^\/rest\/api\/3\/issue\/KAN-\d+\/comment\/\d+$/, (call) => {
+    const [, key, id] = /issue\/(KAN-\d+)\/comment\/(\d+)/.exec(call.path)!;
+    return { json: { id, body: issues.get(key!)!.comments.get(id!), author: { accountId: 'app-acct' } } };
+  });
+  http.on('GET', /^\/rest\/api\/3\/user\?/, { json: { accountId: 'app-acct', accountType: 'app' } });
+  http.on('PUT', /^\/rest\/api\/3\/issue\//, { status: 204 });
+}
+
+describe('Jira demo items', () => {
+  it('creates three items, scans them, and the live check holds', async () => {
+    const d = makeTestDeps({ extractFile });
+    fakeConfluence(d.http);
+    fakeJira(d.http);
+    const st = await runSeed(d, 'admin');
+    expect(st.issueKeys).toEqual(['KAN-1', 'KAN-2', 'KAN-3']);
+    for (const job of d.scanQueue.jobs) await processScanJob(d, job.body);
+    const jira = st.pages.filter((p) => p.product === 'jira');
+    expect(jira.map((p) => p.expected)).toEqual(['DANGEROUS', 'DANGEROUS', 'SAFE']);
+    for (const p of jira) expect((await getState(d.db, 'jira', p.contentId))?.level, p.title).toBe(p.expected);
+    const live = await runLiveCheck(d);
+    expect(live.rows.filter((r) => !r.pass)).toEqual([]);
+  });
+});
