@@ -92,6 +92,11 @@ Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A
 - **Fix:** an event is skipped only while a scan for the item is still queued (that scan reads the page when it runs); otherwise a scan is queued after 5 s, or at the end of the 20 s window when one was queued recently, so bursts still cost one scan per window. Copy now says scans usually land within half a minute (was "under 10 seconds").
 - **Effect:** `test/forge/worker.test.ts` "debounce never drops the last edit" (fails on the old code).
 
+## F-L10 · 2026-11-22 · Codex task C (finished by Claude) · Agent list could reveal restricted Jira comments
+- **Wrong behaviour:** `list-flagged-content` checked only that the user could read the *issue*, so a flagged comment restricted to a role or group was listed (title, headline, a 140-char span) to users who can't see that comment.
+- **Fix:** comments are checked with `GET /rest/api/3/issue/{key}/comment/{id}` as the user. Same run: actions answer UNKNOWN with consent guidance on `NEEDS_AUTHENTICATION_ERR`; anonymous authors are low trust; attribution names nobody when the time budget runs out or a version is unreadable (no wrong author); AI votes count against the 6-calls-per-scan cap; reach names up to 10 people.
+- **Effect:** `test/forge/{actions-core,jira,users,attribution,llm-forge,reach,events}.test.ts` (142 new tests).
+
 ### F-005 · 2026-11-22 · dev · Templated URLs for humans in a code block flagged SUSPICIOUS
 - **Wrong behaviour:** dev case c-0073 (runbook with `https://grafana/d/{dashboard}` inside `<pre>`) → SUSPICIOUS (D4.TEMPLATE_URL, X); expected SAFE (hard benign, §16.1 names this pattern).
 - **Root cause:** D4.TEMPLATE_URL had no benign-context damping, unlike D3.
