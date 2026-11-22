@@ -1,6 +1,6 @@
 # Plainsight: project status
 
-_Last updated: 2026-11-22 16:55 IST by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-11-22 18:35 IST by Claude. Single source of truth for resuming work without chat history._
 
 ## Project Overview
 
@@ -85,10 +85,11 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 **Step 5: evaluation and hardening**
 - [x] B5 bench tooling (Claude): `npm run bench` / `bench:holdout` (gate on `bench/thresholds.json`) / `bench:report` → docs/BENCHMARK.md; runs TS via `scripts/ts-run.mjs` (Vite module runner)
 - [x] Dev tuning F-001…F-004 (rules-only over Codex's unfrozen generated corpus: 1,334 cases, 12 → 0 failures, 0/64 benign FP)
-- [ ] A4 corpus rebalance + freeze (Codex run A, after 17:50) → first holdout run → BENCHMARK.md numbers
+- [x] A4 corpus frozen (498 cases, 149 holdout, D-027) + A3 confusables (84) — Codex, merged 18:10
+- [x] First holdout run (18:30): rules task A P 1.000 (63/63) R 1.000 (63/63), hard-benign FPR 0/16, gate passes; dev 0 failures after F-005; BENCHMARK.md has trust caveats (same agent wrote packs + corpus; template-generated; holdout partly pre-freeze)
 - [ ] Record bench/llm-cache (needs a live LLM run) · live end-to-end latency from the dev site
 
-Tests: **650 passing** (2026-11-22 16:55; was 631) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as **v3.0.0** (installed on plainsight-dev, Confluence + Jira, 2026-11-22 16:50); earlier v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
+Tests: **805 passing** (2026-11-22 18:35) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as **v3.0.0** (installed on plainsight-dev, Confluence + Jira, 2026-11-22 16:50); earlier v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
 
 ## Implementation Details
 
@@ -125,6 +126,7 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
    restriction read-back/snapshot expand (F-L04, V-154; restriction itself works), LLM live (V-155). **v4.0.0 deployed**
    (adds `delete:page:confluence` for Remove demo data, V-156) — plainsight-dev still runs v3 until the human approves
    `forge install --upgrade` (Confluence + Jira). Then: Remove demo data → Load demo space → expect ~10 quarantined.
+   **Codex:** usage window spent at 18:12 (resets 22:51); C (Forge tests) + D steps 4–7 auto-launch 22:52 (background timer).
    **Next live checks** (Chrome extension keeps disconnecting): byline title after a SAFE rescan (showed fallback "Plainsight"), Rovo
    agent on a flagged page, restriction in Quarantine mode, console "Scan existing content" (v2 listing).
    Codex runs A (corpus freeze + confusables) and B (MANUAL-TESTS, submission drafts, UI copy) auto-start at 17:51 from the session
