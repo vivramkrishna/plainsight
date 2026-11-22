@@ -44,13 +44,12 @@ export async function findPageByTitle(req: Requester, spaceId: string, title: st
 }
 
 /**
- * Moves a page to the trash (not a purge, §15). v1 on purpose: v2 `DELETE /wiki/api/v2/pages/{id}` needs the extra
- * `delete:page:confluence` scope (live 401 "scope does not match", V-156); v1 runs on `write:confluence-content`.
- * Never pass `status=trashed` here: on v1 that purges a page that is already in the trash.
+ * Moves a page to the trash (not a purge, §15). Needs `delete:page:confluence`: v2 without it → 401 "scope does not
+ * match"; the v1 `DELETE /wiki/rest/api/content/{id}` answers 410 Gone to apps (it still works for browser sessions). V-156.
  */
 export async function trashPage(req: Requester, pageId: string): Promise<boolean> {
   try {
-    await sendJson(req, 'DELETE', route`/wiki/rest/api/content/${pageId}`);
+    await sendJson(req, 'DELETE', route`/wiki/api/v2/pages/${pageId}`);
     return true;
   } catch (e) {
     if (isNotFound(e)) return false;

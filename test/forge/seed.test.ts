@@ -45,7 +45,7 @@ function fakeConfluence(http: FakeHttp) {
   http.on('GET', /restriction\/byOperation/, { json: { read: { restrictions: { user: { results: [{ accountId: 'app-acct' }] }, group: { results: [] } } }, update: { restrictions: { user: { results: [] }, group: { results: [] } } } } });
   http.on('PUT', /restriction$/, { json: {} });
   http.on('POST', /footer-comments$/, { json: { id: 'c1' } });
-  http.on('DELETE', /^\/wiki\/rest\/api\/content\/\d+$/, { status: 204 });
+  http.on('DELETE', /^\/wiki\/api\/v2\/pages\/\d+$/, { status: 204 });
   const atts = new Map<string, { name: string; bytes: Uint8Array; pageId: string }>();
   http.on('PUT', /^\/wiki\/rest\/api\/content\/\d+\/child\/attachment$/, (c) => {
     const pageId = /content\/(\d+)/.exec(c.path)![1]!;

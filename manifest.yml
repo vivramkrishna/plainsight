@@ -293,6 +293,7 @@ permissions:
     - write:comment:confluence
     - write:page:confluence          # strip hidden content as the user (V-152)
     - write:blogpost:confluence      # same, for blog posts
+    - delete:page:confluence         # "Remove demo data" moves demo pages to the trash (V-156)
     - read:content.restriction:confluence
     - write:content.restriction:confluence
     - read:jira-work
