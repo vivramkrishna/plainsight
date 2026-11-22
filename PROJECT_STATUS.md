@@ -72,11 +72,15 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [x] minimal UI Kit screens (byline, inspect, console overview/queue, space settings, issue context) — Codex C2 replaces them
 - [x] full UI (C2) — Claude 2026-11-22: byline, inspect (raw toggle, review with confirm modals), 7-tab console, space settings, Jira panel; helpers tested in test/frontend
 - [x] seed: page 15 attachments (hand-built multipart, V-115) and 3 Jira demo items — Claude; live check covers 20 items
-- [ ] seed prose polish + 500-filler generator (Codex C3) · live verification on plainsight-dev (blocked: human sign-in, HUMAN-TODO H-30…H-36)
+- [x] seed prose polish + 500-filler generator (Codex C3, merged after the 12:50 run hit the limit) · live verification on plainsight-dev (blocked: human sign-in, HUMAN-TODO H-30…H-36)
 
-**Step 5: evaluation and hardening** — not started (needs A4 corpus + B5 bench).
+**Step 5: evaluation and hardening**
+- [x] B5 bench tooling (Claude): `npm run bench` / `bench:holdout` (gate on `bench/thresholds.json`) / `bench:report` → docs/BENCHMARK.md; runs TS via `scripts/ts-run.mjs` (Vite module runner)
+- [x] Dev tuning F-001…F-004 (rules-only over Codex's unfrozen generated corpus: 1,334 cases, 12 → 0 failures, 0/64 benign FP)
+- [ ] A4 corpus rebalance + freeze (Codex run A, after 17:50) → first holdout run → BENCHMARK.md numbers
+- [ ] Record bench/llm-cache (needs a live LLM run) · live end-to-end latency from the dev site
 
-Tests: **623 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`18dbea6`). Deployed to development as v2.4.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.3.0 (F-001 pack change).
+Tests: **631 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as v2.4.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
 
 ## Implementation Details
 
@@ -109,9 +113,9 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 ## Pending Work
 
-1. **12:50 IST:** relaunch Codex (usage limit reset 12:47): run A (`plainsight-codex`, `codex/a4-corpus`: A4 corpus → B5 bench → A3),
-   run B (`plainsight-codex-b`, `codex/d-docs`: Wave D docs → UI copy pass), run C (`plainsight-codex-c`, `codex/c3-seed-extras`: seed prose,
-   500-filler generator → A3 confusables). Rebase all three worktrees onto main right before launching. Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
+1. **17:50 IST (second limit; the 12:50 runs lasted ~13 min):** relaunch Codex: run A (`plainsight-codex`, `codex/a4-corpus`: rebalance + freeze A4; B5 done by Claude),
+   run B (`plainsight-codex-b`, `codex/d-docs`: review Claude's docs, MANUAL-TESTS, submission drafts → UI copy pass), run C
+   (`plainsight-codex-c`: A3 confusables). Rebase all three worktrees onto main right before launching. A timer task fires at 17:53. Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
 2. Claude: live checks on plainsight-dev once the human has made S1 pages (or with seeded pages after C3): restriction as the app (S3),
    LLM call shape (S7), byline dynamic title, Rovo action context, MCP. Record each in VERIFY-LOG.
 3. Claude: tune rules on dev failures once A4/B5 land; `bench/thresholds.json`; record `bench/llm-cache/`; THREAT-MODEL.md, ARCHITECTURE.md.
