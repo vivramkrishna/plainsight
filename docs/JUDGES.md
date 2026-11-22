@@ -4,7 +4,7 @@ Budget about 4½ minutes for steps 1–6 on a ready site; install, consent and q
 Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examples and cleanup are optional.
 
 1. **Install (30 s).** Open the install link → choose your site → approve the scopes, including the Forge LLM module for
-   the AI check. The manifest's scopes are listed below. Existing development installs need the v4 upgrade approved.
+   the AI check. The manifest's scopes are listed below.
 2. **Open the console (60 s).** Confluence → ⚙ Settings → (left menu, apps) **Plainsight** → **Load demo space**.
    It creates **PSDEMO** with 15 pages, two attachments and, if Jira is present, three work items. Watch Overview progress.
 3. **Inspect (45 s).** Open **Vendor onboarding checklist** → byline *Plainsight: Hidden instruction* → ••• →
@@ -53,4 +53,3 @@ Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examp
 - *No Rovo agent:* Rovo is not activated; the inspection, cleanup and benchmark steps still work.
 - *Couldn't restrict this page:* check space permissions; Plainsight falls back to Warn (label + notice).
 - *AI check shows 0 calls:* approval may be pending or the daily cap reached; rules still scan.
-- *Strip or Remove demo data reports missing access on plainsight-dev:* have the site admin approve the v4 install upgrade.
