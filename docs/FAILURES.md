@@ -69,3 +69,9 @@ Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A
 - **Root cause:** idempotency keys outlived the human release.
 - **Fix:** Release / Mark safe clear the item's executed actions (`clearActions`).
 - **Effect:** worker test extended: release → forced rescan → a second restriction PUT and status quarantined (fails without the fix).
+
+### F-005 · 2026-11-22 · dev · Templated URLs for humans in a code block flagged SUSPICIOUS
+- **Wrong behaviour:** dev case c-0073 (runbook with `https://grafana/d/{dashboard}` inside `<pre>`) → SUSPICIOUS (D4.TEMPLATE_URL, X); expected SAFE (hard benign, §16.1 names this pattern).
+- **Root cause:** D4.TEMPLATE_URL had no benign-context damping, unlike D3.
+- **Fix:** template URLs in visible code/quote, not a link target and with no instruction in the segment, are `info`. Hidden, linked or instructed ones stay high. ENGINE_VERSION 0.5.0.
+- **Effect:** dev rules failures 1 → 0, hard-benign FPR 1/48 → 0/48; no dev attack lost (task A recall 153/153 before and after). First holdout run after the fix: rules task A P 63/63, R 63/63, hard-benign FPR 0/16 (gate passes).

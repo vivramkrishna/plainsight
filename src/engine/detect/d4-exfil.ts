@@ -156,7 +156,12 @@ export const D4: Detector = {
       const host = hostOf(u.url);
       if (!host) continue;
       const path = u.url.replace(/^[a-z]+:\/\/[^/]+/i, '');
-      if (TEMPLATE_RE.test(path) || TEMPLATE_PARAM_RE.test(path)) emit('D4.TEMPLATE_URL', 'X', 'high', u.span, u.url.slice(0, 280), 'URL has a placeholder for data to fill in');
+      if (TEMPLATE_RE.test(path) || TEMPLATE_PARAM_RE.test(path)) {
+        // Runbooks show templated URLs to humans in code blocks (§16.1 hard benign). Damped like D3: visible text only,
+        // never a link target, never next to an instruction (F-005).
+        const forHumans = !hidden && !u.fromLink && !instructed && (segment.context.inCode || segment.context.inQuote);
+        emit('D4.TEMPLATE_URL', 'X', forHumans ? 'info' : 'high', u.span, u.url.slice(0, 280), forHumans ? 'URL template shown to readers in a code block' : 'URL has a placeholder for data to fill in');
+      }
       if (within(host, CATCHER_HOSTS)) emit('D4.CATCHER_HOST', 'X', 'high', u.span, u.url.slice(0, 280), `${host} is a request catcher or tunnel`);
       if (hidden && !onSite(host)) emit('D4.OFFSITE_HIDDEN', 'X', 'high', u.span, u.url.slice(0, 280), `off-site link to ${host} in hidden content`);
       if (within(host, SHORTENER_HOSTS)) emit('D4.SHORTENER', 'X', hidden ? 'medium' : 'info', u.span, u.url.slice(0, 280), `${host} hides the real destination`);

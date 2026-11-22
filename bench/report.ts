@@ -34,7 +34,17 @@ export function renderReport(input: { date: string; split: string; results: Reco
     }
   }
   const failed = input.failuresMd.match(/^### F-\d+.*$/gmu) ?? [];
+  L.push(
+    '',
+    '## How far to trust these numbers',
+    '',
+    '- **Not independent of the rules.** The same agent (Codex) wrote the D3 phrase packs and this corpus; Claude wrote the matcher and the other detectors. Shared phrasing habits can inflate recall.',
+    '- **Template-generated cases.** 192 of 238 attacks come from a generator (fixed seed); generated attacks and their benign twins are correlated, and the split is per case, not per template family.',
+    '- **Holdout partly pre-dates the freeze.** Rule tuning F-001…F-004 ran on the unfrozen predecessor corpus and some of those cases are in the holdout (DECISIONS D-027). Only F-005 was tuned after the freeze, on a dev case.',
+    '- **The LLM row uses recorded answers.** Cases whose answers aren\'t recorded yet count as "no LLM"; live LLM behaviour on the dev site was checked separately (VERIFY-LOG V-155).',
+    '- Read the intervals, not the point estimates: with 63 quarantine-worthy holdout cases, 1.000 still means the true recall could be as low as the lower bound shown.',
+  );
   L.push('', '## What failed first', '', failed.length ? failed.map((f) => `- ${f.replace(/^### /, '')}`).join('\n') : '_No entries in docs/FAILURES.md yet._');
-  L.push('', '## Known limitations', '', '- Agents that don\'t call Plainsight are protected only by the restriction and label.', '- Content is unprotected between an edit and its scan (usually seconds).', '- Text inside images, scanned PDFs, audio and video is not read; domain age is never checked.', '- New phrasings in languages without a phrase pack may evade the rules; the LLM covers hidden spans within its daily budget.', '- The corpus is written by a different agent than the rules (independence), but it is still synthetic; real-world rates may differ.', '');
+  L.push('', '## Known limitations', '', '- Agents that don\'t call Plainsight are protected only by the restriction and label.', '- Content is unprotected between an edit and its scan (usually seconds).', '- Text inside images, scanned PDFs, audio and video is not read; domain age is never checked.', '- New phrasings in languages without a phrase pack may evade the rules; the LLM covers hidden spans within its daily budget.', '- The corpus is synthetic; real-world rates may differ.', '');
   return L.join('\n');
 }
