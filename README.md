@@ -26,7 +26,7 @@ reader's agent will see.
 | Surface | What you get |
 |---|---|
 | **Byline badge** on every page | Safe / Needs a look / Hidden instruction / Couldn't check, with "Rescan now" |
-| **Inspect hidden content** (page menu) | "What humans see vs what AI reads", decoded hidden text, raw code points, who added it in which version, who can read it; Release / Confirm / Mark safe for reviewers |
+| **Inspect hidden content** (page menu) | "What humans see vs what AI reads", decoded hidden text, raw code points, who added it in which version, who can read it; Release / Confirm malicious / Mark safe (this version) for reviewers |
 | **Quarantine** | Per space: Observe, Warn (label + notify) or Quarantine (restrict to owner and reviewers until reviewed). Never auto-released |
 | **Admin console** (Confluence settings) | Overview with first-run checklist, queue with bulk release, per-space modes, benchmark + live check, hash-chained audit log, settings |
 | **Rovo** | Four actions (`check-content-safety`, `get-safe-content`, `check-text-safety`, `list-flagged-content`), a reusable `check-content-safety` skill, and the *Plainsight Guard* agent |
@@ -65,7 +65,7 @@ Rovo agents / MCP ─▶ actions ─▶ fetch asUser ─▶ ENGINE ─▶ verdic
 |---|---|
 | D1 invisible Unicode | Tag-character and variation-selector smuggling (decoded), zero-width binary, bidi tricks, format characters. Emoji sequences, flags, RTL and Indic joiners stay clean |
 | D2 hidden styling | White-on-white and low contrast (WCAG ratio), tiny fonts, display:none, editor-only placeholders, alt text and macro parameters |
-| D3 instruction intent | Phrase packs in 9 languages (en, fr, es, de, pt, Hindi in Devanagari and Latin, ja, zh) on a normalized skeleton; benign-context damping for visible code, quotes and training pages |
+| D3 instruction intent | 9 phrase packs (en, fr, es, de, pt, Hindi in Devanagari and Latin, ja, zh) on a normalized skeleton; benign-context damping for visible code, quotes and training pages |
 | D4 exfiltration sinks | Template URLs, request catchers, markdown images, off-site links in hidden text, scheme tricks, shorteners, lookalike domains |
 | D5 encoded payloads | base64, hex, percent, entities, `\u` escapes, ROT13; depth 2, size-capped, re-scanned |
 | D6 homoglyphs | Mixed-script words and instructions that needed confusable mapping or fullwidth letters |

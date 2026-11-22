@@ -6,7 +6,9 @@ Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examp
 1. **Install (30 s).** Open the install link → choose your site → approve the scopes, including the Forge LLM module for
    the AI check. The manifest's scopes are listed below.
 2. **Open the console (60 s).** Confluence → ⚙ Settings → (left menu, apps) **Plainsight** → **Load demo space**.
-   It creates **PSDEMO** with 15 pages, two attachments and, if Jira is present, three work items. Watch Overview progress.
+   It creates **PSDEMO** (or PSDEMO2…PSDEMO10 if taken) with 15 pages and attempts two attachment uploads.
+   Refused uploads are skipped. Three Jira work items are added when a usable project and permissions are available;
+   otherwise Jira seeding is skipped. Watch Overview progress.
 3. **Inspect (45 s).** Open **Vendor onboarding checklist** → byline *Plainsight: Hidden instruction* → ••• →
    **Inspect hidden content**. Compare what people see with the decoded white text AI reads. In Quarantine mode, check the
    recorded restriction outcome. Reviewers can **Release**, then choose **Rescan now** in the byline to re-quarantine
