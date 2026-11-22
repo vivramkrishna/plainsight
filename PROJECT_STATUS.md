@@ -55,7 +55,9 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [x] D4 exfil + lookalike (§23.5), D5 encoded (depth 2, 8 KB cap), D6 homoglyph — Claude, D-021
 - [x] D8 provenance, safe view, LLM port (prompt v1, nonce fence, defang, grounding guard), pipeline `engine/index.ts`
 - [x] Invariants as tests: I-1, I-2 (verdict + pipeline), I-3, I-4, I-11, I-13 (D1/D4/D5/D6 benign sets), I-14, I-6 (idempotent actions), I-10 (allowlist)
-- [ ] D3 real phrase packs (Codex A2, uncommitted in `plainsight-codex`) · D7 attachments (Codex B6) · explain.ts (Codex B4)
+- [x] D3 phrase packs (Codex A2, merged by Claude 2026-11-22; 373 pack tests) + D-022/D-023 fixes
+- [x] explain.ts (I-5 grounding test) and attachments: extract/files (docx/xlsx/pptx/svg/html/text, zip guards) + D7 TYPE_MISMATCH — Claude, while Codex was rate-limited
+- [x] Demo seeder (space, 14 pages, page 9 stealth edit, live check, remove) — Claude; Codex C3 adds page 15, Jira items, prose, filler
 
 **Step 4: Forge runtime (Phases 2–4)** — Claude, 2026-11-22
 - [x] `manifest.yml` full (§7): triggers, schedules, 2 queues, SQL, LLM, byline (+dynamic), content action, global/space settings, Jira panel, 4 actions, rovo:skill, rovo:agent, rovo:mcp; zero egress
@@ -68,11 +70,11 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [x] Rovo actions (target resolution, asUser, fast path, 40 s deadline), SKILL.md, Plainsight Guard agent, rovo:mcp
 - [x] resolvers: contract + handlers + server-side authz (§8.9) + byline dynamic properties
 - [x] minimal UI Kit screens (byline, inspect, console overview/queue, space settings, issue context) — Codex C2 replaces them
-- [ ] seed (Codex C3) · full UI (Codex C2) · live verification of restrict/LLM/MCP on plainsight-dev
+- [ ] full UI (C2: Claude started it 2026-11-22 ~10:30) · seed extras (Codex C3) · live verification on plainsight-dev (blocked: human sign-in, HUMAN-TODO H-30…H-36)
 
 **Step 5: evaluation and hardening** — not started (needs A4 corpus + B5 bench).
 
-Tests: **218 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`1268a45`).
+Tests: **616 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`a86a469`). Deployed to development as v2.2.0+ (redeploy after each slice). ENGINE_VERSION 0.2.0.
 
 ## Implementation Details
 
@@ -105,8 +107,9 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 ## Pending Work
 
-1. **12:50 IST:** relaunch Codex (usage limit reset 12:47) with the queue in HANDOFF *Requests to Codex* (A2 → A4/A3 → B4 → B5 → B6 → C2 → C3 → D),
-   three parallel runs; review and merge each branch.
+1. **12:50 IST:** relaunch Codex (usage limit reset 12:47): run A (`plainsight-codex`, `codex/a4-corpus`: A4 corpus → B5 bench → A3),
+   run C (`plainsight-codex-c`, `codex/c3-seed-extras`: C3 extras → Wave D docs), run B (`plainsight-codex-b`): Wave D/UI polish if Claude
+   finished C2, else C2. Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
 2. Claude: live checks on plainsight-dev once the human has made S1 pages (or with seeded pages after C3): restriction as the app (S3),
    LLM call shape (S7), byline dynamic title, Rovo action context, MCP. Record each in VERIFY-LOG.
 3. Claude: tune rules on dev failures once A4/B5 land; `bench/thresholds.json`; record `bench/llm-cache/`; THREAT-MODEL.md, ARCHITECTURE.md.
