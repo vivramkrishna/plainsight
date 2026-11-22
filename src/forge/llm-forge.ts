@@ -21,6 +21,9 @@ export interface ForgeLlmOptions {
 
 type Answer = ReturnType<typeof parseClassifierAnswer>;
 
+/** Cached verdicts carry up to 200 chars of evidence from content, so they expire. */
+export const CACHE_TTL = { value: 30, unit: 'DAYS' } as const;
+
 export const cacheKey = (model: string, fragment: string) => `llm:cache:${sha256Hex(`${model}\u0000${PROMPT_VERSION}\u0000${fragment}`)}`;
 export const budgetKey = (day: string) => `llm:budget:${day}`;
 
@@ -77,7 +80,7 @@ export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
             if (!(e instanceof LlmBudgetError)) throw e;
           }
         }
-        await o.kv.set(key, { ...verdict, id: '' });
+        await o.kv.set(key, { ...verdict, id: '' }, CACHE_TTL); // evidence is a short span; it still expires (PRIVACY)
         out.push(verdict);
       }
       return out;

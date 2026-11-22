@@ -63,3 +63,9 @@ Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A
 - **Fix:** expand `read.restrictions.user,…,update.restrictions.group`; the worker test fake now returns users only for that expand (2 tests failed before the fix, pass after).
 - **Effect:** live recheck by re-seeding the demo space.
 
+
+## F-L05 · 2026-11-22 · review (Codex B flag) · Release then Rescan claimed quarantine without restricting
+- **Wrong behaviour (latent):** after Release, a rescan of unchanged content found the old `restrict` idempotency key, skipped the restriction and still set status `quarantined`.
+- **Root cause:** idempotency keys outlived the human release.
+- **Fix:** Release / Mark safe clear the item's executed actions (`clearActions`).
+- **Effect:** worker test extended: release → forced rescan → a second restriction PUT and status quarantined (fails without the fix).

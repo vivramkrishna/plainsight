@@ -90,6 +90,12 @@ describe('scan worker (§9.1)', () => {
     const events = (await listAudit(d.db)).map((r) => r.event);
     expect(events).toEqual(expect.arrayContaining(['quarantine', 'release']));
     expect((await verifyAudit(d.db)).ok).toBe(true);
+
+    // JUDGES step 3: "Release, then Rescan to see it return" must restrict again, not just claim it (F-L05).
+    const putsBefore = d.http.calls.filter((c) => c.method === 'PUT' && c.path.endsWith('/restriction')).length;
+    const again = await processScanJob(d, { ref: REF, reason: 'manual', force: true });
+    expect(again.kind === 'scanned' && again.status).toBe('quarantined');
+    expect(d.http.calls.filter((c) => c.method === 'PUT' && c.path.endsWith('/restriction')).length).toBe(putsBefore + 1);
   });
 
   it('restrict failure falls back to label + records restrict_failed', async () => {

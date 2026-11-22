@@ -88,7 +88,7 @@ See [docs/JUDGES.md](docs/JUDGES.md) for the five-minute path: install, **Load d
 - Text inside images, scanned PDFs, audio and video is not read. Domain age is never checked.
 - New phrasings in languages without a phrase pack may evade the rules; the LLM covers hidden spans within a daily budget.
 - Restricting needs the app to have permission in the space; otherwise Warn behaviour applies and the console says why.
-- Plainsight never edits page content and never claims complete protection.
+- Plainsight never edits page content on its own and never claims complete protection. The one edit it can make is **Strip hidden content**, which a page owner, reviewer or admin starts by hand: it saves a new page version under that person's name (Confluence checks their edit permission) without the text no reader can see, and page history can restore the old version.
 
 ## Development
 

@@ -8,6 +8,7 @@ import type { Deps } from './deps';
 import { getState, setStatus, type ContentState } from './store/content-state';
 import { addAllowlist } from './store/allowlist';
 import { appendAudit } from './store/audit';
+import { clearActions } from './store/actions';
 import * as cf from './adapters/confluence';
 import * as jira from './adapters/jira';
 import type { RestrictionSnapshot } from './adapters/confluence';
@@ -30,6 +31,7 @@ function containerOf(s: ContentState): string {
 
 async function undoQuarantine(deps: Deps, s: ContentState): Promise<void> {
   const container = containerOf(s);
+  await clearActions(deps.db, s.product, s.contentId);
   if (s.product === 'confluence') {
     if (s.status === 'quarantined' || s.status === 'ready_to_release' || s.status === 'confirmed') {
       const snap = s.restrictionSnapshot as RestrictionSnapshot | undefined;

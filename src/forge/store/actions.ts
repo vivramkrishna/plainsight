@@ -34,3 +34,13 @@ export async function listActions(db: SqlPort, product: string, contentId: strin
 export async function purgeActions(db: SqlPort, olderThan: number): Promise<number> {
   return (await db.execute('DELETE FROM actions WHERE executed_at < ? LIMIT 500', [toSqlTime(olderThan)])).affectedRows;
 }
+
+/**
+ * Forget executed actions for one item. Called when a human releases it or marks it safe: otherwise a later scan of
+ * the same content would see the old `restrict` as done and record "quarantined" for a page that is no longer
+ * restricted.
+ */
+export async function clearActions(db: SqlPort, product: string, contentId: string): Promise<number> {
+  return (await db.execute('DELETE FROM actions WHERE product = ? AND content_id = ?', [product, contentId])).affectedRows;
+}
+

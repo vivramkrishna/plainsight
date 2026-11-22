@@ -44,3 +44,8 @@ content. This page lists what an attacker can try, what stops it, and where in t
 - Text inside images, scanned PDFs, audio and video are not read. Domain age is never checked.
 - Restriction needs the app to have permission in the space; otherwise Warn behaviour applies and the console says why.
 - Rules miss novel phrasings in languages without a pack; the LLM covers hidden spans only within the daily budget.
+
+## Added 2026-11-22: owner-initiated strip (D-024, D-026)
+| T19 | Strip abused to delete real content | Only cuts what no reader can see (style-hidden elements, comments, placeholders, invisible code points inside D1 spans, instruction-like alt text); byte-range edits leave everything else byte-identical; written **as the user** so Confluence enforces their edit permission and history names them; owner/reviewer/admin only; audited `strip`; reversible from page history | `engine/strip.ts`, `review.ts`; `strip.test.ts` (engine + resolver) |
+| T20 | Release leaves a stale "done" restriction, so a later scan claims quarantine without restricting | Release and Mark safe clear the item's executed actions; a forced rescan restricts again | `store/actions.ts` `clearActions`; `worker.test.ts` |
+
