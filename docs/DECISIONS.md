@@ -123,3 +123,7 @@ Spike S11 answered from the SDK: `@forge/llm` 1.0.10 accepts only text content p
 ### D-026 · 2026-11-22 · Claude · Two granular write scopes for strip (major version)
 Editing a page as the user needs `write:page:confluence` / `write:blogpost:confluence` (V-152: v2 refuses without them, v1 is gone). Added both; this makes the next deploy a major version that site admins approve once. Judges install fresh and approve everything at install, so their path doesn't change. Alternative rejected: writing the stripped version **as the app** (no new scope) — the edit would show under the app's name and bypass the user's own edit permission, which is the safety property D-024 relies on.
 *Affects:* `manifest.yml` scopes, `adapters/confluence-write.ts`, JUDGES.md scope list (Codex task B to reflect).
+
+### D-027 · 2026-11-22 · Claude · Benchmark corpus frozen (A4)
+`bench/HOLDOUT.lock` freeze: digest 73ff6af1e30600c013e325ab8743fa8445a430ab6af8e32b6fdf7ed028b6935b, frozen 2026-11-22 18:06 IST (Codex A4, `430e6a3`). 498 cases: 260 benign (64 hard), 192 generated + 46 hand-written attacks, 10 scanner attacks; 349 dev / 149 holdout, stratified by expected level × language (seed `plainsight-a4-split-v1`). **Caveat for every report:** earlier rule tuning (F-001…F-004) ran on the unfrozen predecessor corpus, and some inherited cases are in the holdout, so the holdout is not fully independent evidence; BENCHMARK.md must say so. From now on, tune on dev failures only.
+*Affects:* `bench/**`, `docs/BENCHMARK.md`, CI holdout gate.
