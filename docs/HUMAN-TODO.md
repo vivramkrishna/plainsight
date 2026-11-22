@@ -5,14 +5,14 @@ Status: `[ ]` open · `[x]` done · `[!]` blocking work right now.
 
 ## Day 1 (21 Nov)
 
-- [!] **H-01 Log in the Forge CLI.** Blocks `forge lint`, `forge register`, deploys and every spike.
-  _2026-11-22: login done (`forge whoami` OK). Step 5 `forge register` still open: `forge lint` rejects the placeholder app id._
+- [x] **H-01 Log in the Forge CLI.** Blocks `forge lint`, `forge register`, deploys and every spike.
+  _2026-11-22: done. Logged in; `forge register` run (terms accepted by the human; developer space "Vivek"); app id `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`; `forge lint` clean._
   1. Optional: update the CLI: `npm install -g @forge/cli@latest` (14.2.0 installed, 15.1.0 available).
   2. Create an API token at https://id.atlassian.com/manage-profile/security/api-tokens → *Create API token* → name it `forge-plainsight`.
   3. Run `forge login`, enter your Atlassian email and paste the token.
   4. Check: `forge whoami` prints your account.
   5. In `~/Work/code/plainsight` run `forge register` and accept the name `plainsight`. It rewrites `app.id` in `manifest.yml`; commit that change (or tell Claude to).
-- [ ] **H-02 Dev site.** Run `forge site provision` (or create a free site at https://www.atlassian.com/try) with **Confluence + Jira**, and activate **Rovo** (Admin → Atlassian Administration → Rovo → activate for the site). Write the site URL in `PROJECT_STATUS.md` → Important Context.
+- [!] **H-02 Dev site.** (now the main blocker for every spike) Run `forge site provision` (or create a free site at https://www.atlassian.com/try) with **Confluence + Jira**, and activate **Rovo** (Admin → Atlassian Administration → Rovo → activate for the site). Write the site URL in `PROJECT_STATUS.md` → Important Context.
 - [ ] **H-03 Second clean site** for install tests (same steps as H-02, no apps installed).
 - [ ] **H-04 Marketplace partner account:** https://developer.atlassian.com/console/ → *Create partner profile*.
 - [ ] **H-05 Name check:** search "Plainsight" on the Atlassian Marketplace, USPTO/EUIPO trademark search, and GitHub. If taken, pick from Undertext / Hidden Ink / Inkcheck; only `PRODUCT_NAME` in `src/shared/brand.ts` changes.

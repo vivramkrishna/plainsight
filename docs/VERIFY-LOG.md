@@ -6,8 +6,8 @@ Sanitized raw responses go in `test/fixtures/api/`. Status: `open` · `answered`
 | # | Item (plan §) | Spike | Status | Date | Answer / evidence |
 |---|---|---|---|---|---|
 | V-000 | `forge lint` runs offline | setup | blocked (needs `forge login`) | 2026-11-21 | Forge CLI 14.2.0: `forge lint` → `Error: UserNotFoundError`. Lint needs a logged-in CLI. CLI 15.1.0 is available. See HUMAN-TODO H-01. |
-| V-001 | `forge lint` passes on the stub manifest (§7) | setup | blocked (app id is a placeholder: `forge register` needed) | 2026-11-22 | Logged in now (`forge whoami` OK). Lint rejects `app/00000000-…`: appId must be a v4 UUID. Runs after H-01 step 5. |
-| V-002 | Runtime name `nodejs24.x` accepted (D-001) | setup | open |  |  |
+| V-001 | `forge lint` passes on the stub manifest (§7) | setup | answered | 2026-11-22 | Placeholder id rejected (appId must be a v4 UUID). After `forge register` (app `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`, developer space "Vivek", environments production/staging/development): `forge lint` → "No issues found" (CLI 14.2.0). |
+| V-002 | Runtime name `nodejs24.x` accepted (D-001) | setup | open (lint passes) | 2026-11-22 | `forge lint` accepts `nodejs24.x` with no issues, but lint may not check runtime names; manifest stays `nodejs22.x` until a deploy confirms it. |
 | V-010 | White/coloured text survives in `storage` and `atlas_doc_format` (kill criterion) | S1 | open |  |  |
 | V-011 | Tag chars, VS runs, ZW binary, bidi survive both formats | S1 | open |  |  |
 | V-012 | Default body text colour `#172B4D` in storage/ADF (§8.4 D2) | S1 | open |  |  |
