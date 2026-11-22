@@ -25,7 +25,10 @@ export function AuditTab() {
   if (!rows) return <Loading />;
   const verify = async () => {
     const r = await call('verifyAudit', {});
-    setCheck(isFail(r) ? errorText(r) : r.ok ? `✓ ${r.entries} entries, chain intact.` : `✗ Chain broken at entry ${r.brokenAt} (after ${r.entries} verified entries). Ask your admin to investigate the audit log before relying on it.`);
+    // A broken chain is also ok:false, but it carries counts, not an error.
+    if (!('entries' in r)) return setCheck(errorText(r as Fail));
+    const c = r as { ok: boolean; entries: number; brokenAt?: number };
+    setCheck(c.ok ? `✓ ${c.entries} entries, chain intact.` : `✗ Chain broken at entry ${c.brokenAt ?? '?'} (after ${c.entries} verified entries). Ask your admin to investigate the audit log before relying on it.`);
   };
   return (
     <Stack space="space.200">

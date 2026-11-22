@@ -1,5 +1,7 @@
 // Append-only, hash-chained audit log (§10.1). hash = sha256(prev_hash + canonical_json(row without hash)).
 // Writers serialize on the chain head: prev_hash is UNIQUE, so a racing append fails and retries on the new head.
+// seq is only an id: Forge SQL (TiDB) hands out AUTO_INCREMENT values unique but not in order across servers, so the
+// head and the verification order come from the hashes themselves (found live 2026-11-22, F-L06).
 
 import { canonicalJson, sha256Hex } from '../../shared/hash';
 import type { SqlPort } from '../platform/ports';
@@ -38,6 +40,17 @@ export function isChainConflict(e: unknown): boolean {
   return /duplicate entry|\b1062\b|uq_audit_prev/i.test(text);
 }
 
+/** The one row nobody points at. Start from the newest row by time (usually the head) and follow successors. */
+export async function chainHead(db: SqlPort): Promise<string> {
+  const newest = await db.query<{ hash: string }>('SELECT hash FROM audit_log ORDER BY at DESC, seq DESC LIMIT 1');
+  let head = newest[0]?.hash ?? GENESIS;
+  for (;;) {
+    const next = await db.query<{ hash: string }>('SELECT hash FROM audit_log WHERE prev_hash = ? LIMIT 1', [head]);
+    if (!next[0]) return head;
+    head = next[0].hash;
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -54,8 +67,7 @@ export async function appendAudit(db: SqlPort, entry: AuditEntry, attempts = 12,
     payload: entry.payload ?? null,
   };
   for (let i = 0; ; i++) {
-    const head = await db.query<{ hash: string }>('SELECT hash FROM audit_log ORDER BY seq DESC LIMIT 1');
-    const prev = head[0]?.hash ?? GENESIS;
+    const prev = await chainHead(db);
     const hash = chainHash(prev, row);
     try {
       await db.execute(
@@ -84,26 +96,38 @@ export interface ChainCheck {
   brokenAt?: number;
 }
 
-/** Recompute the chain in order, 500 rows per query. */
+/** Load every row (500 per query, any order), then walk the chain from genesis by prev_hash. */
 export async function verifyAudit(db: SqlPort): Promise<ChainCheck> {
-  let prev = GENESIS;
+  const byPrev = new Map<string, AuditRow>();
+  let total = 0;
   let last = 0;
-  let n = 0;
   for (;;) {
     const rows = await db.query<AuditRow>('SELECT * FROM audit_log WHERE seq > ? ORDER BY seq ASC LIMIT 500', [last]);
-    if (!rows.length) return { ok: true, entries: n };
+    if (!rows.length) break;
     for (const r of rows) {
-      const payload = parseJson<unknown>(r.payload, null);
-      // Drivers may return DATETIME as 'YYYY-MM-DD HH:MM:SS', ISO 8601 or a Date: hash the canonical form.
-      const ms = fromSqlTime(r.at);
-      const at = ms !== undefined ? toSqlTime(ms) : String(r.at);
-      const expect = chainHash(prev, { at, actor: r.actor, event: r.event, product: r.product, content_id: r.content_id, payload });
-      if (r.prev_hash !== prev || r.hash !== expect) return { ok: false, entries: n, brokenAt: Number(r.seq) };
-      prev = r.hash;
+      byPrev.set(r.prev_hash, r);
       last = Number(r.seq);
-      n++;
+      total++;
     }
   }
+  let prev = GENESIS;
+  let n = 0;
+  const reached = new Set<number>();
+  for (let r = byPrev.get(prev); r; r = byPrev.get(prev)) {
+    const payload = parseJson<unknown>(r.payload, null);
+    // Drivers may return DATETIME as 'YYYY-MM-DD HH:MM:SS', ISO 8601 or a Date: hash the canonical form.
+    const ms = fromSqlTime(r.at);
+    const at = ms !== undefined ? toSqlTime(ms) : String(r.at);
+    const expect = chainHash(prev, { at, actor: r.actor, event: r.event, product: r.product, content_id: r.content_id, payload });
+    if (r.hash !== expect) return { ok: false, entries: n, brokenAt: Number(r.seq) };
+    prev = r.hash;
+    reached.add(Number(r.seq));
+    n++;
+  }
+  if (n === total) return { ok: true, entries: n };
+  // Rows the walk never reached: a link is missing (deleted or edited row upstream of them).
+  const orphan = [...byPrev.values()].map((r) => Number(r.seq)).filter((s) => !reached.has(s)).sort((a, b) => a - b)[0];
+  return { ok: false, entries: n, ...(orphan !== undefined ? { brokenAt: orphan } : {}) };
 }
 
 /**
