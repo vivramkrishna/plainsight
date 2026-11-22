@@ -17,7 +17,7 @@ Two agents: **Claude** (lead: spikes, engine core, Forge runtime, contracts, rev
 (volume work: packs, corpus, decoders, file extractors, UI, seed, store CRUD, tooling, docs) in the worktree
 `~/Work/code/plainsight-codex` on `codex/*` branches. Coordination: `docs/HANDOFF.md`.
 
-**Current objective:** Phase 0 spikes are blocked on a dev site (H-02; app registered and `forge lint` clean 2026-11-22); Phase 1 engine core
+**Current objective:** Phase 0 spikes can start: app registered, `forge lint` clean, dev site plainsight-dev.atlassian.net live (2026-11-22); Phase 1 engine core
 is under way offline (D1, verdict, policy done).
 
 ## Research & Findings
@@ -55,7 +55,7 @@ is under way offline (D1, verdict, policy done).
 - [x] VERIFY-LOG: one row per ⚠ item (V-001…V-130, 47 rows), grouped by spike (2026-11-22)
 - [x] HUMAN-TODO: S1 editor click steps (H-10…H-16), S4 Rovo checks (H-20, H-21), paste fixture `test/fixtures/s1/paste-me.txt`
 - [x] `forge register` + `forge lint` clean (2026-11-22, V-001)
-- [ ] Hello-world deploy + install (needs H-02 dev site)
+- [ ] Hello-world deploy + install on plainsight-dev (unblocked 2026-11-22)
 
 **Step 3: engine core (Phase 1)**
 - [x] normalize.ts (24 tests)
@@ -96,7 +96,7 @@ that produced it; maps compose (skeleton → machine → text) via `mapSpan`. Fo
 
 ## Pending Work
 
-1. Human: H-02 dev site with Confluence + Jira + Rovo, then H-10…H-16 S1 pages.
+1. Human: H-10…H-16 S1 editor pages in space S1TEST on plainsight-dev, then H-20/H-21 Rovo checks. H-03 second clean site still open.
 2. Claude next: D2 + storage XHTML/ADF extractors (logic and unit tests now; golden tests after S1), then D3 matcher with a test pack,
    then safe-view, LLM port, pipeline.
 3. Claude: once the dev site exists: `forge lint`, hello-world deploy, API-created S1 pages + read-back, spikes S2–S10.
@@ -111,7 +111,7 @@ Open questions: Forge runtime `nodejs24.x` availability; everything marked ⚠ i
 - Never: `permissions.external.fetch`, working exploits (canaries only: `CANARY-PINEAPPLE-7`, `*.example.invalid`), AI
   attribution in commits, editing corpus labels to pass a test, tuning against holdout.
 - Engine (`src/engine/**`) is pure TypeScript: no `@forge/*` imports (lint rule + I-8).
-- Dev site URL: _not yet created_. App id: `ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff` (registered 2026-11-22, developer space "Vivek"; environments production / staging / development).
+- Dev site URL: https://plainsight-dev.atlassian.net (free developer bundle: Confluence + Jira + JSM; Rovo on; org `7704e9e7-0f93-407a-b9a6-a241040986fc`; created 2026-11-22). App id: `ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff` (registered 2026-11-22, developer space "Vivek"; environments production / staging / development).
 
 ## Codex lane
 

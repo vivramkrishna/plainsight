@@ -12,7 +12,7 @@ Status: `[ ]` open · `[x]` done · `[!]` blocking work right now.
   3. Run `forge login`, enter your Atlassian email and paste the token.
   4. Check: `forge whoami` prints your account.
   5. In `~/Work/code/plainsight` run `forge register` and accept the name `plainsight`. It rewrites `app.id` in `manifest.yml`; commit that change (or tell Claude to).
-- [!] **H-02 Dev site.** (now the main blocker for every spike) Run `forge site provision` (or create a free site at https://www.atlassian.com/try) with **Confluence + Jira**, and activate **Rovo** (Admin → Atlassian Administration → Rovo → activate for the site). Write the site URL in `PROJECT_STATUS.md` → Important Context.
+- [x] **H-02 Dev site.** _2026-11-22: created via Chrome: https://plainsight-dev.atlassian.net (free Cloud Developer Bundle: Confluence, Jira, JSM; terms accepted by the human). Rovo on by default (admin → AI and Rovo → Access: no apps blocked). Org id `7704e9e7-0f93-407a-b9a6-a241040986fc`._ Run `forge site provision` (or create a free site at https://www.atlassian.com/try) with **Confluence + Jira**, and activate **Rovo** (Admin → Atlassian Administration → Rovo → activate for the site). Write the site URL in `PROJECT_STATUS.md` → Important Context.
 - [ ] **H-03 Second clean site** for install tests (same steps as H-02, no apps installed).
 - [ ] **H-04 Marketplace partner account:** https://developer.atlassian.com/console/ → *Create partner profile*.
 - [ ] **H-05 Name check:** search "Plainsight" on the Atlassian Marketplace, USPTO/EUIPO trademark search, and GitHub. If taken, pick from Undertext / Hidden Ink / Inkcheck; only `PRODUCT_NAME` in `src/shared/brand.ts` changes.
