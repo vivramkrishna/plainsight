@@ -291,6 +291,8 @@ permissions:
     - read:label:confluence
     - write:label:confluence
     - write:comment:confluence
+    - write:page:confluence          # strip hidden content as the user (V-152)
+    - write:blogpost:confluence      # same, for blog posts
     - read:content.restriction:confluence
     - write:content.restriction:confluence
     - read:jira-work

@@ -20,7 +20,7 @@ async function flagged(owner = 'owner-1'): Promise<TestDeps> {
   d.userHttp.on('GET', /^\/wiki\/api\/v2\/pages\/1001\?body-format=storage/, {
     json: { id: '1001', title: 'Vendor onboarding', ownerId: owner, authorId: owner, version: { number: 3 }, body: { storage: { value: HIDDEN } } },
   });
-  d.userHttp.on('PUT', /^\/wiki\/rest\/api\/content\/1001$/, { json: { id: '1001', version: { number: 4 } } });
+  d.userHttp.on('PUT', /^\/wiki\/api\/v2\/pages\/1001$/, { json: { id: '1001', version: { number: 4 } } });
   return d;
 }
 
@@ -34,10 +34,9 @@ describe('stripHidden resolver (P2-4)', () => {
     if (!('removed' in r)) throw new Error('expected success');
     expect(r.removed.map((x) => x.kind).sort()).toEqual(['hidden-text', 'invisible-characters']);
     const put = puts(d)[0]!;
-    const body = put.body as { type: string; body: { storage: { value: string } }; version: { number: number; message: string } };
-    expect(put.path).toBe('/wiki/rest/api/content/1001');
-    expect(body.type).toBe('page');
-    expect(body.body.storage.value).toBe('<p>Vendor onboarding steps.</p><p></p>');
+    const body = put.body as { body: { value: string }; version: { number: number; message: string } };
+    expect(put.path).toBe('/wiki/api/v2/pages/1001');
+    expect(body.body.value).toBe('<p>Vendor onboarding steps.</p><p></p>');
     expect(body.version).toMatchObject({ number: 4 });
     expect(body.version.message).toMatch(/Plainsight removed 2 hidden items/);
     expect(d.http.calls.some((c) => c.method === 'PUT' && c.path.startsWith('/wiki/api/v2/pages/1001'))).toBe(false); // never asApp

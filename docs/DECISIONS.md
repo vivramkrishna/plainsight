@@ -119,3 +119,7 @@ Owner-initiated, never automatic (§3.2 non-goal "automatically editing user con
 ### D-025 · 2026-11-22 · Claude · Image text reading (§23) dropped: the Forge LLM is text-only
 Spike S11 answered from the SDK: `@forge/llm` 1.0.10 accepts only text content parts. §22 forbids an outside vision service without the human's sign-off, and zero egress is a product promise, so §23.2–23.4, 23.6, 23.8 pages 16–18 and the image benchmark are cut. `D4.LOOKALIKE` (§23.5, offline) is already built and stays, with demo page 19 if seeded. README "Known limitations" keeps "text inside images is not read". Recheck when the SDK version changes.
 *Affects:* §23 scope, README limitations, video script (no image beat).
+
+### D-026 · 2026-11-22 · Claude · Two granular write scopes for strip (major version)
+Editing a page as the user needs `write:page:confluence` / `write:blogpost:confluence` (V-152: v2 refuses without them, v1 is gone). Added both; this makes the next deploy a major version that site admins approve once. Judges install fresh and approve everything at install, so their path doesn't change. Alternative rejected: writing the stripped version **as the app** (no new scope) — the edit would show under the app's name and bypass the user's own edit permission, which is the safety property D-024 relies on.
+*Affects:* `manifest.yml` scopes, `adapters/confluence-write.ts`, JUDGES.md scope list (Codex task B to reflect).

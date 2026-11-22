@@ -69,12 +69,13 @@ export async function getForEdit(req: Requester, kind: 'page' | 'blogpost', id: 
 }
 
 /**
- * New version of a page or blog post (reversible from page history), written with the v1 content API.
- * As the user, the v2 `PUT /wiki/api/v2/pages/{id}` is refused with NEEDS_AUTHENTICATION_ERR because it wants the granular
- * `write:page:confluence` scope; v1 runs on the classic `write:confluence-content` the app already has (VERIFY-LOG V-152).
+ * New version of a page or blog post (reversible from page history). As the user this v2 call needs the granular
+ * `write:page:confluence` / `write:blogpost:confluence` scopes: without them Forge answers NEEDS_AUTHENTICATION_ERR,
+ * and the v1 `PUT /wiki/rest/api/content/{id}` is gone (410). VERIFY-LOG V-152.
  */
 export async function updateContent(req: Requester, c: EditableContent, storage: string, message: string): Promise<number> {
-  const body = { id: c.id, type: c.kind, status: 'current', title: c.title, body: { storage: { value: storage, representation: 'storage' } }, version: { number: c.version + 1, message } };
-  const r = await sendJson<{ version?: { number?: number } }>(req, 'PUT', route`/wiki/rest/api/content/${c.id}`, body);
+  const body = { id: c.id, status: 'current', title: c.title, body: { representation: 'storage', value: storage }, version: { number: c.version + 1, message } };
+  const path = c.kind === 'page' ? route`/wiki/api/v2/pages/${c.id}` : route`/wiki/api/v2/blogposts/${c.id}`;
+  const r = await sendJson<{ version?: { number?: number } }>(req, 'PUT', path, body);
   return r?.version?.number ?? c.version + 1;
 }
