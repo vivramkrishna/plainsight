@@ -16,8 +16,9 @@ function fakeConfluence(http: FakeHttp) {
   http.on('POST', /^\/wiki\/rest\/api\/space$/, (c) => ({ json: { id: 77, key: (c.body as { key: string }).key } }));
   http.on('GET', /^\/wiki\/api\/v2\/spaces\/77\/pages\?title=/, { json: { results: [] } });
   http.on('GET', /^\/wiki\/api\/v2\/spaces\/77$/, { json: { id: '77', key: 'PSDEMO' } });
-  // Like the real storage format (live 2026-11-22, F-L08): an ac:alt value containing ':' or '=' is silently dropped.
-  const store = (v: string) => v.replace(/ ac:alt="[^"]*[:=][^"]*"/g, '');
+  // Like the real storage format (live 2026-11-22, F-L08): ac:alt values with ':', '=' or '—' are silently dropped
+  // (the exact rule is unknown; commas survive).
+  const store = (v: string) => v.replace(/ ac:alt="[^"]*[:=—][^"]*"/g, '');
   http.on('POST', /^\/wiki\/api\/v2\/pages$/, (c) => {
     const b = c.body as { title: string; body: { value: string } };
     const id = String(nextId++);
