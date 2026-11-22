@@ -1,6 +1,6 @@
 # Plainsight: project status
 
-_Last updated: 2026-11-22 09:45 IST by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-11-22 16:55 IST by Claude. Single source of truth for resuming work without chat history._
 
 ## Project Overview
 
@@ -36,7 +36,15 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
   migrations live. Forge says the app is eligible for "Runs on Atlassian".
 - 2026-11-22 · Security decisions: notify comments never quote the hidden payload (D-018); agent actions read asUser and never act (D-020);
   no module-level caches in Forge code (cross-installation risk, D-019); base64 config in visible code blocks doesn't count as hidden (D-021).
-- All decisions: `docs/DECISIONS.md` (D-001…D-021). Platform answers: `docs/VERIFY-LOG.md`. Rule tuning: `docs/FAILURES.md`.
+- 2026-11-22 16:30 · **S1 PASSED live** (kill criterion cleared): editor-made white text is stored as `color: rgb(255,255,255)` (storage) /
+  `textColor #ffffff` (ADF); the deployed app flagged it within ~15 s (byline, label, notify comment). VERIFY-LOG V-010.
+- 2026-11-22 · Live bugs found and fixed: Inspect modal crashed on a raw `<em>` (UI Kit rejects HTML; guard test added, V-151);
+  backfill/nightly sweep 401 on CQL search (needs `search:confluence`; replaced with v2 per-space listing, no new scope, V-150);
+  asUser consent error was swallowed into a 500 (now rethrown so Atlassian shows "Allow access").
+- 2026-11-22 · S11 answered: `@forge/llm` 1.0.10 is text-only → §23 image reading dropped (D-025). Strip hidden content built (D-024).
+- 2026-11-22 · Codex CLI: only `gpt-6-astra` works on this ChatGPT login (other cached models return model_not_found); 5-hour usage window.
+  Runs must start with the Bash sandbox off (the sandbox blocks network).
+- All decisions: `docs/DECISIONS.md` (D-001…D-025). Platform answers: `docs/VERIFY-LOG.md`. Rule tuning: `docs/FAILURES.md`.
 
 ## Task Tracker
 
@@ -80,7 +88,7 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [ ] A4 corpus rebalance + freeze (Codex run A, after 17:50) → first holdout run → BENCHMARK.md numbers
 - [ ] Record bench/llm-cache (needs a live LLM run) · live end-to-end latency from the dev site
 
-Tests: **631 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
+Tests: **650 passing** (2026-11-22 16:55; was 631) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
 
 ## Implementation Details
 
@@ -113,7 +121,11 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 ## Pending Work
 
-1. **17:50 IST (second limit; the 12:50 runs lasted ~13 min):** relaunch Codex: run A (`plainsight-codex`, `codex/a4-corpus`: rebalance + freeze A4; B5 done by Claude),
+0. **Now:** the human clicks "Allow access" (asUser consent) on plainsight-dev, then Claude finishes the live Strip test on page 425985
+   (MFS "S1 white text test") and the remaining live checks (Rovo agent, restriction in Quarantine mode, console backfill).
+   Codex runs A (corpus freeze + confusables) and B (MANUAL-TESTS, submission drafts, UI copy) auto-start at 17:51 from the session
+   scratchpad (`codex/run.sh`, gpt-6-astra, A high / B medium); review + merge when they finish.
+1. **(superseded)** 17:50 IST: relaunch Codex: run A (`plainsight-codex`, `codex/a4-corpus`: rebalance + freeze A4; B5 done by Claude),
    run B (`plainsight-codex-b`, `codex/d-docs`: review Claude's docs, MANUAL-TESTS, submission drafts → UI copy pass), run C
    (`plainsight-codex-c`: A3 confusables). Rebase all three worktrees onto main right before launching. A timer task fires at 17:53. Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
 2. Claude: live checks on plainsight-dev once the human has made S1 pages (or with seeded pages after C3): restriction as the app (S3),
