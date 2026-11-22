@@ -3,7 +3,7 @@
 
 import type { LlmPort, LlmVerdict } from '../shared/types';
 import { sha256Hex } from '../shared/hash';
-import { LlmBudgetError } from '../engine/llm/classifier';
+import { LlmBudgetError, MAX_CALLS_PER_SCAN } from '../engine/llm/classifier';
 import { buildClassifierPrompt, MIN_OUTPUT_TOKENS, parseClassifierAnswer, PROMPT_VERSION } from '../engine/llm/prompt';
 import { newNonce } from '../engine/llm/fence';
 import type { Kv, LlmChatPort } from './platform/ports';
@@ -51,6 +51,13 @@ export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
   return {
     async classify(spans) {
       const out: LlmVerdict[] = [];
+      // The engine caps candidate spans; voting must also fit the actual-call budget.
+      let calls = 0;
+      const spendForScan = async (n: number) => {
+        if (calls + n > MAX_CALLS_PER_SCAN) throw new LlmBudgetError('LLM scan budget reached');
+        await spend(n);
+        calls += n;
+      };
       for (const s of spans) {
         const key = cacheKey(model, s.text);
         const hit = await o.kv.get<LlmVerdict>(key);
@@ -59,7 +66,7 @@ export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
           continue;
         }
         try {
-          await spend(1);
+          await spendForScan(1);
         } catch (e) {
           if (e instanceof LlmBudgetError && out.length) break; // keep the answers we already have
           throw e;
@@ -69,7 +76,7 @@ export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
         if (first.directedAtAi === 'unclear') {
           // Votes on borderline (§8.6): two more calls at 0.7; majority wins; a three-way split stays unclear.
           try {
-            await spend(2);
+            await spendForScan(2);
             const more = [await ask(s.text, 0.7), await ask(s.text, 0.7)];
             const all = [first, ...more];
             const count = (v: Answer['directedAtAi']) => all.filter((a) => a.directedAtAi === v).length;

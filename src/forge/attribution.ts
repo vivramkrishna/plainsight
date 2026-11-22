@@ -38,12 +38,12 @@ export async function attribute(deps: Deps, ref: ContentRef, result: ScanResult,
   let earliest: (typeof ordered)[number] | undefined;
   // Walk newest → oldest; stop at the first version that lacks the needle.
   for (const v of [...ordered].reverse()) {
-    if (deps.clock.now() - started > BUDGET_MS) break;
+    if (deps.clock.now() - started >= BUDGET_MS) return undefined;
     const cacheKey = `attrib:${ref.id}:${v.number}:${key}`;
     let has = await deps.kv.get<boolean>(cacheKey);
     if (has === undefined) {
       const f = await fetchFor(deps, deps.asApp, ref, v.number);
-      if (f.raw.readError) break;
+      if (f.raw.readError) return undefined; // an unreadable boundary cannot establish the introducing author
       const ex = extract(f.raw, DEFAULT_LIMITS);
       has = ex.segments.some((s) => s.text.includes(needle) || (s.rawText?.includes(needle) ?? false));
       await deps.kv.set(cacheKey, has, { value: 7, unit: 'DAYS' });
@@ -51,7 +51,7 @@ export async function attribute(deps: Deps, ref: ContentRef, result: ScanResult,
     if (!has) break;
     earliest = v;
   }
-  if (!earliest) return undefined;
+  if (!earliest || deps.clock.now() - started >= BUDGET_MS) return undefined;
   const beforeWindow = earliest.number === ordered[0]!.number && versions.length >= 10;
   return {
     ...(earliest.authorId ? { authorAccountId: earliest.authorId } : {}),

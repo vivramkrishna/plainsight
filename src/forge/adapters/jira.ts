@@ -4,7 +4,7 @@ import { route } from '@forge/api';
 import type { ContentRef } from '../../shared/types';
 import type { Requester } from '../platform/ports';
 import { getJson, isForbidden, isNotFound, sendJson } from './http';
-import { readErrorOf, type FetchedContent } from './confluence';
+import { needsUserConsent, readErrorOf, type FetchedContent } from './confluence';
 
 export const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 export const VERDICT_PROPERTY = 'plainsight.verdict';
@@ -68,6 +68,7 @@ export async function fetchJira(req: Requester, ref: ContentRef): Promise<Fetche
     }
     return { raw: { ref, format: 'adf', readError: 'unsupported' }, labels: [], containerId: ref.id };
   } catch (e) {
+    if (needsUserConsent(e)) throw e; // resolvers prompt; actions return UNKNOWN with consent guidance
     return { raw: { ref, format: 'adf', readError: readErrorOf(e), readErrorDetail: (e as Error).message?.slice(0, 200) }, labels: [], containerId: ref.parentId ?? ref.id };
   }
 }
@@ -119,9 +120,10 @@ export async function getJiraUser(req: Requester, accountId: string): Promise<Ji
   }
 }
 
-export async function canReadIssue(req: Requester, issueKey: string): Promise<boolean> {
+export async function canReadIssue(req: Requester, issueKey: string, commentId?: string): Promise<boolean> {
   try {
-    await getJson(req, route`/rest/api/3/issue/${issueKey}?fields=summary`);
+    // Reading an issue does not grant access to comments restricted to a role or group.
+    await getJson(req, commentId ? route`/rest/api/3/issue/${issueKey}/comment/${commentId}` : route`/rest/api/3/issue/${issueKey}?fields=summary`);
     return true;
   } catch {
     return false;

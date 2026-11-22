@@ -5,7 +5,7 @@ import { route } from '@forge/api';
 import type { Reach } from '../shared/types';
 import type { ProductClient } from './platform/ports';
 import { getJson } from './adapters/http';
-import { getRestrictions } from './adapters/confluence';
+import { getRestrictions, getUser } from './adapters/confluence';
 
 const ALL_USERS_GROUPS = /^(confluence-users|users|site-users|all-users|atlassian-addons-admin)$/i;
 
@@ -19,7 +19,14 @@ export async function reachFor(asApp: ProductClient, pageId: string, spaceId?: s
     const r = await getRestrictions(asApp.confluence, pageId);
     const n = r.read.users.length;
     const g = r.read.groups.length;
-    if (n || g) return { summary: `Restricted: ${n} ${n === 1 ? 'person' : 'people'}${g ? ` and ${g} group${g === 1 ? '' : 's'}` : ''} (and their AI agents)`, anonymous: false, allLicensedUsers: false, userCountApprox: n };
+    if (n || g) {
+      // Names are best effort and bounded (§14); lookup failures must not imply broader access.
+      const names = (await Promise.all(r.read.users.slice(0, 10).map(async (id) => {
+        try { return (await getUser(asApp.confluence, id))?.displayName; } catch { return undefined; }
+      }))).filter((name): name is string => !!name);
+      const named = names.length ? `: ${names.join(', ')}${n > names.length ? ` and ${n - names.length} more` : ''}` : '';
+      return { summary: `Restricted: ${n} ${n === 1 ? 'person' : 'people'}${g ? ` and ${g} group${g === 1 ? '' : 's'}` : ''}${named} (and their AI agents)`, anonymous: false, allLicensedUsers: false, userCountApprox: n };
+    }
     if (!spaceId) return undefined;
     const perms = await getJson<{ results?: SpacePermission[] }>(asApp.confluence, route`/wiki/api/v2/spaces/${spaceId}/permissions?limit=250`);
     const reads = (perms.results ?? []).filter((p) => p.operation?.key === 'read' && p.operation?.targetType === 'space');
