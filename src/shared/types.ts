@@ -55,7 +55,8 @@ export interface SegmentStyle {
   color?: string;
   background?: string;
   fontPx?: number;
-  hiddenReason?: string;
+  hiddenReason?: string; // HiddenReason when channel is 'hidden-style' (D-016)
+  hiddenNote?: string; // short machine note for the finding, e.g. "contrast 1.00 #ffffff on #ffffff" (D-016)
 }
 
 export interface Segment {
@@ -69,6 +70,14 @@ export interface Segment {
   style?: SegmentStyle;
   /** Addition (DECISIONS D-003): set on segments a detector derived from another segment. */
   derivedFrom?: DerivedFrom;
+  /** Addition (DECISIONS D-016): the link target when this run is link text (`context.inLink`). D4 reads it. */
+  link?: SegmentLink;
+}
+
+/** Addition (D-016). `href` as stored; extractors never resolve or fetch it. */
+export interface SegmentLink {
+  href: string;
+  title?: string;
 }
 
 export interface Extracted {
@@ -289,3 +298,10 @@ export interface ExplainInput {
 }
 
 export type Explainer = (input: ExplainInput) => Explanation;
+
+/**
+ * Why the extractor put a run on the `hidden-style` channel (D-016). D2 maps each to a rule:
+ * low-contrast → D2.LOW_CONTRAST, tiny-font → D2.TINY_FONT, display-none / transparent / hidden-excerpt →
+ * D2.DISPLAY_NONE, html-comment → D2.HTML_COMMENT.
+ */
+export type HiddenReason = 'low-contrast' | 'tiny-font' | 'display-none' | 'transparent' | 'hidden-excerpt' | 'html-comment';
