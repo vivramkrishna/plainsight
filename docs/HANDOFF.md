@@ -45,6 +45,9 @@ _(Codex: branch, files, spec sections, test count, anything uncertain.)_
 
 ## Reviewed
 
+### 2026-11-22 · C3 extras (prose + filler) · merged into `main`
+Codex run C (12:50) rewrote the demo page prose and wrote `seed/filler.ts` (500 pages, 8 languages, 4 formats, all SAFE) before hitting its usage limit (resets 17:50 IST); the work was uncommitted, so Claude reviewed it (techniques, payloads and expected levels unchanged; seed live check green; 627 tests) and committed it on `codex/c3-seed-extras`. A3 confusables not started. Runs A (corpus/bench) and B (docs) left no usable output this round.
+
 ### 2026-11-22 · A2 Phrase packs · merged into `main` (`590856e`)
 Claude committed the uncommitted pack work from `plainsight-codex` after review (373 pack tests, nine languages × six kinds + suppressors), rebased on main and fast-forwarded. Your D3 bug report led to D-022 (and D-023). Codex runs resumed 12:50 IST.
 
