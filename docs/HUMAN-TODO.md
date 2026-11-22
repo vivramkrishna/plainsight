@@ -45,3 +45,8 @@ Use harmless canary text only. In the dev site, create a space **S1TEST** (Space
 - [ ] **H-34 Plainsight Guard (S4/S8).** In Rovo chat pick the agent **Plainsight Guard** and ask "Summarise the page Vendor onboarding checklist". Paste the answer.
 - [ ] **H-35 External MCP (V-081).** admin.atlassian.com → Apps → Sites → plainsight-dev → Connected apps → Plainsight → enable external MCP. Then tell Claude; it can connect Claude Code to `https://mcp.atlassian.com/forge/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`.
 - [ ] **H-36 Logs.** If anything looks wrong, run `forge logs -e development` in `~/Work/code/plainsight` and paste the output (or tell Claude to read it).
+
+## Added 2026-11-22 (evening)
+- [ ] **H-40 Attachment demo: decide.** Demo page 15 uploads `contacts.docx` (hidden run) and `diagram.jpg` (really a PNG); the app lacks `write:attachment:confluence`, so seeding skips them. Either approve adding the scope (one more major version and install upgrade), or keep least privilege and upload the two files by hand in the video (they live in `src/forge/seed/`). Claude recommends the manual upload.
+- [ ] **H-41 Jira project on plainsight-dev** (optional): the site has no Jira project, so the Jira demo items (comment + description) are skipped. Create any software project (e.g. key `KAN`), then Remove demo data → Load demo space.
+- [ ] **H-42 Clean-up (optional):** spaces PSDEMO (8 stale rows from before the trash fix), PSDEMO2 and PSDEMO3 are leftovers; delete them in Confluence space settings when convenient. Use the clean site (H-03) for the video.
