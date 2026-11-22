@@ -142,8 +142,15 @@ export async function fetchConfluence(req: Requester, ref: ContentRef, opts: { b
         return { raw: { ref, format: 'text', readError: 'unsupported', readErrorDetail: `kind ${ref.kind}` }, labels: [], containerId: ref.id };
     }
   } catch (e) {
+    if (needsUserConsent(e)) throw e; // the caller decides: resolvers let Forge prompt, actions answer UNKNOWN
     return { raw: { ref, format: 'storage', readError: readErrorOf(e), readErrorDetail: (e as Error).message?.slice(0, 200) }, labels: [], containerId: ref.parentId ?? ref.id };
   }
+}
+
+/** Forge's asUser consent error (`NEEDS_AUTHENTICATION_ERR`). */
+export function needsUserConsent(e: unknown): boolean {
+  const x = e as { name?: unknown; code?: unknown; message?: unknown } | null;
+  return !!x && [x.name, x.code, x.message].some((v) => typeof v === 'string' && v.includes('NEEDS_AUTHENTICATION_ERR'));
 }
 
 /** Download links are relative paths like `/download/attachments/…`; reject anything absolute or traversing. */

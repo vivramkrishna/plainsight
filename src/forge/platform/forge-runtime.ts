@@ -46,9 +46,23 @@ export const asAppClient = (): ProductClient => {
   const a = api.asApp();
   return { confluence: toReq((r, i) => a.requestConfluence(r, i as never)), jira: toReq((r, i) => a.requestJira(r, i as never)) };
 };
+/** Logs the method and path (never the body) of an asUser call the platform refuses, then rethrows. */
+const logged = (product: string, req: Requester): Requester => async (r, init) => {
+  try {
+    return await req(r, init);
+  } catch (e) {
+    const name = (e as Error)?.name ?? 'Error';
+    console.warn(`asUser ${product} ${init?.method ?? 'GET'} ${r.value.split('?')[0]} failed: ${name}`);
+    throw e;
+  }
+};
+
 export const asUserClient = (): ProductClient => {
   const u = api.asUser();
-  return { confluence: toReq((r, i) => u.requestConfluence(r, i as never)), jira: toReq((r, i) => u.requestJira(r, i as never)) };
+  return {
+    confluence: logged('confluence', toReq((r, i) => u.requestConfluence(r, i as never))),
+    jira: logged('jira', toReq((r, i) => u.requestJira(r, i as never))),
+  };
 };
 
 const llmChat: LlmChatPort = {
