@@ -58,14 +58,14 @@ function aiCell(r: FindingRowView, raw: boolean) {
 
 export function FindingsTable({ rows }: { rows: FindingRowView[] }) {
   const [raw, setRaw] = useState(false);
-  if (!rows.length) return <Text>Nothing hidden or addressed to AI was found.</Text>;
+  if (!rows.length) return <Text>No findings to show in this view. Check the verdict above; after editing content, scan it again.</Text>;
   const anyRaw = rows.some((r) => r.raw);
   return (
     <Stack space="space.100">
       {anyRaw ? (
         <Inline space="space.100" alignBlock="center">
           <Toggle id="raw-toggle" isChecked={raw} onChange={() => setRaw(!raw)} />
-          <Label labelFor="raw-toggle">Show raw code points</Label>
+          <Label labelFor="raw-toggle">Show character codes</Label>
         </Inline>
       ) : null}
       <DynamicTable
@@ -94,7 +94,7 @@ export function InspectBody({ v }: { v: InspectView }) {
       {v.provenance ? (
         <Inline space="space.050" alignBlock="center" shouldWrap>
           {v.provenance.seededByDemo ? (
-            <Text>Seeded by the Plainsight demo</Text>
+            <Text>Created by the Plainsight demo</Text>
           ) : v.provenance.authorAccountId ? (
             <>
               <Text>Added by</Text>
@@ -107,7 +107,7 @@ export function InspectBody({ v }: { v: InspectView }) {
             {v.provenance.authorLabel ? `(${v.provenance.authorLabel})` : ''}
             {v.provenance.version ? ` in version ${v.provenance.version}` : ''}
             {v.provenance.trust !== 'unknown' ? ` · ${TRUST_LABEL[v.provenance.trust]}` : ''}
-            {v.provenance.stealthEdit ? ' · Stealth edit: the visible text did not change' : ''}
+            {v.provenance.stealthEdit ? ' · Only hidden text changed; the visible text stayed the same' : ''}
           </Text>
         </Inline>
       ) : null}

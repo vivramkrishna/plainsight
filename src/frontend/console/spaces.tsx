@@ -18,16 +18,16 @@ export function SpacesTab() {
   useEffect(() => void load(), []);
   if (err) return <ErrorBox e={err} />;
   if (!rows) return <Loading />;
-  if (!rows.length) return <Text>No spaces found. The app sees spaces it has permission to read.</Text>;
+  if (!rows.length) return <Text>No spaces are available to scan. Ask a Confluence admin to check the app’s space access, then reload this view.</Text>;
   const opts = [{ label: 'Site default', value: 'default' }, ...MODE_OPTIONS];
   const setMode = async (spaceKey: string, mode: Req<'setSpaceMode'>['mode']) => {
     const r = await call('setSpaceMode', { spaceKey, mode });
-    setMsg(isFail(r) ? errorText(r) : `${spaceKey}: saved.`);
+    setMsg(isFail(r) ? errorText(r) : `${spaceKey}: mode saved. Choose Scan now to check existing content.`);
     await load();
   };
   const scan = async (spaceKey: string) => {
     const r = await call('startBackfill', { spaceKeys: [spaceKey] });
-    setMsg(isFail(r) ? errorText(r) : `Scanning ${spaceKey}…`);
+    setMsg(isFail(r) ? errorText(r) : `Scanning ${spaceKey}. Open Queue to review findings as checks finish.`);
   };
   return (
     <Stack space="space.200">

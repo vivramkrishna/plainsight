@@ -25,7 +25,7 @@ export function AuditTab() {
   if (!rows) return <Loading />;
   const verify = async () => {
     const r = await call('verifyAudit', {});
-    setCheck(isFail(r) ? errorText(r) : r.ok ? `✓ ${r.entries} entries, chain intact.` : `✗ Chain broken at entry ${r.brokenAt} (after ${r.entries} good entries).`);
+    setCheck(isFail(r) ? errorText(r) : r.ok ? `✓ ${r.entries} entries, chain intact.` : `✗ Chain broken at entry ${r.brokenAt} (after ${r.entries} verified entries). Ask your admin to investigate the audit log before relying on it.`);
   };
   return (
     <Stack space="space.200">
@@ -34,7 +34,7 @@ export function AuditTab() {
       </Inline>
       {check ? <SectionMessage appearance={check.startsWith('✓') ? 'success' : 'error'}><Text>{check}</Text></SectionMessage> : null}
       {!rows.length ? (
-        <Text>No audit entries yet. Quarantines, releases, settings changes and seeding are recorded here.</Text>
+        <Text>No audit entries yet. Save settings or load the demo space, then reopen this tab to see the recorded action.</Text>
       ) : (
         <DynamicTable
           head={{ cells: [{ key: 'seq', content: '#' }, { key: 'at', content: 'When (UTC)' }, { key: 'who', content: 'Who' }, { key: 'ev', content: 'Event' }, { key: 'item', content: 'Item' }, { key: 'p', content: 'Details' }] }}

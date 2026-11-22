@@ -6,9 +6,9 @@ import type { ItemKey } from '../../forge/resolvers/contract';
 
 type Act = 'release' | 'confirm' | 'markSafe';
 const COPY: Record<Act, { label: string; confirm: string }> = {
-  release: { label: 'Release', confirm: 'Release restores the restrictions this page had before Plainsight quarantined it and removes the Plainsight label.' },
-  confirm: { label: 'Confirm malicious', confirm: 'Keep the quarantine and mark this content as confirmed malicious.' },
-  markSafe: { label: 'Mark safe (this version)', confirm: 'Plainsight will treat this exact version as safe. Any later edit is checked again.' },
+  release: { label: 'Release', confirm: 'Release restores saved access restrictions where available and removes Plainsight labels from this item or its parent. The finding stays on record. Review it before releasing.' },
+  confirm: { label: 'Confirm malicious', confirm: 'Mark this finding as confirmed malicious and keep any existing quarantine. Choose Cancel if you need to review the evidence first.' },
+  markSafe: { label: 'Mark safe (this version)', confirm: 'Plainsight will treat this content version as reviewed safe, restore saved access restrictions where available and remove its labels. Changed content or an engine update is checked again.' },
 };
 
 export function ReviewButtons({ item, onDone }: { item: ItemKey; onDone: () => void }) {
@@ -20,7 +20,7 @@ export function ReviewButtons({ item, onDone }: { item: ItemKey; onDone: () => v
     const r = await call(name, item);
     setBusy(false);
     setPending(undefined);
-    setMsg(isFail(r) ? { ok: false, text: errorText(r) } : { ok: true, text: `Done: ${statusLabel(r.status)}.` });
+    setMsg(isFail(r) ? { ok: false, text: errorText(r) } : { ok: true, text: `Review saved: ${statusLabel(r.status)}. Check the updated status and evidence above.` });
     if (!isFail(r)) onDone();
   };
   return (

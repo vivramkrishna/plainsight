@@ -7,9 +7,9 @@ export function HelpTab() {
   return (
     <Stack space="space.200">
       <Heading size="small">What the verdicts mean</Heading>
-      <Text><LevelLozenge level="DANGEROUS" /> Hidden text tells AI assistants what to do, or invisible characters spell out a message. In Quarantine mode the page is restricted until someone reviews it.</Text>
-      <Text><LevelLozenge level="SUSPICIOUS" /> Something is hidden, or visible text speaks to AI assistants, but there is no clear instruction. Labelled for review.</Text>
-      <Text><LevelLozenge level="UNKNOWN" /> Plainsight couldn't read all of it (no access, too large, unsupported file). It is never marked safe.</Text>
+      <Text><LevelLozenge level="DANGEROUS" /> Hidden text tells AI assistants what to do, or invisible characters spell out a message. In Quarantine mode Plainsight tries to restrict access. Open Inspect to check the outcome and ask a reviewer to review the evidence.</Text>
+      <Text><LevelLozenge level="SUSPICIOUS" /> The evidence needs review: text may be hidden or may address AI directly without enough signals for a Hidden instruction verdict. Actions depend on mode and author trust. Open Inspect to review the finding and action outcome.</Text>
+      <Text><LevelLozenge level="UNKNOWN" /> Plainsight couldn't read all of it (no access, too large, unsupported file). It is not marked Safe. Check access or provide a supported file, then scan again.</Text>
       <Text><LevelLozenge level="SAFE" /> Nothing hidden or addressed to AI was found. Agents should still treat content as data.</Text>
       <Heading size="small">Modes</Heading>
       <Text>Observe records only. Warn labels and notifies. Quarantine restricts dangerous content to its owner and reviewers. Plainsight never releases content by itself.</Text>

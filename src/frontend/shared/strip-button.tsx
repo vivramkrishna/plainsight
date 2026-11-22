@@ -52,7 +52,7 @@ export function StripButton({ item, onDone }: { item: ItemKey; onDone: () => voi
             ))}
           </List>
           {result.view.left.length ? <Text>{`Left in place: ${result.view.left.map((l) => l.reason).join(' ')}`}</Text> : null}
-          <Text>Plainsight is checking the new version now.</Text>
+          <Text>Plainsight is checking the new version now. Reopen Inspect to see the result, or restore the old version from page history.</Text>
         </SectionMessage>
       ) : null}
       <ModalTransition>
