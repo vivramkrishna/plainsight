@@ -1,0 +1,304 @@
+// Confluence REST adapter (§9.4, §9.7). Read paths turn a ContentRef into RawContent for the engine; write paths
+// are the side effects policy-exec.ts runs (labels, restrictions, footer comments). Every call takes a Requester,
+// so the same code serves asApp (worker) and asUser (Rovo actions, §5.4).
+
+import { assumeTrustedRoute, route } from '@forge/api';
+import type { ContentKind, ContentRef, RawContent } from '../../shared/types';
+import type { Requester } from '../platform/ports';
+import { getJson, HttpError, isForbidden, isNotFound, paginate, sendJson, send } from './http';
+
+export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+
+interface V2Body {
+  storage?: { value?: string };
+}
+interface V2Version {
+  number?: number;
+  authorId?: string;
+  createdAt?: string;
+}
+interface V2Page {
+  id: string;
+  title?: string;
+  spaceId?: string;
+  status?: string;
+  version?: V2Version;
+  body?: V2Body;
+  authorId?: string;
+  ownerId?: string;
+  _links?: { webui?: string; base?: string };
+}
+interface V2Comment {
+  id: string;
+  pageId?: string;
+  blogPostId?: string;
+  title?: string;
+  version?: V2Version;
+  body?: V2Body;
+  _links?: { webui?: string };
+}
+interface V2Attachment {
+  id: string;
+  title?: string;
+  pageId?: string;
+  blogPostId?: string;
+  mediaType?: string;
+  fileSize?: number;
+  downloadLink?: string;
+  version?: V2Version;
+  _links?: { download?: string; webui?: string };
+}
+
+export interface FetchedContent {
+  raw: RawContent;
+  authorId?: string;
+  labels: string[];
+  /** Page/blog id that owns this item (the content itself for pages). Restrictions and labels go here. */
+  containerId: string;
+}
+
+const spaceKeyCache = new Map<string, string>();
+
+export async function spaceKeyFor(req: Requester, spaceId: string | undefined): Promise<string | undefined> {
+  if (!spaceId) return undefined;
+  const hit = spaceKeyCache.get(spaceId);
+  if (hit) return hit;
+  try {
+    const s = await getJson<{ key?: string }>(req, route`/wiki/api/v2/spaces/${spaceId}`);
+    if (s.key) spaceKeyCache.set(spaceId, s.key);
+    return s.key;
+  } catch {
+    return undefined;
+  }
+}
+
+async function labelsFor(req: Requester, kind: 'pages' | 'blogposts', id: string): Promise<string[]> {
+  try {
+    const r = await getJson<{ results?: { name?: string }[] }>(req, route`/wiki/api/v2/${kind}/${id}/labels?limit=100`);
+    return (r.results ?? []).map((l) => (l.name ?? '').toLowerCase()).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export function siteUrl(baseUrl: string | undefined, webui: string | undefined): string | undefined {
+  if (!webui) return undefined;
+  if (/^https?:\/\//.test(webui)) return webui;
+  return baseUrl ? `${baseUrl.replace(/\/$/, '')}${webui.startsWith('/wiki') ? '' : '/wiki'}${webui}` : undefined;
+}
+
+/** Fetch a Confluence item for scanning. Read failures come back as RawContent.readError (→ UNKNOWN, I-11). */
+export async function fetchConfluence(req: Requester, ref: ContentRef, opts: { baseUrl?: string; version?: number } = {}): Promise<FetchedContent> {
+  try {
+    switch (ref.kind) {
+      case 'page':
+      case 'blogpost': {
+        const kind = ref.kind === 'page' ? 'pages' : 'blogposts';
+        const p = opts.version
+          ? await getJson<V2Page>(req, route`/wiki/api/v2/${kind}/${ref.id}?body-format=storage&version=${opts.version}`)
+          : await getJson<V2Page>(req, route`/wiki/api/v2/${kind}/${ref.id}?body-format=storage`);
+        const spaceKey = ref.spaceKey ?? (await spaceKeyFor(req, p.spaceId));
+        const labels = await labelsFor(req, kind, ref.id);
+        return {
+          raw: {
+            ref: { ...ref, spaceKey, title: p.title ?? ref.title, version: p.version?.number, url: siteUrl(opts.baseUrl ?? p._links?.base, p._links?.webui) ?? ref.url },
+            format: 'storage',
+            body: p.body?.storage?.value ?? '',
+          },
+          authorId: p.version?.authorId ?? p.authorId,
+          labels,
+          containerId: ref.id,
+        };
+      }
+      case 'footer-comment':
+      case 'inline-comment': {
+        const kind = ref.kind === 'footer-comment' ? 'footer-comments' : 'inline-comments';
+        const c = await getJson<V2Comment>(req, route`/wiki/api/v2/${kind}/${ref.id}?body-format=storage`);
+        const parent = c.pageId ?? c.blogPostId ?? ref.parentId;
+        return {
+          raw: { ref: { ...ref, parentId: parent, version: c.version?.number, title: ref.title ?? 'Comment', url: siteUrl(opts.baseUrl, c._links?.webui) ?? ref.url }, format: 'storage', body: c.body?.storage?.value ?? '' },
+          authorId: c.version?.authorId,
+          labels: [],
+          containerId: parent ?? ref.id,
+        };
+      }
+      case 'attachment': {
+        const a = await getJson<V2Attachment>(req, route`/wiki/api/v2/attachments/${ref.id}`);
+        const parent = a.pageId ?? a.blogPostId ?? ref.parentId;
+        const base: RawContent = {
+          ref: { ...ref, parentId: parent, title: a.title ?? ref.title, version: a.version?.number, url: siteUrl(opts.baseUrl, a._links?.webui) ?? ref.url },
+          format: 'file',
+          filename: a.title,
+          mediaType: a.mediaType,
+          declaredSize: a.fileSize,
+        };
+        const meta = { authorId: a.version?.authorId, labels: [], containerId: parent ?? ref.id };
+        if ((a.fileSize ?? 0) > MAX_ATTACHMENT_BYTES) return { raw: { ...base, readError: 'too-large', readErrorDetail: `${a.fileSize} bytes` }, ...meta };
+        const link = a.downloadLink ?? a._links?.download;
+        if (!link) return { raw: { ...base, readError: 'unsupported', readErrorDetail: 'no download link' }, ...meta };
+        const res = await send(req, assumeTrustedRoute(`/wiki${assumeRelative(link)}`), { method: 'GET', headers: { Accept: '*/*' } });
+        const len = Number(res.headers.get('content-length') ?? 0);
+        if (len > MAX_ATTACHMENT_BYTES) return { raw: { ...base, readError: 'too-large', readErrorDetail: `${len} bytes` }, ...meta };
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.length > MAX_ATTACHMENT_BYTES) return { raw: { ...base, readError: 'too-large' }, ...meta };
+        return { raw: { ...base, bytes }, ...meta };
+      }
+      default:
+        return { raw: { ref, format: 'text', readError: 'unsupported', readErrorDetail: `kind ${ref.kind}` }, labels: [], containerId: ref.id };
+    }
+  } catch (e) {
+    return { raw: { ref, format: 'storage', readError: readErrorOf(e), readErrorDetail: (e as Error).message?.slice(0, 200) }, labels: [], containerId: ref.parentId ?? ref.id };
+  }
+}
+
+/** Download links are relative paths like `/download/attachments/…`; reject anything absolute or traversing. */
+function assumeRelative(link: string): string {
+  if (!link.startsWith('/') || link.startsWith('//') || link.includes('..')) throw new HttpError(400, 'BadRequest', 'unexpected download link');
+  return link.replace(/^\/wiki(?=\/)/, '');
+}
+
+export function readErrorOf(e: unknown): NonNullable<RawContent['readError']> {
+  if (isNotFound(e)) return 'not-found';
+  if (isForbidden(e)) return 'forbidden';
+  if (e instanceof HttpError && e.kind === 'RateLimited') return 'rate-limited';
+  return 'error';
+}
+
+// ───── Versions (attribution, §9.5) ─────
+
+export async function listPageVersions(req: Requester, pageId: string, max = 10): Promise<{ number: number; authorId?: string; createdAt?: string }[]> {
+  const r = await getJson<{ results?: { number?: number; authorId?: string; createdAt?: string }[] }>(req, route`/wiki/api/v2/pages/${pageId}/versions?limit=${max}&sort=-modified-date`);
+  return (r.results ?? []).filter((v): v is { number: number; authorId?: string; createdAt?: string } => typeof v.number === 'number').slice(0, max);
+}
+
+// ───── Restrictions (§9.4) ─────
+
+export interface RestrictionPrincipal {
+  users: string[]; // accountIds
+  groups: string[]; // group ids (or names on old sites)
+}
+export interface RestrictionSnapshot {
+  read: RestrictionPrincipal;
+  update: RestrictionPrincipal;
+}
+
+interface V1Restriction {
+  restrictions?: { user?: { results?: { accountId?: string }[] }; group?: { results?: { id?: string; name?: string }[] } };
+}
+
+export async function getRestrictions(req: Requester, contentId: string): Promise<RestrictionSnapshot> {
+  const r = await getJson<{ read?: V1Restriction; update?: V1Restriction }>(req, route`/wiki/rest/api/content/${contentId}/restriction/byOperation?expand=restrictions.user,restrictions.group`);
+  const principal = (x?: V1Restriction): RestrictionPrincipal => ({
+    users: (x?.restrictions?.user?.results ?? []).map((u) => u.accountId).filter((v): v is string => !!v),
+    groups: (x?.restrictions?.group?.results ?? []).map((g) => g.id ?? g.name).filter((v): v is string => !!v),
+  });
+  return { read: principal(r.read), update: principal(r.update) };
+}
+
+const restrictionBody = (op: 'read' | 'update', p: RestrictionPrincipal) => ({
+  operation: op,
+  restrictions: { user: p.users.map((accountId) => ({ type: 'known', accountId })), group: p.groups.map((id) => ({ type: 'group', id })) },
+});
+
+/** Restrict reading (and editing) to the given users. Replaces existing restrictions. */
+export async function restrictTo(req: Requester, contentId: string, accountIds: string[]): Promise<void> {
+  const p = { users: [...new Set(accountIds)], groups: [] };
+  await sendJson(req, 'PUT', route`/wiki/rest/api/content/${contentId}/restriction`, [restrictionBody('read', p), restrictionBody('update', p)]);
+}
+
+/** Restore an exact snapshot: clear, then put back whatever was there (§9.4 Release). */
+export async function restoreRestrictions(req: Requester, contentId: string, snap: RestrictionSnapshot): Promise<void> {
+  await sendJson(req, 'DELETE', route`/wiki/rest/api/content/${contentId}/restriction`);
+  const ops = (['read', 'update'] as const).filter((op) => snap[op].users.length || snap[op].groups.length);
+  if (ops.length) await sendJson(req, 'PUT', route`/wiki/rest/api/content/${contentId}/restriction`, ops.map((op) => restrictionBody(op, snap[op])));
+}
+
+// ───── Labels and comments ─────
+
+export async function addLabel(req: Requester, contentId: string, name: string): Promise<void> {
+  await sendJson(req, 'POST', route`/wiki/rest/api/content/${contentId}/label`, [{ prefix: 'global', name }]);
+}
+
+export async function removeLabel(req: Requester, contentId: string, name: string): Promise<void> {
+  try {
+    await sendJson(req, 'DELETE', route`/wiki/rest/api/content/${contentId}/label/${name}`);
+  } catch (e) {
+    if (!isNotFound(e)) throw e;
+  }
+}
+
+export async function addFooterComment(req: Requester, container: { id: string; kind: ContentKind }, storageHtml: string): Promise<string | undefined> {
+  const target = container.kind === 'blogpost' ? { blogPostId: container.id } : { pageId: container.id };
+  const r = await sendJson<{ id?: string }>(req, 'POST', route`/wiki/api/v2/footer-comments`, { ...target, body: { representation: 'storage', value: storageHtml } });
+  return r?.id;
+}
+
+// ───── Users, spaces, search ─────
+
+export interface ConfluenceUser {
+  accountId: string;
+  accountType?: string; // atlassian | app | customer
+  displayName?: string;
+  isGuest?: boolean;
+}
+
+export async function currentUser(req: Requester): Promise<ConfluenceUser> {
+  return getJson<ConfluenceUser>(req, route`/wiki/rest/api/user/current`);
+}
+
+export async function getUser(req: Requester, accountId: string): Promise<ConfluenceUser | undefined> {
+  try {
+    return await getJson<ConfluenceUser>(req, route`/wiki/rest/api/user?accountId=${accountId}`);
+  } catch (e) {
+    if (isNotFound(e) || isForbidden(e)) return undefined;
+    throw e;
+  }
+}
+
+export interface SpaceSummary {
+  id: string;
+  key: string;
+  name: string;
+  type?: string;
+}
+
+export async function listSpaces(req: Requester, max = 250): Promise<SpaceSummary[]> {
+  return paginate<SpaceSummary>(req, route`/wiki/api/v2/spaces?limit=50&status=current`, (next) => assumeTrustedRoute(`/wiki${relNext(next)}`), max);
+}
+
+export interface SearchHit {
+  id: string;
+  type: 'page' | 'blogpost' | string;
+  title?: string;
+  space?: { key?: string };
+}
+
+/** CQL content search (§9.2). `next` links are followed as relative paths only. */
+export async function searchCql(req: Requester, cql: string, max: number): Promise<SearchHit[]> {
+  const out: SearchHit[] = [];
+  let r: { results?: SearchHit[]; _links?: { next?: string } } = await getJson(req, route`/wiki/rest/api/content/search?cql=${cql}&limit=50&expand=space`);
+  for (;;) {
+    out.push(...(r.results ?? []));
+    const next = r._links?.next;
+    if (!next || out.length >= max) break;
+    r = await getJson(req, assumeTrustedRoute(`/wiki${relNext(next)}`));
+  }
+  return out.slice(0, max);
+}
+
+function relNext(next: string): string {
+  const path = next.replace(/^https?:\/\/[^/]+/, '').replace(/^\/wiki(?=\/)/, '');
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('..')) throw new HttpError(400, 'BadRequest', 'unexpected next link');
+  return path;
+}
+
+/** Light read used to check whether a user can see an item (list-flagged-content, §12.1). */
+export async function canRead(req: Requester, kind: ContentKind, id: string): Promise<boolean> {
+  const path = kind === 'blogpost' ? 'blogposts' : kind === 'footer-comment' ? 'footer-comments' : kind === 'inline-comment' ? 'inline-comments' : kind === 'attachment' ? 'attachments' : 'pages';
+  try {
+    await getJson(req, route`/wiki/api/v2/${path}/${id}`);
+    return true;
+  } catch {
+    return false;
+  }
+}

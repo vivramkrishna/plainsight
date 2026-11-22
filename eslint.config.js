@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   { ignores: ['node_modules/**', 'bench/results/**', '.forge/**', 'dist/**'] },
   ...tseslint.configs.recommended,
+  { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }] } },
   {
     // Engine purity (§5.2, invariant I-8): the engine never imports the Forge runtime.
     files: ['src/engine/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}'],

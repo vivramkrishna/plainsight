@@ -1,0 +1,343 @@
+// Resolver implementations for every name in contract.ts. Pure over Deps + ResolverContext so they are testable
+// without the Forge runtime; resolvers/index.ts wires them into @forge/resolver.
+
+import type { ContentRef, Finding, Level, Mode, Segment } from '../../shared/types';
+import { DEMO_SPACE, LABELS } from '../../shared/brand';
+import { SHIPPED_BENCHMARK } from '../../shared/benchmark-shipped';
+import { escapeCodePoints } from '../../engine/detect/rule';
+import { HIDDEN_CHANNELS } from '../../engine/verdict';
+import { ENGINE_VERSION } from '../../engine/version';
+import type { Deps } from '../deps';
+import type { Provenance } from '../../shared/types';
+import { loadSettings, modeFor, saveSettings, type Settings } from '../store/settings';
+import { countStates, getState, listStates, type ContentState } from '../store/content-state';
+import { listFindings } from '../store/findings';
+import { listActions } from '../store/actions';
+import { scanStats } from '../store/scans';
+import { isAllowlisted } from '../store/allowlist';
+import { appendAudit, listAudit, verifyAudit } from '../store/audit';
+import { ensureSchema, type ContentStatus } from '../store/migrations';
+import { listSpaces } from '../adapters/confluence';
+import { buildScanContext, fetchFor, runScan, siteBaseUrl, withDeadline } from '../scan-service';
+import { startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
+import { scanNow } from '../queue/scan-now';
+import { reachFor } from '../reach';
+import { release, confirm, markSafe, ReviewError } from '../review';
+import { budgetKey } from '../llm-forge';
+import * as seed from '../seed/index';
+import { actorOf, baseRole, canReviewItem, Forbidden, requireAdmin, requireSpaceOrAdmin, type ResolverContext } from './authz';
+import type {
+  AuditRowView, BackfillView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
+} from './contract';
+
+const HEADLINE: Readonly<Record<Level, string>> = { SAFE: 'Safe', SUSPICIOUS: 'Needs a look', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
+const DAY = 86_400_000;
+const iso = (ms?: number) => (ms !== undefined ? new Date(ms).toISOString() : undefined);
+
+type Handler<N extends ResolverName> = (deps: Deps, ctx: ResolverContext, payload: Req<N>) => Promise<Res<N>>;
+
+/** The item the module is attached to, or the one named in the payload. */
+function itemFrom(ctx: ResolverContext, p: { product?: Product; contentId?: string }): { product: Product; contentId: string; kind: ContentRef['kind'] } | undefined {
+  if (p.contentId && /^[A-Za-z0-9_-]{1,64}$/.test(p.contentId)) {
+    const product = p.product === 'jira' ? 'jira' : 'confluence';
+    return { product, contentId: p.contentId, kind: product === 'jira' ? 'jira-description' : 'page' };
+  }
+  const c = ctx.extension?.content;
+  if (c?.id !== undefined) return { product: 'confluence', contentId: String(c.id), kind: c.type === 'blogpost' ? 'blogpost' : 'page' };
+  const issue = ctx.extension?.issue?.key;
+  if (issue) return { product: 'jira', contentId: issue, kind: 'jira-description' };
+  return undefined;
+}
+
+function queueRow(s: ContentState): QueueRow {
+  return {
+    product: s.product as Product, contentId: s.contentId, kind: s.kind, level: s.level, status: s.status,
+    ...(s.title ? { title: s.title } : {}), ...(s.url ? { url: s.url } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}), ...(s.headline ? { headline: s.headline } : {}),
+    ...(s.authorId ? { authorAccountId: s.authorId } : {}), ...(s.authorTrust ? { authorTrust: s.authorTrust } : {}),
+    ...(s.firstFlaggedAt ? { firstFlaggedAt: iso(s.firstFlaggedAt)! } : {}), updatedAt: iso(s.updatedAt)!,
+  };
+}
+
+async function verdictView(deps: Deps, ctx: ResolverContext, settings: Settings, item: { product: Product; contentId: string; kind: string }, state?: ContentState): Promise<VerdictView> {
+  const s = state ?? (await getState(deps.db, item.product, item.contentId));
+  const canReview = await canReviewItem(deps, ctx, settings, { product: item.product, ...(s?.spaceKey ? { spaceKey: s.spaceKey } : {}) });
+  if (!s) {
+    return { item: { ...item }, scanned: false, level: 'UNKNOWN', status: 'not_scanned', headline: 'Not scanned yet', detail: ['Scanning… usually under 10 seconds.'], reasons: [], canReview };
+  }
+  const allow = s.contentHash ? await isAllowlisted(deps.db, s.product, s.contentId, s.contentHash, s.engineVersion ?? ENGINE_VERSION) : undefined;
+  const top = (await listFindings(deps.db, s.product, s.contentId)).find((f) => f.severity !== 'info');
+  const detail = s.status === 'allowlisted' && allow ? [`Reviewed safe by ${allow.by} on ${allow.at.slice(0, 10)}.`] : top ? [`${top.channel === 'visible' ? 'Found' : 'Hidden'}: “${Array.from(top.matched).slice(0, 140).join('')}”`] : [];
+  return {
+    item: { product: s.product as Product, contentId: s.contentId, kind: s.kind, ...(s.title ? { title: s.title } : {}), ...(s.url ? { url: s.url } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}), ...(s.version !== undefined ? { version: s.version } : {}) },
+    scanned: true, level: s.level, status: s.status, headline: s.headline ?? HEADLINE[s.level], detail, reasons: s.reasons, scannedAt: iso(s.updatedAt)!,
+    ...(allow ? { allowlisted: allow } : {}), canReview,
+  };
+}
+
+function findingRow(f: Finding, segs: Map<string, Segment>): FindingRowView {
+  const seg = segs.get(f.segmentId);
+  const hidden = seg ? HIDDEN_CHANNELS.has(seg.channel) || !!seg.derivedFrom : f.channel !== 'visible';
+  const aiFull = seg && hidden ? seg.text : f.matched;
+  const ai = Array.from(aiFull).slice(0, 600).join('');
+  const at = seg && hidden ? f.span.start : ai.indexOf(f.matched);
+  const start = Math.max(0, Math.min(at, ai.length));
+  const end = Math.min(ai.length, start + f.matched.length);
+  return {
+    id: f.id, ruleId: f.ruleId, family: f.family, signal: f.signal, severity: f.severity, channel: f.channel, where: seg?.path ?? '',
+    visibleToHumans: hidden ? '' : (seg?.text ?? f.matched).slice(0, 600), aiReads: ai,
+    highlight: { prefix: ai.slice(0, start), match: ai.slice(start, end), suffix: ai.slice(end) },
+    ...(f.raw ? { raw: f.raw } : seg?.rawText ? { raw: escapeCodePoints(seg.rawText).slice(0, 240) } : {}),
+    ...(f.note ? { note: f.note } : {}), ...(f.language ? { language: f.language } : {}), source: f.source,
+  };
+}
+
+function settingsView(s: Settings): SettingsView {
+  return { ...s, modes: { ...s.modes }, reviewers: [...s.reviewers], allowHosts: [...s.allowHosts], benignLabels: [...s.benignLabels], jiraProjects: [...s.jiraProjects], features: { ...s.features } };
+}
+
+function backfillView(p: BackfillProgress): BackfillView {
+  return { runId: p.runId, spaces: p.spaces, queued: p.queued, done: p.done, status: p.status, startedAt: iso(p.startedAt)!, ...(p.error ? { error: p.error } : {}) };
+}
+
+async function reviewWrite(deps: Deps, ctx: ResolverContext, item: ItemKey, fn: (actor: string) => Promise<ContentStatus>): Promise<Res<'release'>> {
+  const settings = await loadSettings(deps.kv);
+  const s = await getState(deps.db, item.product, item.contentId);
+  if (!s) return { ok: false, error: 'This item has not been scanned.', status: 404 };
+  if (!(await canReviewItem(deps, ctx, settings, { product: s.product, ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}) }))) {
+    return { ok: false, error: 'Only reviewers, space admins of this space, or Confluence admins can do this. Ask an admin.', status: 403 };
+  }
+  return { ok: true, status: await fn(actorOf(ctx)) };
+}
+
+export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
+  async getVerdict(deps, ctx, p) {
+    const item = itemFrom(ctx, p);
+    if (!item) return { ok: false, error: 'No page or work item in context.' };
+    return verdictView(deps, ctx, await loadSettings(deps.kv), item);
+  },
+
+  async getInspect(deps, ctx, p) {
+    const item = itemFrom(ctx, p);
+    if (!item) return { ok: false, error: 'No page or work item in context.' };
+    const settings = await loadSettings(deps.kv);
+    const state = await getState(deps.db, item.product, item.contentId);
+    const base = await verdictView(deps, ctx, settings, item, state);
+    const ref: ContentRef = state ? { product: item.product, kind: state.kind as ContentRef['kind'], id: item.contentId, ...(state.parentId ? { parentId: state.parentId } : {}), ...(state.spaceKey ? { spaceKey: state.spaceKey } : {}) } : { product: item.product, kind: item.kind, id: item.contentId };
+    // Live read with the viewer's identity so Inspect never shows more than the viewer could read.
+    const fetched = await fetchFor(deps, deps.asUser ?? deps.asApp, ref);
+    let rows: FindingRowView[] = [];
+    if (!fetched.raw.readError) {
+      const baseUrl = await siteBaseUrl(deps);
+      const ctxScan = buildScanContext(settings, { mode: modeFor(settings, ref.spaceKey), trust: state?.authorTrust ?? 'unknown', labels: fetched.labels, ...(baseUrl ? { baseUrl } : {}), llm: false });
+      const d = await withDeadline(runScan(deps, settings, fetched.raw, ctxScan), 20_000);
+      if (d) {
+        const segs = new Map(d.segments.map((s) => [s.id, s]));
+        rows = d.result.findings.filter((f) => f.severity !== 'info').map((f) => findingRow(f, segs));
+        if (!base.scanned || base.level === 'UNKNOWN') Object.assign(base, { level: d.result.rationale.level, headline: d.result.explanation.headline, detail: d.result.explanation.detail, reasons: d.result.rationale.reasons });
+        else base.detail = d.result.explanation.detail.length ? d.result.explanation.detail : base.detail;
+      }
+    }
+    if (!rows.length && state) {
+      rows = (await listFindings(deps.db, item.product, item.contentId)).filter((f) => f.severity !== 'info').map((f) => ({
+        id: f.id, ruleId: f.ruleId, family: f.family, signal: f.signal, severity: f.severity, channel: f.channel, where: f.location ?? '',
+        visibleToHumans: f.channel === 'visible' ? f.matched : '', aiReads: f.matched, highlight: { prefix: '', match: f.matched, suffix: '' },
+        ...(f.raw ? { raw: f.raw } : {}), ...(f.note ? { note: f.note } : {}), ...(f.language ? { language: f.language } : {}), source: f.source,
+      }));
+    }
+    const prov = await deps.kv.get<Provenance>(`prov:${item.product}:${item.contentId}`);
+    const seeded = state?.authorId !== undefined && state.authorId === (await deps.kv.get<string>('app:accountId'));
+    const provenance = prov || state ? {
+      ...(prov?.authorAccountId ?? state?.authorId ? { authorAccountId: prov?.authorAccountId ?? state?.authorId } : {}),
+      ...(prov?.authorName ? { authorLabel: prov.authorName } : {}), ...(prov?.version ?? state?.version ? { version: prov?.version ?? state?.version } : {}),
+      stealthEdit: prov?.stealthEdit ?? (state?.reasons.includes('R_STEALTH_EDIT') ?? false), trust: prov?.trust ?? state?.authorTrust ?? 'unknown', seededByDemo: seeded,
+    } : undefined;
+    const reach = item.product === 'confluence' && (base.level === 'DANGEROUS' || base.level === 'SUSPICIOUS') ? await reachFor(deps.asApp, ref.kind === 'page' || ref.kind === 'blogpost' ? ref.id : ref.parentId ?? ref.id) : undefined;
+    const view: InspectView = { ...base, rows, actions: state ? await listActions(deps.db, item.product, item.contentId) : [], ...(provenance ? { provenance } : {}), ...(reach ? { reach } : {}) };
+    return view;
+  },
+
+  async rescan(deps, ctx, p) {
+    const item = itemFrom(ctx, p);
+    if (!item) return { ok: false, error: 'No page or work item in context.' };
+    const state = await getState(deps.db, item.product, item.contentId);
+    const ref: ContentRef = { product: item.product, kind: (state?.kind as ContentRef['kind']) ?? item.kind, id: item.contentId, ...(state?.parentId ? { parentId: state.parentId } : {}), ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) };
+    await scanNow(deps, ref, { reason: 'manual' });
+    return { queued: true };
+  },
+
+  async getOverview(deps) {
+    const settings = await loadSettings(deps.kv);
+    const now = deps.clock.now();
+    const [counts, stats, recent, seedState, latest] = await Promise.all([
+      countStates(deps.db), scanStats(deps.db, now - 7 * DAY),
+      listStates(deps.db, { levels: ['SUSPICIOUS', 'DANGEROUS'], limit: 5 }),
+      deps.kv.get<seed.SeedState>(seed.SEED_STATE_KEY), deps.kv.get<string>('backfill:latest'),
+    ]);
+    const progress = latest ? await deps.kv.get<BackfillProgress>(progressKey(latest)) : undefined;
+    const view: OverviewView = {
+      checklist: { demoLoaded: !!seedState, modeChosen: (await deps.kv.get('settings:v1')) !== undefined, anyScans: counts.total > 0 },
+      stats: {
+        scanned7d: stats.scanned, flagged: counts.flagged, quarantined: counts.quarantined, medianScanMs: stats.medianMs, p95ScanMs: stats.p95Ms,
+        llmCallsToday: (await deps.kv.get<number>(budgetKey(new Date(now).toISOString().slice(0, 10)))) ?? 0, llmDailyCap: settings.llmDailyCap, llmEnabled: settings.llmEnabled,
+      },
+      recent: recent.map(queueRow), defaultMode: settings.defaultMode,
+      ...(progress ? { latestBackfill: backfillView(progress) } : {}),
+    };
+    return view;
+  },
+
+  async listQueue(deps, ctx, p) {
+    const settings = await loadSettings(deps.kv);
+    const role = baseRole(ctx, settings);
+    const spaceKey = role === 'space-admin' ? ctx.extension?.space?.key : p.spaceKey;
+    if (role === 'viewer') return { ok: false, error: 'The queue is for admins and reviewers.', status: 403 };
+    const limit = Math.min(Math.max(p.limit ?? 25, 1), 100);
+    const offset = Math.max(p.offset ?? 0, 0);
+    const rows = await listStates(deps.db, {
+      levels: p.levels?.length ? p.levels : ['SUSPICIOUS', 'DANGEROUS', 'UNKNOWN'],
+      statuses: p.statuses?.length ? p.statuses : ['flagged', 'quarantined', 'ready_to_release', 'confirmed', 'unknown'],
+      ...(spaceKey ? { spaceKey } : {}), limit: limit + 1, offset,
+    });
+    return { rows: rows.slice(0, limit).map(queueRow), offset, more: rows.length > limit };
+  },
+
+  async listSpaces(deps, ctx) {
+    const settings = await loadSettings(deps.kv);
+    requireAdmin(ctx, settings);
+    const [spaces, counts] = await Promise.all([listSpaces(deps.asApp.confluence).catch(() => []), countStates(deps.db)]);
+    const byKey = new Map(counts.bySpace.map((s) => [s.spaceKey, s]));
+    const keys = new Set([...spaces.map((s) => s.key), ...byKey.keys()]);
+    return {
+      rows: [...keys].sort().map((key) => ({
+        spaceKey: key, ...(spaces.find((s) => s.key === key)?.name ? { name: spaces.find((s) => s.key === key)!.name } : {}),
+        mode: modeFor(settings, key), modeIsDefault: !settings.modes[key], scanned: byKey.get(key)?.total ?? 0, flagged: byKey.get(key)?.flagged ?? 0,
+      })),
+    };
+  },
+
+  async getSpaceView(deps, ctx) {
+    const settings = await loadSettings(deps.kv);
+    const spaceKey = ctx.extension?.space?.key;
+    if (!spaceKey) return { ok: false, error: 'No space in context.' };
+    const rows = await listStates(deps.db, { spaceKey, levels: ['SUSPICIOUS', 'DANGEROUS', 'UNKNOWN'], statuses: ['flagged', 'quarantined', 'ready_to_release', 'confirmed', 'unknown'], limit: 50 });
+    return { spaceKey, mode: modeFor(settings, spaceKey), modeIsDefault: !settings.modes[spaceKey], rows: rows.map(queueRow), canReview: await canReviewItem(deps, ctx, settings, { product: 'confluence', spaceKey }) };
+  },
+
+  async getAudit(deps, ctx, p) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    const rows = await listAudit(deps.db, 51, p.beforeSeq);
+    const view: AuditRowView[] = rows.slice(0, 50).map((r) => ({ seq: r.seq, at: String(r.at), actor: r.actor, event: r.event, ...(r.product ? { product: r.product } : {}), ...(r.content_id ? { contentId: r.content_id } : {}), payload: r.payload }));
+    return { rows: view, more: rows.length > 50 };
+  },
+
+  async verifyAudit(deps, ctx) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    return verifyAudit(deps.db);
+  },
+
+  async getSettings(deps, ctx) {
+    const settings = await loadSettings(deps.kv);
+    requireAdmin(ctx, settings);
+    return settingsView(settings);
+  },
+
+  async getBackfill(deps, _ctx, p) {
+    const runId = p.runId ?? (await deps.kv.get<string>('backfill:latest'));
+    const prog = runId ? await deps.kv.get<BackfillProgress>(progressKey(runId)) : undefined;
+    return prog ? backfillView(prog) : null;
+  },
+
+  async getBenchmark(deps) {
+    const live = await deps.kv.get<NonNullable<ResolverDefs['getBenchmark'][1]['live']>>('bench:last');
+    return { shipped: SHIPPED_BENCHMARK, ...(live ? { live } : {}) };
+  },
+
+  async getIssueContext(deps, ctx, p) {
+    const key = p.issueKey ?? ctx.extension?.issue?.key;
+    if (!key || !/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) return { ok: false, error: 'No work item in context.' };
+    const settings = await loadSettings(deps.kv);
+    const desc = await verdictView(deps, ctx, settings, { product: 'jira', contentId: key, kind: 'jira-description' });
+    const comments = (await listStates(deps.db, { spaceKey: key.split('-')[0]!, limit: 200 })).filter((s) => s.kind === 'jira-comment' && s.parentId === key);
+    const items = [desc, ...(await Promise.all(comments.map((c) => verdictView(deps, ctx, settings, { product: 'jira', contentId: c.contentId, kind: c.kind }, c))))];
+    return { issueKey: key, items, canReview: await canReviewItem(deps, ctx, settings, { product: 'jira', spaceKey: key.split('-')[0]! }) };
+  },
+
+  release: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => release(deps, p.product, p.contentId, actor)),
+  confirm: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => confirm(deps, p.product, p.contentId, actor)),
+  markSafe: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => markSafe(deps, p.product, p.contentId, actor, typeof p.note === 'string' ? p.note : undefined)),
+
+  async bulkRelease(deps, ctx, p) {
+    const items = Array.isArray(p.items) ? p.items.slice(0, 50) : [];
+    const failed: { item: ItemKey; error: string }[] = [];
+    let released = 0;
+    for (const item of items) {
+      const r = await reviewWrite(deps, ctx, item, (actor) => release(deps, item.product, item.contentId, actor)).catch((e: Error) => ({ ok: false as const, error: e.message }));
+      if (r.ok) released++;
+      else failed.push({ item, error: r.error });
+    }
+    return { ok: true, released, failed };
+  },
+
+  async saveSettings(deps, ctx, p) {
+    const before = await loadSettings(deps.kv);
+    requireAdmin(ctx, before);
+    const patch = { ...p } as Partial<Settings>;
+    const after = await saveSettings(deps.kv, patch);
+    const changed = (Object.keys(after) as (keyof Settings)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+    if (changed.length) await appendAudit(deps.db, { at: deps.clock.now(), actor: actorOf(ctx), event: 'settings_change', payload: { changed } });
+    return { ok: true, settings: settingsView(after) };
+  },
+
+  async setSpaceMode(deps, ctx, p) {
+    const settings = await loadSettings(deps.kv);
+    if (!p.spaceKey || !/^[A-Za-z0-9_~-]{1,255}$/.test(p.spaceKey)) return { ok: false, error: 'Bad space key.' };
+    requireSpaceOrAdmin(ctx, settings, p.spaceKey);
+    const modes = { ...settings.modes };
+    if (p.mode === 'default') delete modes[p.spaceKey];
+    else if ((['observe', 'warn', 'quarantine'] as Mode[]).includes(p.mode)) modes[p.spaceKey] = p.mode;
+    else return { ok: false, error: 'Mode must be observe, warn, quarantine or default.' };
+    await saveSettings(deps.kv, { modes });
+    await appendAudit(deps.db, { at: deps.clock.now(), actor: actorOf(ctx), event: 'mode_change', payload: { spaceKey: p.spaceKey, mode: p.mode } });
+    return { ok: true };
+  },
+
+  async startBackfill(deps, ctx, p) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    const keys = Array.isArray(p.spaceKeys) ? p.spaceKeys.filter((k) => typeof k === 'string' && /^[A-Za-z0-9_~-]{1,255}$/.test(k)).slice(0, 500) : undefined;
+    return { ok: true, progress: backfillView(await startBackfill(deps, actorOf(ctx), keys)) };
+  },
+
+  async seedDemo(deps, ctx, p) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    const r = await seed.seedDemo(deps, actorOf(ctx), { ...(typeof p.jiraProjectKey === 'string' ? { jiraProjectKey: p.jiraProjectKey } : {}) });
+    return { ok: true, ...r };
+  },
+
+  async removeDemo(deps, ctx) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    return { ok: true, ...(await seed.removeDemo(deps, actorOf(ctx))) };
+  },
+
+  async runLiveCheck(deps, ctx) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    const live = await seed.runLiveCheck(deps);
+    await deps.kv.set('bench:last', live);
+    return live;
+  },
+};
+
+/** Run a handler with schema check and uniform error mapping. */
+export async function dispatch<N extends ResolverName>(name: N, deps: Deps, ctx: ResolverContext, payload: unknown): Promise<Res<N>> {
+  try {
+    await ensureSchema(deps.migrations, deps.kv);
+    const p = (payload && typeof payload === 'object' ? payload : {}) as Req<N>;
+    return await HANDLERS[name](deps, ctx, p);
+  } catch (e) {
+    if (e instanceof Forbidden) return { ok: false, error: e.message, status: 403 };
+    if (e instanceof ReviewError || e instanceof seed.NotAvailable) return { ok: false, error: e.message, status: 409 };
+    console.error(`resolver ${name} failed`, e);
+    return { ok: false, error: `Something went wrong (${(e as Error).message?.slice(0, 120) ?? 'unknown'}). Try again; if it keeps failing, check the app logs.`, status: 500 };
+  }
+}
+
+export const DEMO = { space: DEMO_SPACE, label: LABELS.demo };

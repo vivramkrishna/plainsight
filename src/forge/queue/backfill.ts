@@ -1,0 +1,82 @@
+// Backfill ("Scan existing content") and the nightly sweep (§9.2), plus hourly maintenance (retention purge).
+
+import type { ContentRef } from '../../shared/types';
+import { ENGINE_VERSION } from '../../engine/version';
+import type { Deps } from '../deps';
+import { searchCql, listSpaces } from '../adapters/confluence';
+import { listStale } from '../store/content-state';
+import { purgeFindings } from '../store/findings';
+import { purgeScans } from '../store/scans';
+import { purgeActions } from '../store/actions';
+import { loadSettings } from '../store/settings';
+import { appendAudit } from '../store/audit';
+import { ensureSchema } from '../store/migrations';
+import { enqueueNow, type BackfillJob, type ScanJob } from './jobs';
+
+export interface BackfillProgress {
+  runId: string;
+  spaces: string[];
+  queued: number;
+  done: number;
+  startedAt: number;
+  status: 'running' | 'done' | 'failed';
+  error?: string;
+}
+
+export const progressKey = (runId: string) => `backfill:${runId}`;
+export const DEFAULT_MAX_PER_SPACE = 2000;
+const NIGHTLY_MAX = 500;
+
+const DAY = 86_400_000;
+
+/** Console button: one backfill job per space (default: every space the app can see). */
+export async function startBackfill(deps: Deps, actor: string, spaceKeys?: string[], maxPerSpace = DEFAULT_MAX_PER_SPACE): Promise<BackfillProgress> {
+  const spaces = spaceKeys?.length ? spaceKeys : (await listSpaces(deps.asApp.confluence)).map((s) => s.key);
+  const runId = `${deps.clock.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  const progress: BackfillProgress = { runId, spaces, queued: 0, done: 0, startedAt: deps.clock.now(), status: spaces.length ? 'running' : 'done' };
+  await deps.kv.set(progressKey(runId), progress, { value: 7, unit: 'DAYS' });
+  await deps.kv.set('backfill:latest', runId);
+  for (let i = 0; i < spaces.length; i += 50) {
+    await deps.backfillQueue.push(spaces.slice(i, i + 50).map((spaceKey) => ({ body: { runId, spaceKey, maxItems: maxPerSpace, reason: 'backfill' as const } })));
+  }
+  await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'backfill', payload: { runId, spaces: spaces.slice(0, 50), count: spaces.length } });
+  return progress;
+}
+
+export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<number> {
+  await ensureSchema(deps.migrations, deps.kv);
+  const cql = job.cql ?? `space = "${job.spaceKey!.replace(/"/g, '')}" and type in (page, blogpost) order by lastmodified desc`;
+  const hits = await searchCql(deps.asApp.confluence, cql, job.maxItems);
+  const jobs: ScanJob[] = hits
+    .filter((h) => h.type === 'page' || h.type === 'blogpost')
+    .map((h) => ({ ref: { product: 'confluence', kind: h.type as 'page' | 'blogpost', id: String(h.id), ...(h.space?.key ? { spaceKey: h.space.key } : {}), ...(h.title ? { title: h.title } : {}) }, reason: job.reason, runId: job.runId }));
+  await enqueueNow(deps.scanQueue, jobs);
+  const p = await deps.kv.get<BackfillProgress>(progressKey(job.runId));
+  if (p) {
+    const done = p.done + 1;
+    await deps.kv.set(progressKey(job.runId), { ...p, queued: p.queued + jobs.length, done, status: done >= p.spaces.length ? 'done' : 'running' }, { value: 7, unit: 'DAYS' });
+  }
+  return jobs.length;
+}
+
+/** Nightly: anything modified in the last day (missed events) + items scanned by an older engine (§9.2). */
+export async function nightlySweep(deps: Deps): Promise<number> {
+  await ensureSchema(deps.migrations, deps.kv);
+  const runId = `nightly-${new Date(deps.clock.now()).toISOString().slice(0, 10)}`;
+  await deps.kv.set(progressKey(runId), { runId, spaces: ['*'], queued: 0, done: 0, startedAt: deps.clock.now(), status: 'running' } satisfies BackfillProgress, { value: 7, unit: 'DAYS' });
+  await deps.backfillQueue.push([{ body: { runId, cql: 'lastmodified >= now("-1d") and type in (page, blogpost) order by lastmodified desc', maxItems: NIGHTLY_MAX, reason: 'nightly' } }]);
+  const stale = await listStale(deps.db, ENGINE_VERSION, NIGHTLY_MAX);
+  await enqueueNow(
+    deps.scanQueue,
+    stale.map((s) => ({ ref: { product: s.product, kind: s.kind, id: s.contentId, ...(s.parentId ? { parentId: s.parentId } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}) } as ContentRef, reason: 'nightly' })),
+  );
+  return stale.length;
+}
+
+/** Hourly: purge findings, scans and actions past retention, 500 rows per table per run (§10.1). */
+export async function maintenance(deps: Deps): Promise<{ findings: number; scans: number; actions: number }> {
+  await ensureSchema(deps.migrations, deps.kv);
+  const settings = await loadSettings(deps.kv);
+  const cutoff = deps.clock.now() - settings.retentionDays * DAY;
+  return { findings: await purgeFindings(deps.db, cutoff), scans: await purgeScans(deps.db, cutoff), actions: await purgeActions(deps.db, cutoff) };
+}
