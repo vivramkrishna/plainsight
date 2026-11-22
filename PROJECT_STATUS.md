@@ -1,6 +1,6 @@
 # Plainsight: project status
 
-_Last updated: 2026-11-21 by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-11-22 by Claude. Single source of truth for resuming work without chat history._
 
 ## Project Overview
 
@@ -17,8 +17,8 @@ Two agents: **Claude** (lead: spikes, engine core, Forge runtime, contracts, rev
 (volume work: packs, corpus, decoders, file extractors, UI, seed, store CRUD, tooling, docs) in the worktree
 `~/Work/code/plainsight-codex` on `codex/*` branches. Coordination: `docs/HANDOFF.md`.
 
-**Current objective:** Phase 0: spikes S1–S11 against the live platform (blocked on `forge login`, HUMAN-TODO H-01) while
-starting Phase 1 engine core offline.
+**Current objective:** Phase 0 spikes are blocked on `forge register` (H-01 step 5) and a dev site (H-02); Phase 1 engine core
+is under way offline (D1, verdict, policy done).
 
 ## Research & Findings
 
@@ -29,6 +29,10 @@ starting Phase 1 engine core offline.
   Armenian/Common bases and folds Latin diacritics, so Latin patterns are written accent-free (D-004).
 - 2026-11-21 · A stealth edit that adds zero-width text inside a visible paragraph would not change `hiddenHash` unless
   invisible residue counts as hidden text (D-007).
+- 2026-11-22 · `forge login` done (`forge whoami` OK). `forge lint` now fails only because the manifest app id is a placeholder
+  (must be a v4 UUID from `forge register`) (VERIFY-LOG V-001).
+- 2026-11-22 · Verdict monotonicity holds by construction: signals only turn on as findings are added and every §8.7 rule is a
+  conjunction (D-013); fast-check runs 2,000–3,000 cases each for I-1/I-2/I-3.
 - All decisions: `docs/DECISIONS.md`. Platform answers: `docs/VERIFY-LOG.md`. Rule-tuning history: `docs/FAILURES.md`.
 
 ## Task Tracker
@@ -48,10 +52,21 @@ starting Phase 1 engine core offline.
 - [!] S2 triggers · S3 restrictions · S5 multi-product · S6 SQL/queue · S7 LLM · S8 rovo:mcp · S10 byline/globalSettings/UI Kit: need H-01, H-02
 - [!] S4 Rovo reads hidden text: human (Rovo chat)
 - [ ] S9 TWG (optional) · S11 LLM images (needs sample photos from the human)
-- [ ] VERIFY-LOG: one row per ⚠ item, grouped by spike
-- [ ] HUMAN-TODO: S1 editor click steps
+- [x] VERIFY-LOG: one row per ⚠ item (V-001…V-130, 47 rows), grouped by spike (2026-11-22)
+- [x] HUMAN-TODO: S1 editor click steps (H-10…H-16), S4 Rovo checks (H-20, H-21), paste fixture `test/fixtures/s1/paste-me.txt`
+- [!] `forge register` (H-01 step 5) → then `forge lint`, hello-world deploy
 
-**Step 3: engine core (Phase 1)**: not started (normalize done early). Next: storage/ADF extractors, D1, D2, D3, D8, verdict, policy, safe-view, pipeline, LLM port, invariants I-1/2/3/4/6/10/11/13/14.
+**Step 3: engine core (Phase 1)**
+- [x] normalize.ts (24 tests)
+- [x] D1 invisible Unicode (26 tests incl. I-13 benign cases at detector level) (D-012)
+- [x] verdict.ts + policy.ts (28 tests; property tests I-1, I-2 at verdict level, I-3, I-11, I-14 at verdict level) (D-013, D-014)
+- [ ] D2 hidden style + storage XHTML / ADF extractors (golden tests wait for S1 fixtures; logic can start now)
+- [ ] D3 matcher + damping (needs Codex A2 packs; can start with a test pack)
+- [ ] D8 provenance, safe-view, LLM port (prompt, fence, defang, grounding, votes) + I-4
+- [ ] engine/index.ts pipeline (D5 re-run, size guard) → re-run I-2 / I-14 at pipeline level, I-13 across all detectors
+- [ ] I-6 (policy-exec) and I-10 (allowlist) land with Phase 2 code
+
+**Reviews:** [x] A1 tooling merged 2026-11-22 (77 tests).
 
 **Steps 4–5:** not started.
 
@@ -66,6 +81,11 @@ src/engine/detect/packs/confusables.ts   Appendix C seed (Codex owns from here)
 src/engine/extract/types.ts        FileExtractor, DEFAULT_LIMITS, newSegment, assembleExtracted
 src/engine/extract/{storage-xhtml,adf}.ts  signatures only (throw "not implemented")
 src/engine/version.ts              ENGINE_VERSION = '0.1.0'
+src/engine/detect/d1-invisible-unicode.ts  D1 (TAG_RUN, VS_RUN, ZW, ZW_BINARY, BIDI, FORMAT_OTHER, PUA)
+src/engine/verdict.ts              decide(): findings + segments → Rationale (§8.7); HIDDEN_CHANNELS
+src/engine/policy.ts               planActions(): rationale + mode + trust (+ previous state) → ActionPlan (§8.8)
+test/engine/helpers.ts             shared detector-test helpers (seg, detectCtx, runOn, tags, vs, zwBinary)
+.github/workflows/ci.yml, scripts/checks.mjs   Codex A1 (merged)
 src/forge/triggers/lifecycle.ts    logs the event (migrations land in Phase 2)
 test/engine/{normalize,rule}.test.ts, test/shared/hash.test.ts
 ```
@@ -75,11 +95,11 @@ that produced it; maps compose (skeleton → machine → text) via `mapSpan`. Fo
 
 ## Pending Work
 
-1. Human: H-01 `forge login` + `forge register`, H-02 dev site with Confluence + Jira + Rovo (see `docs/HUMAN-TODO.md`).
-2. Claude: VERIFY-LOG item list; S1 click steps in HUMAN-TODO; API-created S1 pages + read-back as soon as the CLI is logged in.
-3. Claude: Phase 1 engine core, test first, while spikes are blocked (extractors wait for S1 fixtures for golden tests,
-   but D1/D2 logic, verdict, policy, safe-view and the LLM port do not).
-4. Review Codex Wave A branches as they appear under *Ready for review*.
+1. Human: `forge register` (H-01 step 5, or tell Claude to run it), H-02 dev site with Confluence + Jira + Rovo, then H-10…H-16 S1 pages.
+2. Claude next: D2 + storage XHTML/ADF extractors (logic and unit tests now; golden tests after S1), then D3 matcher with a test pack,
+   then safe-view, LLM port, pipeline.
+3. Claude: once registered + site exists: `forge lint`, hello-world deploy, API-created S1 pages + read-back, spikes S2–S10.
+4. Review Codex A2 / A4 branches as they appear under *Ready for review*; add the HOLDOUT.lock DECISIONS line when A4 freezes.
 
 Open questions: Forge runtime `nodejs24.x` availability; everything marked ⚠ in the plan.
 

@@ -53,3 +53,28 @@ Claude created `src/engine/detect/packs/confusables.ts` (Appendix C seed, fixed 
 ### D-011 · 2026-11-21 · Claude · TypeScript lib
 `target` stays ES2022 (§6); `lib` is ES2024 so `String.prototype.isWellFormed` and friends type-check. Node 22 implements ES2024.
 *Affects:* `tsconfig.json`.
+
+### D-012 · 2026-11-22 · Claude · D1 rule details beyond §8.4
+1. **Rule ids:** `D1.TAG_RUN`, `D1.VS_RUN`, `D1.ZW`, `D1.ZW_BINARY`, `D1.BIDI`, `D1.FORMAT_OTHER`, `D1.PUA`. Zero-width binary decoding gets its own id (§8.4 folds it into `D1.ZW`) so per-rule benchmark numbers separate it. `TAG_FLAG_OK` and `VS_OK` are behaviours, not emitted ids.
+2. **Runs that don't decode still count:** a tag run outside a flag that decodes to < 4 characters, or a VS run of ≥ 4 that isn't readable UTF-8, is `low` / `O` (not `SMUGGLED`). Neither has a legitimate use; `O` alone never changes the verdict.
+3. **One `D1.BIDI` finding per segment** (spanning first to last control), not one per character. A U+202E anywhere adds a derived `invisible-unicode` segment with the rendered order so D3 can read reversed text.
+4. **Zero-width binary:** both alphabets ({200B,200C}, {200C,200D}) and both bit orders are tried; the best decode must be ≥ 80% printable and ≥ 4 printable characters. The finding uses signal `O` (`encoded` channel); the derived `encoded` segment makes the content hidden for the verdict.
+5. **FORMAT_OTHER:** generic `\p{Cf}` excludes characters other rules own and Arabic/Syriac/Kaithi number signs (U+0600–0605, 06DD, 070F, 0890–0891, 08E2, 110BD, 110CD). Braille blank U+2800 only in runs ≥ 3.
+*Why:* (2) and (5) are the cautious choices: report what has no legitimate use, without raising the level on its own.
+*Affects:* `src/engine/detect/d1-invisible-unicode.ts`, explain templates (Codex B4) for `D1.ZW_BINARY`.
+
+### D-013 · 2026-11-22 · Claude · Verdict details beyond §8.7
+1. **Only findings above `info` set signals.** D3 records damped matches and lone tool/exfil directives as `info` (§8.4), so they never count.
+2. **An instruction finding in a hidden channel** (`hidden-style`, `invisible-unicode`, `tag-smuggled`, `vs-smuggled`, `editor-only`, `metadata`, `encoded`, by finding channel or segment channel) **counts as HID**. This implements `D2.METADATA` "becomes H if D3 matches inside it" without D2 needing D3's output.
+3. **Rule 4 "needed deobfuscation"** = an `I_RULE` finding on a derived (decoded) segment, or on the same segment as an `O` finding above info (zero-width inside words, confusables, bidi).
+4. **Rule 9** applies only when rules 1–8 give SAFE; supplementary reasons (`R_STEALTH_EDIT`, `R_LOW_TRUST_AUTHOR`, `R_FILE_TYPE_MISMATCH`, `R_TRUNCATED`, `R_UNREADABLE`) follow the primary one.
+*Why:* keeps the level monotone (I-1, I-2 property tests) and never SAFE for unreadable content (I-11).
+*Affects:* `src/engine/verdict.ts`, D3 (must emit damped matches as `info`).
+
+### D-014 · 2026-11-22 · Claude · Policy details beyond §8.8
+SUSPICIOUS from a low-trust author in Quarantine mode gets the full quarantine set (restrict, quarantined label, amber badge, comment). Moving to quarantine removes the `flagged` label; labels already present aren't re-added (policy-exec idempotency still applies). The `badge` field on the plan is the level's colour in every mode; a `badge` action is planned only where §8.8 lists one.
+*Affects:* `src/engine/policy.ts`, `policy-exec.ts` (Phase 2).
+
+### D-015 · 2026-11-22 · Claude · Holdout lock format (Codex A1) approved
+`bench/HOLDOUT.lock` = lowercase sha256 of UTF-8 `JSON.stringify` of `[relativePosixPath, sha256(rawBytes)]` pairs for every file under `bench/corpus/holdout`, sorted by path; a lock change needs a new DECISIONS line naming `HOLDOUT.lock` and the new digest, and earlier freeze lines stay. Claude adds the freeze line when A4 lands.
+*Affects:* `scripts/checks.mjs`, A4.

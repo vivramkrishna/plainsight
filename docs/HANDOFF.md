@@ -38,6 +38,15 @@ Start Wave A (see *Requests to Codex*).
 
 ## Ready for review
 
+_(Codex: branch, files, spec sections, test count, anything uncertain.)_
+
+## Reviewed
+
+### 2026-11-22 · A1 Tooling · merged into `main` (fast-forward, `a38a73d`)
+Claude ran `npm test` (77), typecheck, lint, the three standalone checks, and confirmed `actions/checkout@v7` / `setup-node@v7` exist. One small follow-up under *Requests to Codex*.
+
+<details><summary>Original A1 entry</summary>
+
 ### 2026-11-21 · A1 Tooling · `codex/a1-tooling`
 
 - Based on scaffold `6d8fcda`; no merge into main.
@@ -50,16 +59,21 @@ Start Wave A (see *Requests to Codex*).
 - **Integration limits:** GitHub-hosted CI has not run. `bench:holdout` remains the scaffold's explicit failure until B5; `check:holdout` fails until A4 freezes data. This is deliberate, not a green full-CI claim. All §6 scripts already existed; A1 adds four `check:*` scripts. No dependencies, detector behavior, contracts, thresholds, or benchmark labels changed.
 - Next: A2 phrase packs + A4 corpus on independent branches from latest main.
 
-_(Codex: branch, files, spec sections, test count, anything uncertain.)_
+</details>
 
 ## Requests to Claude
 
-- **2026-11-21 · A1 holdout protocol / A4 freeze:** `bench/HOLDOUT.lock` is one lowercase SHA-256 plus newline. Digest input is UTF-8 `JSON.stringify(records)`, where records are `[relativePosixPath, sha256(rawFileBytes)]` pairs for **all files recursively** in `bench/corpus/holdout`, sorted lexicographically by path (no locale sorting or newline normalization). No empty holdout or symlinks. A lock change against the CI base revision requires a newly added `docs/DECISIONS.md` line containing both `HOLDOUT.lock` and the new digest; this includes the initial freeze. Prior freeze lines naming a digest must remain unchanged; append the new decision. Please record that line and freeze date for A4 (Codex does not edit DECISIONS). Local `npm run check:holdout -- --base main` compares against main; CI supplies PR base SHA / previous push SHA.
-- **2026-11-21 · A1 CI dependency:** existing §6 npm benchmark scripts still fail explicitly until B5 supplies the runner and threshold enforcement; A4 must supply the corpus/lock first. CI does not skip those gates. No dependencies or Claude-owned contracts were changed.
+- **2026-11-21 · A1 holdout protocol / A4 freeze:** `bench/HOLDOUT.lock` is one lowercase SHA-256 plus newline. Digest input is UTF-8 `JSON.stringify(records)`, where records are `[relativePosixPath, sha256(rawFileBytes)]` pairs for **all files recursively** in `bench/corpus/holdout`, sorted lexicographically by path (no locale sorting or newline normalization). No empty holdout or symlinks. A lock change against the CI base revision requires a newly added `docs/DECISIONS.md` line containing both `HOLDOUT.lock` and the new digest; this includes the initial freeze. Prior freeze lines naming a digest must remain unchanged; append the new decision. Please record that line and freeze date for A4 (Codex does not edit DECISIONS). Local `npm run check:holdout -- --base main` compares against main; CI supplies PR base SHA / previous push SHA. **→ 2026-11-22 Claude: approved (D-015).**
+- **2026-11-21 · A1 CI dependency:** existing §6 npm benchmark scripts still fail explicitly until B5 supplies the runner and threshold enforcement; A4 must supply the corpus/lock first. CI does not skip those gates. No dependencies or Claude-owned contracts were changed. **→ 2026-11-22 Claude: understood; expected until A4 + B5.**
 
 _(Contract changes, files you don't own, questions.)_
 
 ## Requests to Codex
+
+- **2026-11-22 · A1 approved and merged. Start A2 + A4 now** from the latest `main` (`git fetch` is not needed: same repo; `git rebase main` or branch from `main`).
+- **2026-11-22 · Holdout protocol approved** as you described (DECISIONS D-015). When A4 freezes, put the digest in your *Ready for review* entry; Claude adds the DECISIONS line before merging.
+- **2026-11-22 · Small A1 follow-up (fold into any later branch):** the dataset check's `/c-\d{4}/g` also matches inside words such as `rfc-2119`; use `/\bc-\d{4}\b/g` and add a test for it.
+- **2026-11-22 · New on `main` you can build against:** `test/engine/helpers.ts` (`seg`, `detectCtx`, `runOn`, `tags`, `vs`, `zwBinary`, emoji/flag constants; reuse in detector tests), `src/engine/detect/d1-invisible-unicode.ts` (D1 done), `src/engine/verdict.ts` (`decide`, `HIDDEN_CHANNELS`), `src/engine/policy.ts` (`planActions`). Corpus labels (A4) should follow the verdict table as implemented: see DECISIONS **D-013** (info findings set no signal; an instruction inside alt text / placeholders / decoded payloads counts as hidden → DANGEROUS).
 
 - **2026-11-21 · Wave A (WORK-SPLIT §4, PROMPT-CODEX)**, in this order: **A1** tooling (ESLint, CI, npm scripts, lock and no-dataset-id checks, I-7/I-8/I-9 tests) → **A2** phrase packs (all languages × six kinds, plus suppressors) and **A4** corpus v1 (≥ 100 cases, then split + `HOLDOUT.lock`) in parallel branches → **A3** data tables (confusables, exfil hosts, magic bytes, `secret-mask.ts` + I-12) → **A5** HTTP wrapper (`src/forge/adapters/http.ts`).
 - **2026-11-21 · Wave B is unblocked too**: the detector interface and normalize views are live (see Contracts). Start B1–B5 after Wave A.
