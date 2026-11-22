@@ -7,12 +7,12 @@ import { ENGINE_VERSION } from '../../engine/version';
 import { buildSafeView } from '../../engine/safe-view';
 import { contentHash } from '../../engine/index';
 import type { Deps } from '../deps';
-import type { ProductClient } from '../platform/ports';
+import type { ProductClient, Requester } from '../platform/ports';
 import { loadSettings, modeFor } from '../store/settings';
 import { getState, listStates, type ContentState } from '../store/content-state';
 import { listFindings } from '../store/findings';
 import { ensureSchema } from '../store/migrations';
-import { canRead } from '../adapters/confluence';
+import { canRead, needsUserConsent } from '../adapters/confluence';
 import { canReadIssue, ISSUE_KEY } from '../adapters/jira';
 import { buildScanContext, fetchFor, runScan, siteBaseUrl, withDeadline } from '../scan-service';
 import type { FetchedContent } from '../adapters/confluence';
@@ -26,6 +26,7 @@ export const ADVICE: Readonly<Record<Level, string>> = {
 const DEADLINE_MS = 40_000;
 const ACTION_LLM_CALLS = 2;
 const MAX_TEXT = 20_000;
+const CONSENT_NOTE = 'Allow access to Plainsight in Atlassian, then retry this check. Your consent is needed to read this content.';
 
 export interface ActionInput {
   contentId?: unknown;
@@ -195,7 +196,7 @@ export async function checkContentSafety(deps: Deps, input: ActionInput): Promis
     if ('error' in s) return unknown(s.ref ?? t.candidates[0], s.error, deps);
     return respond(checkedOf(s, deps));
   } catch (e) {
-    return unknown(t.candidates[0], `Check failed: ${(e as Error).message?.slice(0, 120)}`, deps);
+    return unknown(t.candidates[0], needsUserConsent(e) ? CONSENT_NOTE : `Check failed: ${(e as Error).message?.slice(0, 120)}`, deps);
   }
 }
 
@@ -210,7 +211,7 @@ export async function getSafeContent(deps: Deps, input: ActionInput): Promise<st
     const c = checkedOf(s, deps);
     return JSON.stringify({ ...c, advice: ADVICE[c.verdict], safeContent: buildSafeView({ result: s.result, segments: s.segments }) });
   } catch (e) {
-    return unknown(t.candidates[0], `Check failed: ${(e as Error).message?.slice(0, 120)}`, deps);
+    return unknown(t.candidates[0], needsUserConsent(e) ? CONSENT_NOTE : `Check failed: ${(e as Error).message?.slice(0, 120)}`, deps);
   }
 }
 
@@ -245,7 +246,22 @@ export async function listFlaggedContent(deps: Deps, input: ActionInput): Promis
   const items: unknown[] = [];
   for (const s of states) {
     if (items.length >= 20) break;
-    const visible = s.product === 'jira' ? await canReadIssue(client.jira, s.kind === 'jira-comment' ? s.parentId ?? s.contentId : s.contentId) : await canRead(client.confluence, s.kind as ContentRef['kind'], s.contentId);
+    // Permission helpers intentionally collapse failures to false. Retain consent errors at the action boundary.
+    let consentRequired = false;
+    const request: Requester = async (...args) => {
+      try {
+        return await (s.product === 'jira' ? client.jira : client.confluence)(...args);
+      } catch (e) {
+        consentRequired = needsUserConsent(e);
+        throw e;
+      }
+    };
+    const visible = s.product === 'jira'
+      ? s.kind === 'jira-comment'
+        ? !!s.parentId && await canReadIssue(request, s.parentId, s.contentId)
+        : await canReadIssue(request, s.contentId)
+      : await canRead(request, s.kind as ContentRef['kind'], s.contentId);
+    if (consentRequired) return unknown(undefined, CONSENT_NOTE, deps);
     if (!visible) continue;
     const top = (await listFindings(deps.db, s.product, s.contentId)).find((f) => f.severity !== 'info');
     items.push({ level: s.level, status: s.status, title: s.title, url: s.url, space: s.spaceKey, headline: s.headline, reason: s.reasons[0], span: top?.matched.slice(0, 140) });

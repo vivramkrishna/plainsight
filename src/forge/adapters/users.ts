@@ -26,7 +26,7 @@ export function trustFromAccount(a: { accountType?: string; isGuest?: boolean } 
   if (accountId && appId && accountId === appId) return 'internal';
   if (a.isGuest) return 'low';
   if (a.accountType === 'atlassian') return 'internal';
-  if (a.accountType === 'customer' || a.accountType === 'app') return 'low';
+  if (a.accountType === 'customer' || a.accountType === 'app' || a.accountType === 'anonymous') return 'low';
   return 'unknown';
 }
 
