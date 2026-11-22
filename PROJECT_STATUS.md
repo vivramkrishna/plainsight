@@ -87,9 +87,10 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [x] Dev tuning F-001…F-004 (rules-only over Codex's unfrozen generated corpus: 1,334 cases, 12 → 0 failures, 0/64 benign FP)
 - [x] A4 corpus frozen (498 cases, 149 holdout, D-027) + A3 confusables (84) — Codex, merged 18:10
 - [x] First holdout run (18:30): rules task A P 1.000 (63/63) R 1.000 (63/63), hard-benign FPR 0/16, gate passes; dev 0 failures after F-005; BENCHMARK.md has trust caveats (same agent wrote packs + corpus; template-generated; holdout partly pre-freeze)
-- [ ] Record bench/llm-cache (needs a live LLM run) · live end-to-end latency from the dev site
+- [ ] Record bench/llm-cache (needs a live LLM run)
+- [x] Live demo check 15/15 on plainsight-dev (V-162, 2026-11-22 21:00); console Benchmark tab shows holdout numbers
 
-Tests: **805 passing** (2026-11-22 18:35) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as **v3.0.0** (installed on plainsight-dev, Confluence + Jira, 2026-11-22 16:50); earlier v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
+Tests: **816 passing** (2026-11-22 21:00) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as **v4.7.0** (plainsight-dev on major v4 since 2026-11-22 20:00, Confluence + Jira); earlier v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
 
 ## Implementation Details
 
@@ -122,15 +123,16 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 ## Pending Work
 
-0. **17:37:** v3 installed + Strip verified live (V-153). Live demo seeding found and fixed: audit chain race (F-L03),
-   restriction read-back/snapshot expand (F-L04, V-154; restriction itself works), LLM live (V-155). **v4.0.0 deployed**
-   (adds `delete:page:confluence` for Remove demo data, V-156) — plainsight-dev still runs v3 until the human approves
-   `forge install --upgrade` (Confluence + Jira). Then: Remove demo data → Load demo space → expect ~10 quarantined.
-   **Codex:** usage window spent at 18:12 (resets 22:51); C (Forge tests) + D steps 4–7 auto-launch 22:52 (background timer).
-   **Next live checks** (Chrome extension keeps disconnecting): byline title after a SAFE rescan (showed fallback "Plainsight"), Rovo
-   agent on a flagged page, restriction in Quarantine mode, console "Scan existing content" (v2 listing).
-   Codex runs A (corpus freeze + confusables) and B (MANUAL-TESTS, submission drafts, UI copy) auto-start at 17:51 from the session
-   scratchpad (`codex/run.sh`, gpt-6-astra, A high / B medium); review + merge when they finish.
+0. **21:10 (current):** plainsight-dev runs **v4** (upgraded 20:00, Confluence + Jira); **v4.7.0** deployed (no new scopes since v4).
+   Fixed live tonight: F-L06 audit chain (TiDB ids unordered → head/verify by hash, list by time), F-L07 seeding no longer aborts
+   on the refused attachment upload, F-L08 alt-text demo (Confluence drops some `ac:alt` punctuation), D-028 trash/delete events
+   forget content + restore rescans, Benchmark tab shows holdout numbers. Verified live: Remove demo data (V-156), audit chain
+   (V-157), trash event (V-158), Release (V-160), byline Safe (V-161), **live check 15/15 on PSDEMO5 (V-162)**.
+   **Codex:** C (Forge tests) + D steps 4–7 auto-launch at 22:52 (background task b04jsh104); prompts updated with tonight's
+   changes. When they finish: review, run the full suite locally (Codex's sandbox gives ~27 EPERM tooling failures), merge.
+   **Open:** H-40 attachment demo (add `write:attachment` or upload by hand; Claude recommends by hand), H-41 Jira project for the
+   Jira demo, Rovo agent live check (Plainsight Guard), console "Scan existing content" live, record `bench/llm-cache` from a
+   live LLM run, privacy policy URL (human), H-03 clean site for the video, Marketplace last.
 1. **(superseded)** 17:50 IST: relaunch Codex: run A (`plainsight-codex`, `codex/a4-corpus`: rebalance + freeze A4; B5 done by Claude),
    run B (`plainsight-codex-b`, `codex/d-docs`: review Claude's docs, MANUAL-TESTS, submission drafts → UI copy pass), run C
    (`plainsight-codex-c`: A3 confusables). Rebase all three worktrees onto main right before launching. A timer task fires at 17:53. Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
