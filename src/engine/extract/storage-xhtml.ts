@@ -28,7 +28,7 @@ interface DomNode {
   children?: DomNode[];
 }
 
-const PARSE_OPTIONS = {
+export const PARSE_OPTIONS = {
   xmlMode: false, // HTML entity decoding (&nbsp; etc.); ac:/ri: tags still parse as plain names
   decodeEntities: true,
   recognizeCDATA: true,
@@ -216,13 +216,7 @@ function walkMacro(node: DomNode, st: WalkState, b: RunBuilder, warnings: string
   }
   if (CODE_MACROS.has(macro)) st.context.inCode = true;
   if (macro === 'expand' || macro === 'ui-expand') st.context.inExpand = true;
-  if (PANEL_MACROS.has(macro)) {
-    const bg = params.get('bgcolor');
-    st.style.background = bg && parseColor(bg) ? bg : (PANEL_BACKGROUNDS[macro] ?? st.style.background);
-  }
-  if (macro === 'excerpt' && /^(true|yes|1)$/i.test((params.get('hidden') ?? '').trim())) {
-    st.style.hidden = { reason: 'hidden-excerpt', note: 'excerpt macro hidden=true' };
-  }
+  macroStyle(st.style, macro, params);
   for (const c of node.children ?? []) {
     if (c.name === 'ac:parameter') continue;
     if (c.name === 'ac:plain-text-body' && macro === 'html') {
@@ -235,7 +229,19 @@ function walkMacro(node: DomNode, st: WalkState, b: RunBuilder, warnings: string
   b.boundary();
 }
 
-function applyStyle(style: StyleState, a: Record<string, string>): void {
+/** Style a macro gives its body: panel backgrounds, hidden excerpts. Shared with strip.ts. */
+export function macroStyle(style: StyleState, macro: string, params: ReadonlyMap<string, string>): void {
+  if (PANEL_MACROS.has(macro)) {
+    const bg = params.get('bgcolor');
+    style.background = bg && parseColor(bg) ? bg : (PANEL_BACKGROUNDS[macro] ?? style.background);
+  }
+  if (macro === 'excerpt' && /^(true|yes|1)$/i.test((params.get('hidden') ?? '').trim())) {
+    style.hidden = { reason: 'hidden-excerpt', note: 'excerpt macro hidden=true' };
+  }
+}
+
+/** Style an element's attributes give it (inline CSS, font colour, bgcolor, hidden). Shared with strip.ts. */
+export function applyStyle(style: StyleState, a: Record<string, string>): void {
   const decl = parseStyle(a.style);
   const color = decl.get('color') ?? a.color; // style colour, or <font color>
   if (color && parseColor(color)) style.color = color;

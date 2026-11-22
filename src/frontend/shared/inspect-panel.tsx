@@ -4,6 +4,7 @@ import { Stack, Text } from '@forge/react';
 import { call, isFail } from './api';
 import { ErrorBox, InspectBody, Loading } from './components';
 import { ReviewButtons } from './review-buttons';
+import { StripButton } from './strip-button';
 import type { Fail, InspectView, Product } from '../../forge/resolvers/contract';
 
 export function InspectPanel({ product, contentId }: { product?: Product; contentId?: string }) {
@@ -24,6 +25,9 @@ export function InspectPanel({ product, contentId }: { product?: Product; conten
         <ReviewButtons item={{ product: v.item.product, contentId: v.item.contentId }} onDone={load} />
       ) : v.level !== 'SAFE' ? (
         <Text size="small">Think this is wrong? Ask a Confluence admin or a Plainsight reviewer to review it in the Plainsight console.</Text>
+      ) : null}
+      {v.scanned && v.item.product === 'confluence' && (v.item.kind === 'page' || v.item.kind === 'blogpost') && (v.level === 'DANGEROUS' || v.level === 'SUSPICIOUS') ? (
+        <StripButton item={{ product: v.item.product, contentId: v.item.contentId }} onDone={load} />
       ) : null}
     </Stack>
   );

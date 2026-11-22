@@ -159,6 +159,12 @@ export interface IssueContextView {
   canReview: boolean;
 }
 
+export interface StripView {
+  version: number;
+  removed: { kind: string; text: string; chars: number }[];
+  left: { kind: string; text: string; reason: string }[];
+}
+
 export type Ok = { ok: true };
 export type Fail = { ok: false; error: string; status?: number };
 
@@ -182,6 +188,8 @@ export interface ResolverDefs {
   release: [ItemKey, Ok & { status: ContentStatus }];
   confirm: [ItemKey, Ok & { status: ContentStatus }];
   markSafe: [ItemKey & { note?: string }, Ok & { status: ContentStatus }];
+  /** Owner, reviewer or admin: new page version without the hidden content (P2-4). Written as the user. */
+  stripHidden: [ItemKey, Ok & StripView];
   bulkRelease: [{ items: ItemKey[] }, Ok & { released: number; failed: { item: ItemKey; error: string }[] }];
   saveSettings: [Partial<SettingsView>, Ok & { settings: SettingsView }];
   setSpaceMode: [{ spaceKey: string; mode: Mode | 'default' }, Ok];
@@ -196,7 +204,7 @@ export type ResolverName = keyof ResolverDefs;
 export type Req<N extends ResolverName> = ResolverDefs[N][0];
 export type Res<N extends ResolverName> = ResolverDefs[N][1] | Fail;
 
-export const WRITE_RESOLVERS: readonly ResolverName[] = ['release', 'confirm', 'markSafe', 'bulkRelease', 'saveSettings', 'setSpaceMode', 'startBackfill', 'seedDemo', 'removeDemo', 'runLiveCheck'];
+export const WRITE_RESOLVERS: readonly ResolverName[] = ['release', 'confirm', 'markSafe', 'stripHidden', 'bulkRelease', 'saveSettings', 'setSpaceMode', 'startBackfill', 'seedDemo', 'removeDemo', 'runLiveCheck'];
 
 /** Module keys from manifest.yml; the resolver context's moduleKey decides the viewer's powers (§8.9). */
 export const MODULE_KEYS = {

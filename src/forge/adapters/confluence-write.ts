@@ -53,3 +53,25 @@ export async function trashPage(req: Requester, pageId: string): Promise<boolean
     throw e;
   }
 }
+
+/** A page or blog post as the editor stores it, for an owner-initiated edit (strip hidden content). */
+export interface EditableContent extends PageRef {
+  kind: 'page' | 'blogpost';
+  storage: string;
+  ownerId?: string;
+  authorId?: string;
+}
+
+export async function getForEdit(req: Requester, kind: 'page' | 'blogpost', id: string): Promise<EditableContent> {
+  const path = kind === 'page' ? route`/wiki/api/v2/pages/${id}?body-format=storage` : route`/wiki/api/v2/blogposts/${id}?body-format=storage`;
+  const r = await getJson<{ id: string; title: string; ownerId?: string; authorId?: string; version?: { number?: number }; body?: { storage?: { value?: string } } }>(req, path);
+  return { kind, id: String(r.id), title: r.title, version: r.version?.number ?? 1, storage: r.body?.storage?.value ?? '', ...(r.ownerId ? { ownerId: r.ownerId } : {}), ...(r.authorId ? { authorId: r.authorId } : {}) };
+}
+
+/** New version of a page or blog post (reversible from page history). */
+export async function updateContent(req: Requester, c: EditableContent, storage: string, message: string): Promise<number> {
+  const body = { id: c.id, status: 'current', title: c.title, body: { representation: 'storage', value: storage }, version: { number: c.version + 1, message } };
+  const path = c.kind === 'page' ? route`/wiki/api/v2/pages/${c.id}` : route`/wiki/api/v2/blogposts/${c.id}`;
+  const r = await sendJson<{ version?: { number?: number } }>(req, 'PUT', path, body);
+  return r?.version?.number ?? c.version + 1;
+}

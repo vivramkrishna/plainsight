@@ -11,6 +11,9 @@ import { appendAudit } from './store/audit';
 import * as cf from './adapters/confluence';
 import * as jira from './adapters/jira';
 import type { RestrictionSnapshot } from './adapters/confluence';
+import { getForEdit, updateContent } from './adapters/confluence-write';
+import { stripHiddenStorage, type LeftItem, type StrippedItem } from '../engine/strip';
+import { PRODUCT_NAME } from '../shared/brand';
 
 export class ReviewError extends Error {}
 
@@ -70,4 +73,42 @@ export async function markSafe(deps: Deps, product: string, contentId: string, a
 
 export function refOf(s: ContentState): ContentRef {
   return { product: s.product as ContentRef['product'], kind: s.kind as ContentRef['kind'], id: s.contentId, ...(s.parentId ? { parentId: s.parentId } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}) };
+}
+
+export interface StripOutcome {
+  version: number;
+  removed: StrippedItem[];
+  left: LeftItem[];
+}
+
+/**
+ * Strip hidden content (P2-4): a new page version written AS THE USER, so Confluence enforces edit permission and the
+ * change shows in page history under their name (reversible with "Restore this version"). Only content no reader
+ * can see is removed (engine/strip.ts). `isOwnerOrReviewer` is decided by the caller from the fetched page.
+ */
+export async function stripHidden(
+  deps: Deps,
+  item: { product: string; contentId: string },
+  actor: string,
+  authorize: (page: { ownerId?: string; authorId?: string }) => Promise<boolean>,
+): Promise<StripOutcome> {
+  if (item.product !== 'confluence') throw new ReviewError('Strip works on Confluence pages and blog posts only.');
+  if (!deps.asUser) throw new ReviewError('Strip needs your permission to edit the page; open it from the page itself.');
+  const s = await stateOrThrow(deps, item.product, item.contentId);
+  if (s.kind !== 'page' && s.kind !== 'blogpost') throw new ReviewError('Strip works on Confluence pages and blog posts only.');
+  const page = await getForEdit(deps.asUser.confluence, s.kind, item.contentId);
+  if (!(await authorize(page))) throw new ReviewError('Only the page owner, reviewers or admins can strip hidden content.');
+  const r = stripHiddenStorage(page.storage);
+  if (!r.changed) throw new ReviewError(r.left.length ? 'Nothing could be removed automatically; see what is left in place.' : 'No hidden content to remove.');
+  const message = `${PRODUCT_NAME} removed ${r.removed.length} hidden item${r.removed.length === 1 ? '' : 's'} (restore from page history if needed)`;
+  const version = await updateContent(deps.asUser.confluence, page, r.storage, message);
+  await appendAudit(deps.db, {
+    at: deps.clock.now(),
+    actor,
+    event: 'strip',
+    product: item.product,
+    contentId: item.contentId,
+    payload: { fromVersion: page.version, toVersion: version, removed: r.removed.map((x) => ({ kind: x.kind, chars: x.chars })), left: r.left.length, level: s.level },
+  });
+  return { version, removed: r.removed, left: r.left };
 }

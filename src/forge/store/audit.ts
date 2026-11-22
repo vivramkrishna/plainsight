@@ -8,7 +8,7 @@ import { fromSqlTime, parseJson, toSqlTime } from './sql-util';
 
 export type AuditEvent =
   | 'quarantine' | 'flag' | 'release' | 'confirm' | 'allowlist' | 'settings_change' | 'mode_change' | 'seed' | 'seed_remove'
-  | 'backfill' | 'restrict_failed' | 'rescan';
+  | 'backfill' | 'restrict_failed' | 'rescan' | 'strip';
 
 export const GENESIS = '0'.repeat(64);
 

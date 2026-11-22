@@ -22,7 +22,7 @@ import { buildScanContext, fetchFor, runScan, siteBaseUrl, withDeadline } from '
 import { startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
 import { scanNow } from '../queue/scan-now';
 import { reachFor } from '../reach';
-import { release, confirm, markSafe, ReviewError } from '../review';
+import { release, confirm, markSafe, stripHidden, refOf, ReviewError } from '../review';
 import { budgetKey } from '../llm-forge';
 import * as seed from '../seed/index';
 import { actorOf, baseRole, canReviewItem, Forbidden, requireAdmin, requireSpaceOrAdmin, type ResolverContext } from './authz';
@@ -268,6 +268,22 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   release: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => release(deps, p.product, p.contentId, actor)),
   confirm: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => confirm(deps, p.product, p.contentId, actor)),
   markSafe: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => markSafe(deps, p.product, p.contentId, actor, typeof p.note === 'string' ? p.note : undefined)),
+
+  async stripHidden(deps, ctx, p) {
+    const settings = await loadSettings(deps.kv);
+    const state = await getState(deps.db, p.product, p.contentId);
+    try {
+      const out = await stripHidden(deps, p, actorOf(ctx), async (page) => {
+        if (ctx.accountId && (ctx.accountId === page.ownerId || ctx.accountId === page.authorId)) return true;
+        return canReviewItem(deps, ctx, settings, { product: p.product, ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) });
+      });
+      if (state) await scanNow(deps, refOf(state), { reason: 'manual' }).catch(() => undefined);
+      return { ok: true, version: out.version, removed: out.removed.map((r) => ({ kind: r.kind, text: r.text, chars: r.chars })), left: out.left.map((l) => ({ ...l })) };
+    } catch (e) {
+      if (e instanceof ReviewError) return { ok: false, error: e.message, status: 400 };
+      throw e;
+    }
+  },
 
   async bulkRelease(deps, ctx, p) {
     const items = Array.isArray(p.items) ? p.items.slice(0, 50) : [];
