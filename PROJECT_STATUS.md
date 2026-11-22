@@ -71,11 +71,12 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [x] resolvers: contract + handlers + server-side authz (§8.9) + byline dynamic properties
 - [x] minimal UI Kit screens (byline, inspect, console overview/queue, space settings, issue context) — Codex C2 replaces them
 - [x] full UI (C2) — Claude 2026-11-22: byline, inspect (raw toggle, review with confirm modals), 7-tab console, space settings, Jira panel; helpers tested in test/frontend
-- [ ] seed extras (Codex C3) · live verification on plainsight-dev (blocked: human sign-in, HUMAN-TODO H-30…H-36)
+- [x] seed: page 15 attachments (hand-built multipart, V-115) and 3 Jira demo items — Claude; live check covers 20 items
+- [ ] seed prose polish + 500-filler generator (Codex C3) · live verification on plainsight-dev (blocked: human sign-in, HUMAN-TODO H-30…H-36)
 
 **Step 5: evaluation and hardening** — not started (needs A4 corpus + B5 bench).
 
-Tests: **619 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d69a6f5`). Deployed to development as v2.2.0+ (redeploy after each slice). ENGINE_VERSION 0.2.0.
+Tests: **623 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`18dbea6`). Deployed to development as v2.2.0+ (redeploy after each slice). ENGINE_VERSION 0.3.0 (F-001 pack change).
 
 ## Implementation Details
 
@@ -109,8 +110,8 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 ## Pending Work
 
 1. **12:50 IST:** relaunch Codex (usage limit reset 12:47): run A (`plainsight-codex`, `codex/a4-corpus`: A4 corpus → B5 bench → A3),
-   run B (`plainsight-codex-b`, `codex/d-docs`: Wave D docs → UI copy pass), run C (`plainsight-codex-c`, `codex/c3-seed-extras`: prose,
-   page 15 attachments, Jira demo items, filler generator). Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
+   run B (`plainsight-codex-b`, `codex/d-docs`: Wave D docs → UI copy pass), run C (`plainsight-codex-c`, `codex/c3-seed-extras`: seed prose,
+   500-filler generator → A3 confusables). Rebase all three worktrees onto main right before launching. Prompts: scratchpad `codex/{common,a,b,c}.md`, runner `codex/run.sh <letter> <worktree>`. Review + merge each branch.
 2. Claude: live checks on plainsight-dev once the human has made S1 pages (or with seeded pages after C3): restriction as the app (S3),
    LLM call shape (S7), byline dynamic title, Rovo action context, MCP. Record each in VERIFY-LOG.
 3. Claude: tune rules on dev failures once A4/B5 land; `bench/thresholds.json`; record `bench/llm-cache/`; THREAT-MODEL.md, ARCHITECTURE.md.

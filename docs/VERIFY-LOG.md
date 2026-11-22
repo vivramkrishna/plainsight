@@ -49,7 +49,7 @@ Sanitized raw responses go in `test/fixtures/api/`. Status: `open` · `answered`
 | V-112 | Space admins via `GET /wiki/api/v2/spaces/{id}/permissions` `operation.key='administer'` (§9.6) | REST | open |  |  |
 | V-113 | Default all-users group names on demo sites (§14) | REST | open |  |  |
 | V-114 | Scopes `write:confluence-space`, granular v2 `read:page:confluence` set (§7 l.569–570) | REST | answered | 2026-11-22 | `forge lint` passes with the granular v2 scopes in manifest.yml (page/blogpost/comment/attachment/space/label/restriction). Deploy/install will confirm. |
-| V-115 | Multipart attachment upload from `requestConfluence` in Node 22 (§23.8) | REST | open |  |  |
+| V-115 | Multipart attachment upload from `requestConfluence` in Node 22 (§23.8) | REST | partly answered | 2026-11-22 | `@forge/api` RequestInit `body` is `ArrayBuffer | string | URLSearchParams` (no FormData), so `adapters/confluence-attach.ts` builds the multipart body by hand (`PUT /wiki/rest/api/content/{id}/child/attachment`, `X-Atlassian-Token: no-check`). Works against the fake; live upload confirms on the first seed run. |
 | V-120 | `@forge/llm` accepts image input; transcription quality (§23.2) | S11 | open |  |  |
 | V-130 | Atlassian API token prefix `ATATT` (Appendix G) | misc | open |  |  |
 | V-140 | `filter.ignoreSelf` on Confluence triggers | lint | answered | 2026-11-22 | `forge lint`: "Trigger filtering with ignoreSelf works only with Jira events". Confluence trigger has no filter; the handler drops `selfGenerated: true` and the app's own `atlassianId` (§9.3). |
