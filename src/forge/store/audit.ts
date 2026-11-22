@@ -4,7 +4,7 @@
 import { canonicalJson, sha256Hex } from '../../shared/hash';
 import type { SqlPort } from '../platform/ports';
 import type { AuditRow } from './migrations';
-import { parseJson, toSqlTime } from './sql-util';
+import { fromSqlTime, parseJson, toSqlTime } from './sql-util';
 
 export type AuditEvent =
   | 'quarantine' | 'flag' | 'release' | 'confirm' | 'allowlist' | 'settings_change' | 'mode_change' | 'seed' | 'seed_remove'
@@ -74,7 +74,9 @@ export async function verifyAudit(db: SqlPort): Promise<ChainCheck> {
     if (!rows.length) return { ok: true, entries: n };
     for (const r of rows) {
       const payload = parseJson<unknown>(r.payload, null);
-      const at = typeof r.at === 'string' ? r.at : toSqlTime(new Date(r.at as unknown as string).getTime());
+      // Drivers may return DATETIME as 'YYYY-MM-DD HH:MM:SS', ISO 8601 or a Date: hash the canonical form.
+      const ms = fromSqlTime(r.at);
+      const at = ms !== undefined ? toSqlTime(ms) : String(r.at);
       const expect = chainHash(prev, { at, actor: r.actor, event: r.event, product: r.product, content_id: r.content_id, payload });
       if (r.prev_hash !== prev || r.hash !== expect) return { ok: false, entries: n, brokenAt: Number(r.seq) };
       prev = r.hash;

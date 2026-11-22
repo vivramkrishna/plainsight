@@ -167,3 +167,19 @@ describe('restriction safety', () => {
     expect(d.http.calls.some((c) => c.method === 'PUT' && c.path.endsWith('/restriction'))).toBe(false);
   });
 });
+
+describe('audit chain', () => {
+  it('verifies when the driver returns DATETIME as ISO strings or Dates', async () => {
+    const { appendAudit, verifyAudit } = await import('../../src/forge/store/audit');
+    const d = makeTestDeps();
+    await appendAudit(d.db, { at: 1_700_000_000_000, actor: 'app', event: 'flag', payload: { b: 1, a: [2] } });
+    await appendAudit(d.db, { at: 1_700_000_100_000, actor: 'u', event: 'release' });
+    const rows = d.db.rows('audit_log');
+    rows[0]!.at = new Date(1_700_000_000_000).toISOString();
+    rows[1]!.at = new Date(1_700_000_100_000);
+    rows[0]!.payload = { a: [2], b: 1 }; // parsed JSON, different key order
+    expect(await verifyAudit(d.db)).toEqual({ ok: true, entries: 2 });
+    rows[1]!.actor = 'tampered';
+    expect(await verifyAudit(d.db)).toMatchObject({ ok: false, brokenAt: 2 });
+  });
+});
