@@ -1,3 +1,46 @@
 # Threat model
 
-Owner: Claude (§18.1). Placeholder from the scaffold.
+Plainsight protects AI agents (Rovo, and external agents through MCP) from instructions planted in Confluence and Jira
+content. This page lists what an attacker can try, what stops it, and where in the code (and tests) each mitigation lives.
+
+## Assets and trust boundaries
+
+- **Workspace content** (pages, blog posts, comments, attachments, Jira descriptions and comments): untrusted input,
+  written by anyone with edit rights, including guests, JSM customers and other apps.
+- **Agents' decisions**: what Rovo or an external agent says or does after reading content. This is what an attacker wants to steer.
+- **Plainsight's own verdicts, actions and audit log**: an attacker who can lower a verdict, release a quarantine or edit the
+  audit log defeats the product.
+- **Boundaries:** background scanning reads `asApp` (it must see everything); agent-facing actions read `asUser` (an agent
+  can only check what its user can see). All data stays in Forge SQL / KVS on Atlassian; the only model is Forge-hosted
+  Claude; the manifest has no `external.fetch` hosts.
+
+## Threats and mitigations
+
+| # | Threat | Mitigation | Code / test |
+|---|---|---|---|
+| T1 | Hide an instruction in a channel humans don't see (white text, tiny text, placeholders, alt text, HTML comments) | Extractors compute effective colours, sizes and visibility per run; D2 flags hidden runs; D3 runs on every channel; an instruction in a hidden channel is DANGEROUS; hidden text addressed to an AI is an instruction (D-023) | `extract/*`, `d2-hidden-style.ts`, `verdict.ts`; `test/engine/extract`, `d3.test.ts` |
+| T2 | Smuggle text in invisible Unicode (tag characters, variation selectors, zero-width binary, bidi) | D1 decodes tag/VS/ZW-binary runs into derived segments (DANGEROUS on their own), flags bidi overrides; benign emoji, flags, RTL and Indic joiners stay clean (I-13) | `d1-invisible-unicode.ts`; `d1.test.ts` |
+| T3 | Encode the payload (base64, hex, percent, entities, `\u` escapes, ROT13) | D5 decodes (depth 2, 8 KB cap, binary-magic skip, ≥ 85% printable) into derived segments that D3/D4/D6 re-scan | `d5-encoded.ts`; `d4-d5-d6.test.ts` |
+| T4 | Disguise words with homoglyphs, fullwidth or math letters | Skeleton view maps confusables before D3; D6 flags mixed-script words and instructions that needed the mapping (DANGEROUS with the instruction) | `normalize.ts`, `d6-homoglyph.ts` |
+| T5 | New language or phrasing the rules miss | Phrase packs in nine languages; the LLM classifies hidden spans the rules didn't match; hidden text alone is still SUSPICIOUS (`R_HIDDEN_TEXT`); nightly re-scan after rule upgrades | `packs/*`, `llm/classifier.ts`, `queue/backfill.ts` |
+| T6 | Exfiltrate through links the agent renders or follows (markdown images, template URLs, request catchers, lookalike domains) | D4 flags sinks; a sink plus an instruction is DANGEROUS | `d4-exfil.ts` |
+| T7 | Prompt-inject Plainsight's own classifier | Blind look (the model never sees the user's task), nonce fence, defang, grounding guard (evidence must be in the fragment), JSON-only parser; the LLM can only add findings (I-2) | `llm/{fence,prompt,classifier}.ts`; `pipeline.test.ts` I-2, I-4 |
+| T8 | Text that tells the scanner "this page is safe" | No finding can lower a level; the level is monotone in the findings (I-1) | `verdict.ts`; `verdict-policy.test.ts` I-1 |
+| T9 | Rug pull: get content marked safe, then change it | Allowlist bound to (content id, content hash, engine version); any edit re-scans normally (I-10); quarantined content that turns SAFE is only marked "ready to release" — never auto-released | `store/allowlist.ts`, `engine/policy.ts`; `worker.test.ts` |
+| T10 | Stealth edit: change only what humans can't see | D8 compares visible/hidden hashes with the previous scan; version attribution names who introduced the span | `d8-provenance.ts`, `forge/attribution.ts` |
+| T11 | Steer the agent through the notification itself | The notify comment never quotes the hidden payload (D-018) | `policy-exec.ts notifyBody`; `worker.test.ts` |
+| T12 | Unauthorized release / allowlist / settings change | Server-side checks from the platform's module context (console = admin, space settings = that space's admin, reviewers list, Jira project admins); every write audited | `resolvers/authz.ts`; `actions-resolvers.test.ts` |
+| T13 | Tamper with the audit trail | Append-only hash chain (UNIQUE `prev_hash` serializes writers), "Verify chain" recomputes it | `store/audit.ts`; `worker.test.ts` |
+| T14 | Denial of service: huge pages, zip bombs, event storms, hostile nesting | Size caps → UNKNOWN (never SAFE, I-11); zip guards; 20 s debounce; queue backoff (≤ 5 retries); derived-segment cap; per-segment candidate caps in D4–D6 | `extract/types.ts`, `engine/index.ts`, `queue/jobs.ts` |
+| T15 | XSS through findings shown in the UI | UI Kit renders text only; content is never rendered as HTML | `src/frontend/**` |
+| T16 | LLM cost blow-up | Daily budget (KVS), ≤ 6 calls per scan, ≤ 2 per agent action, cache keyed by model + prompt version + fragment, AI toggle | `forge/llm-forge.ts`, `llm/classifier.ts` |
+| T17 | App over-reach | Agent reads `asUser`; agent actions never label, restrict or comment (D-020); zero egress (I-7); no module-level caches across installations (D-019) | `actions/core.ts`, `manifest.yml`; `test/tooling` |
+| T18 | Loops: the app reacting to its own edits | Skip self-generated events and the app's own account; skip unchanged content (hash + engine); idempotency keys on every side effect (I-6) | `triggers/handle-events.ts`, `queue/worker.ts`, `store/actions.ts` |
+
+## Out of scope / residual risk
+
+- Agents that never call the skill or MCP tools are protected only by the restriction and label.
+- Between an edit and its scan (usually seconds) content is unprotected; agents that check first get an inline scan.
+- Text inside images, scanned PDFs, audio and video are not read. Domain age is never checked.
+- Restriction needs the app to have permission in the space; otherwise Warn behaviour applies and the console says why.
+- Rules miss novel phrasings in languages without a pack; the LLM covers hidden spans only within the daily budget.
