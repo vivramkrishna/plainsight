@@ -32,6 +32,7 @@ import { assembleExtracted, DEFAULT_LIMITS, type ExtractLimits, type FileExtract
 import { runLlmStep } from './llm/classifier';
 import { decide } from './verdict';
 import { ENGINE_VERSION } from './version';
+import { explain } from './explain';
 import type { LlmPort } from '../shared/types';
 
 export interface ScanDeps {
@@ -41,7 +42,7 @@ export interface ScanDeps {
   documentDetectors?: readonly DocumentDetector[];
   /** Attachment extractor (Codex B6, extract/files). Without it, files are UNKNOWN (unsupported). */
   extractFile?: FileExtractor;
-  /** explain.ts (Codex B4). Without it, a minimal grounded fallback is used. */
+  /** Explanation templates; defaults to explain.ts (§8.10). */
   explain?: Explainer;
   limits?: Readonly<ExtractLimits>;
   maxLlmCalls?: number;
@@ -150,7 +151,7 @@ export async function scanDetailed(raw: RawContent, ctx: ScanContext, deps: Scan
     provenance: { trust: ctx.trust, stealthEdit },
   });
   const sorted = sortFindings(findings, segments);
-  const explanation = (deps.explain ?? fallbackExplain)({ rationale, findings: sorted, ref: raw.ref });
+  const explanation = (deps.explain ?? explain)({ rationale, findings: sorted, ref: raw.ref });
   const tEnd = now();
 
   const result: ScanResult = {

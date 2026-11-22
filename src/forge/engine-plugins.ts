@@ -1,6 +1,5 @@
-// Optional engine plug-ins wired into every scan. Codex adds `explain` (B4, engine/explain.ts) and `extractFile`
-// (B6, engine/extract/files) here when they land; until then the engine uses its grounded fallback explanation and
-// reports attachments as unsupported (UNKNOWN, never SAFE).
+// Optional engine plug-ins wired into every scan. Codex adds `extractFile` (B6, engine/extract/files) here when it
+// lands; until then attachments are reported as unsupported (UNKNOWN, never SAFE). explain.ts is the engine default.
 
 import type { Deps } from './deps';
 

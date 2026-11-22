@@ -5,6 +5,7 @@ import { LABEL_PREFIX } from '../../shared/brand';
 import { ENGINE_VERSION } from '../../engine/version';
 import { contentHash } from '../../engine/index';
 import { planActions } from '../../engine/policy';
+import { explain } from '../../engine/explain';
 import type { Deps } from '../deps';
 import { loadSettings, modeFor } from '../store/settings';
 import { getState, upsertState, type ContentState } from '../store/content-state';
@@ -74,6 +75,8 @@ export async function processScanJob(deps: Deps, job: ScanJob): Promise<WorkerOu
       quarantined: prev?.status === 'quarantined',
       contentChanged: !!prev && prev.contentHash !== result.contentHash,
     });
+    // Re-explain with the plan so the action line says what was done (§8.10).
+    result.explanation = (deps.explain ?? explain)({ rationale: result.rationale, findings: result.findings, plan, ref });
     const exec = await executePlan(
       { db: deps.db, asApp: deps.asApp, now, reviewers: settings.reviewers, ...(appId ? { appAccountId: appId } : {}) },
       { plan, ref, result, containerId: fetched.containerId, ...(fetched.authorId ? { authorId: fetched.authorId } : {}), ...(prev ? { prev } : {}) },
