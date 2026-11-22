@@ -6,7 +6,11 @@ export async function call<N extends ResolverName>(name: N, payload: Req<N>): Pr
   try {
     return (await invoke(name, payload as never)) as Res<N>;
   } catch (e) {
-    return { ok: false, error: (e as Error).message ?? 'Request failed' };
+    const message = (e as Error)?.message ?? '';
+    if (/NEEDS_AUTHENTICATION|Authentication Required/i.test(message)) {
+      return { ok: false, error: 'Plainsight needs your permission to act as you on this page. Allow access in the prompt, then try again.', status: 401 };
+    }
+    return { ok: false, error: message || 'Request failed' };
   }
 }
 

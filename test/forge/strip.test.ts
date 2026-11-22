@@ -73,3 +73,14 @@ describe('stripHidden resolver (P2-4)', () => {
     expect(await dispatch('stripHidden', d, { accountId: 'a', moduleKey: MODULE_KEYS.console }, { product: 'jira', contentId: 'KAN-1' })).toMatchObject({ ok: false });
   });
 });
+
+describe('asUser consent', () => {
+  it('a NEEDS_AUTHENTICATION_ERR reaches the platform (so Atlassian shows the consent prompt) instead of becoming a 500', async () => {
+    const d = await flagged();
+    const consent = Object.assign(new Error('Authentication Required'), { name: 'NEEDS_AUTHENTICATION_ERR', status: 401 });
+    d.userHttp.on('GET', /^\/wiki\/api\/v2\/pages\/1001\?body-format=storage/, () => {
+      throw consent;
+    });
+    await expect(dispatch('stripHidden', d, { accountId: 'owner-1', moduleKey: MODULE_KEYS.inspect }, item)).rejects.toBe(consent);
+  });
+});

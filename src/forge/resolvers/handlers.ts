@@ -352,11 +352,19 @@ export async function dispatch<N extends ResolverName>(name: N, deps: Deps, ctx:
     const p = (payload && typeof payload === 'object' ? payload : {}) as Req<N>;
     return await HANDLERS[name](deps, ctx, p);
   } catch (e) {
+    // The user hasn't allowed the app to act as them yet: let it reach the platform, which shows the consent prompt.
+    if (needsAuthentication(e)) throw e;
     if (e instanceof Forbidden) return { ok: false, error: e.message, status: 403 };
     if (e instanceof ReviewError || e instanceof seed.NotAvailable) return { ok: false, error: e.message, status: 409 };
     console.error(`resolver ${name} failed`, e);
     return { ok: false, error: `Something went wrong (${(e as Error).message?.slice(0, 120) ?? 'unknown'}). Try again; if it keeps failing, check the app logs.`, status: 500 };
   }
+}
+
+/** Forge's asUser consent error (`NEEDS_AUTHENTICATION_ERR`), however the SDK version shapes it. */
+export function needsAuthentication(e: unknown): boolean {
+  const x = e as { name?: unknown; code?: unknown; message?: unknown } | null;
+  return !!x && [x.name, x.code, x.message].some((v) => typeof v === 'string' && v.includes('NEEDS_AUTHENTICATION_ERR'));
 }
 
 export const DEMO = { space: DEMO_SPACE, label: LABELS.demo };
