@@ -31,14 +31,19 @@ export interface BackfillJob extends Record<string, unknown> {
 export const DEBOUNCE_MS = 20_000;
 export const MAX_RETRIES = 5;
 
-/** Coalesce rapid autosaves: one queued scan per item per 20 s (§9.1). Returns true when a job was pushed. */
+/**
+ * Coalesce rapid autosaves without ever dropping the last edit (§9.1). An event is covered when a scan for the item is
+ * still queued (it reads the page when it runs). Otherwise a scan is queued: after 5 s normally, or at the end of the
+ * 20 s window when one was queued recently, so a burst costs one scan per window. Returns true when a job was pushed.
+ * (Before 2026-11-22 events inside the window were dropped: an edit right after the first scan went unscanned, F-L09.)
+ */
 export async function enqueueDebounced(kv: Kv, q: QueuePort<ScanJob>, job: ScanJob, now: number): Promise<boolean> {
   const key = `deb:${job.ref.product}:${job.ref.kind}:${job.ref.id}`;
-  const last = await kv.get<number>(key);
-  await kv.set(key, now, { value: 1, unit: 'HOURS' });
-  if (last !== undefined && now - last < DEBOUNCE_MS) return false;
-  // Delay slightly so the last autosave in a burst is what gets read.
-  await q.push([{ body: job, delayInSeconds: 5 }]);
+  const st = await kv.get<{ fireAt: number; pushedAt: number }>(key);
+  if (st && st.fireAt - now > 1_000) return false;
+  const delayInSeconds = st && now - st.pushedAt < DEBOUNCE_MS ? DEBOUNCE_MS / 1_000 : 5;
+  await kv.set(key, { fireAt: now + delayInSeconds * 1_000, pushedAt: now }, { value: 1, unit: 'HOURS' });
+  await q.push([{ body: job, delayInSeconds }]);
   return true;
 }
 

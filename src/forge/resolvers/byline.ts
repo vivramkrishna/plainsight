@@ -16,7 +16,7 @@ export async function bylineDynamic(deps: Deps, payload: unknown, _context: unkn
       return { title: PRODUCT_NAME, tooltip: 'Checks this page for hidden instructions aimed at AI' };
     }
     const s = await getState(deps.db, 'confluence', String(id));
-    if (!s) return { title: `${PRODUCT_NAME}: Not scanned`, tooltip: 'Scanning… usually under 10 seconds' };
+    if (!s) return { title: `${PRODUCT_NAME}: Not scanned yet`, tooltip: 'Scanning… usually within half a minute of an edit' };
     const title = s.status === 'allowlisted' ? 'Reviewed safe' : TITLE[s.level];
     return { title: `${PRODUCT_NAME}: ${title}`, tooltip: s.headline ?? title };
   } catch (e) {

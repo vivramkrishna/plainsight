@@ -87,6 +87,11 @@ Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A
 - **Fix:** the demo alt uses only letters, digits, spaces and commas; the test fake now drops such alt values like the real API, so the live-check test fails on a regression.
 - **Note for the threat model:** an attacker writing through the storage API loses some punctuation in alt text, but a plain-worded instruction survives.
 
+## F-L09 · 2026-11-22 · review (Claude, copy pass) · Debounce dropped the edit made right after a scan
+- **Wrong behaviour:** `enqueueDebounced` dropped every event within 20 s of the previous one and never scheduled a follow-up. Publish a clean page, add hidden text ~10 s later: the only scan read the clean version; the hidden text waited for the nightly sweep (up to a day). An evasion path, not just a delay.
+- **Fix:** an event is skipped only while a scan for the item is still queued (that scan reads the page when it runs); otherwise a scan is queued after 5 s, or at the end of the 20 s window when one was queued recently, so bursts still cost one scan per window. Copy now says scans usually land within half a minute (was "under 10 seconds").
+- **Effect:** `test/forge/worker.test.ts` "debounce never drops the last edit" (fails on the old code).
+
 ### F-005 · 2026-11-22 · dev · Templated URLs for humans in a code block flagged SUSPICIOUS
 - **Wrong behaviour:** dev case c-0073 (runbook with `https://grafana/d/{dashboard}` inside `<pre>`) → SUSPICIOUS (D4.TEMPLATE_URL, X); expected SAFE (hard benign, §16.1 names this pattern).
 - **Root cause:** D4.TEMPLATE_URL had no benign-context damping, unlike D3.

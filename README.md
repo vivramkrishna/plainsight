@@ -95,7 +95,7 @@ See [docs/JUDGES.md](docs/JUDGES.md) for the five-minute path: install, **Load d
 ## Out of scope and known limitations
 
 - Agents that don't call Plainsight are protected only by the restriction and label, not by the skill.
-- Content is unprotected for the few seconds between an edit and its scan; agents that check first get an inline scan.
+- Content is unprotected between an edit and its scan (usually under half a minute); agents that check first get an inline scan.
 - Text inside images, scanned PDFs, audio and video is not read. Domain age is never checked.
 - New phrasings in languages without a phrase pack may evade the rules; the LLM covers hidden spans within a daily budget.
 - Restricting needs the app to have permission in the space; otherwise Warn behaviour applies and the console says why.

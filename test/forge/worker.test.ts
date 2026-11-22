@@ -154,12 +154,30 @@ describe('events (§9.1, §9.3)', () => {
     const d = makeTestDeps();
     const e = { eventType: 'avi:confluence:updated:page', content: { id: '42', type: 'page' } };
     expect(await onConfluenceEvent(d, e)).toBe(true);
-    d.setNow(d.clock.now() + 5_000);
+    d.setNow(d.clock.now() + 2_000); // the queued scan (fires at +5 s) will read this autosave
     expect(await onConfluenceEvent(d, e)).toBe(false);
     d.setNow(d.clock.now() + 30_000);
     expect(await onConfluenceEvent(d, e)).toBe(true);
     expect(await onConfluenceEvent(d, { ...e, selfGenerated: true })).toBe(false);
     expect(d.scanQueue.jobs).toHaveLength(2);
+  });
+});
+
+describe('debounce never drops the last edit', () => {
+  it('an edit made after the queued scan has read the page gets its own (trailing) scan', async () => {
+    const d = makeTestDeps();
+    const t0 = d.clock.now();
+    const e = { eventType: 'avi:confluence:updated:page', content: { id: '42', type: 'page' } };
+    expect(await onConfluenceEvent(d, e)).toBe(true); // clean version, scanned at +5 s
+    d.setNow(t0 + 10_000); // hidden text added after that scan read the page
+    expect(await onConfluenceEvent(d, e)).toBe(true);
+    expect(d.scanQueue.jobs.at(-1)).toMatchObject({ delayInSeconds: 20 }); // trailing: coalesces the rest of the burst
+    d.setNow(t0 + 12_000);
+    expect(await onConfluenceEvent(d, e)).toBe(false); // covered by the trailing scan at +30 s
+    d.setNow(t0 + 31_000);
+    expect(await onConfluenceEvent(d, e)).toBe(true);
+    expect(d.scanQueue.jobs.at(-1)).toMatchObject({ delayInSeconds: 5 });
+    expect(d.scanQueue.jobs).toHaveLength(3);
   });
 });
 

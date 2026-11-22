@@ -62,7 +62,7 @@ async function verdictView(deps: Deps, ctx: ResolverContext, settings: Settings,
   const s = state ?? (await getState(deps.db, item.product, item.contentId));
   const canReview = await canReviewItem(deps, ctx, settings, { product: item.product, ...(s?.spaceKey ? { spaceKey: s.spaceKey } : {}) });
   if (!s) {
-    return { item: { ...item }, scanned: false, level: 'UNKNOWN', status: 'not_scanned', headline: 'Not scanned yet', detail: ['Scanning… usually under 10 seconds.'], reasons: [], canReview };
+    return { item: { ...item }, scanned: false, level: 'UNKNOWN', status: 'not_scanned', headline: 'Not scanned yet', detail: ['Scanning… usually within half a minute of an edit.'], reasons: [], canReview };
   }
   const allow = s.contentHash ? await isAllowlisted(deps.db, s.product, s.contentId, s.contentHash, s.engineVersion ?? ENGINE_VERSION) : undefined;
   const top = (await listFindings(deps.db, s.product, s.contentId)).find((f) => f.severity !== 'info');

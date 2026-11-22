@@ -16,7 +16,7 @@ export function HelpTab() {
       <Heading size="small">Use Plainsight from your own agents</Heading>
       <Text>In Rovo Studio, add the skill "check-content-safety" to any agent, or use the Plainsight Guard agent. For Claude Code, Cursor and other MCP clients, an admin enables external MCP for this app; see external/skill.md in the project repository.</Text>
       <Heading size="small">Limitations</Heading>
-      <Text>Agents that don't call Plainsight are protected only by the restriction and label. Content is unprotected for the few seconds between an edit and its scan. Text inside images, scanned PDFs, audio and video is not read. New phrasings in languages without a phrase pack may be missed by the rules; the AI check covers hidden text within its daily limit. Restricting needs the app to have permission in the space.</Text>
+      <Text>Agents that don't call Plainsight are protected only by the restriction and label. Content is unprotected between an edit and its scan, usually under half a minute. Text inside images, scanned PDFs, audio and video is not read. New phrasings in languages without a phrase pack may be missed by the rules; the AI check covers hidden text within its daily limit. Restricting needs the app to have permission in the space.</Text>
     </Stack>
   );
 }
