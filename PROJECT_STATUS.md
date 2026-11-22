@@ -80,7 +80,7 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [ ] A4 corpus rebalance + freeze (Codex run A, after 17:50) → first holdout run → BENCHMARK.md numbers
 - [ ] Record bench/llm-cache (needs a live LLM run) · live end-to-end latency from the dev site
 
-Tests: **631 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as v2.4.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
+Tests: **631 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
 
 ## Implementation Details
 
