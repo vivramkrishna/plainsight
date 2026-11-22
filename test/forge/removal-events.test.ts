@@ -41,4 +41,31 @@ describe('trashed, deleted and restored content (no stale rows in the console)',
     expect(await onConfluenceEvent(d, { eventType: 'avi:confluence:restored:page', atlassianId: 'someone', content: { id: 1001, space: { key: 'ENG' } } })).toBe(true);
     expect(d.scanQueue.jobs.map((j) => j.body.ref)).toEqual([expect.objectContaining({ id: '1001', kind: 'page' })]);
   });
+
+  it('a scan that finds the page in the trash forgets it (pages trashed before the event handler existed, or a missed event)', async () => {
+    const d = await flaggedPage();
+    d.http.on('GET', /^\/wiki\/api\/v2\/pages\/1001\?body-format=storage/, {
+      json: { id: '1001', status: 'trashed', title: 'Gone', version: { number: 2 }, body: { storage: { value: HIDDEN } } },
+    });
+    const out = await processScanJob(d, { ref: { product: 'confluence', kind: 'page', id: '1001' }, reason: 'nightly', force: true });
+    expect(out).toEqual({ kind: 'skipped', reason: 'trashed' });
+    expect(await getState(d.db, 'confluence', '1001')).toBeUndefined();
+  });
+
+  it('a page the app cannot read (404, e.g. restricted away from it) is kept, never forgotten (D-028)', async () => {
+    const d = await flaggedPage();
+    d.http.on('GET', /^\/wiki\/api\/v2\/pages\/1001\?body-format=storage/, { status: 404, json: {} });
+    await processScanJob(d, { ref: { product: 'confluence', kind: 'page', id: '1001' }, reason: 'nightly', force: true });
+    expect(await getState(d.db, 'confluence', '1001')).toMatchObject({ level: 'UNKNOWN' });
+  });
+
+  it('a nightly recheck of unchanged content counts as checked, so the next night moves on to other items', async () => {
+    const d = await flaggedPage();
+    const before = (await getState(d.db, 'confluence', '1001'))!.updatedAt;
+    d.setNow(d.clock.now() + 2 * 86_400_000);
+    const out = await processScanJob(d, { ref: { product: 'confluence', kind: 'page', id: '1001' }, reason: 'nightly' });
+    expect(out).toEqual({ kind: 'skipped', reason: 'unchanged' });
+    expect((await getState(d.db, 'confluence', '1001'))!.updatedAt).toBeGreaterThan(before);
+  });
 });
+

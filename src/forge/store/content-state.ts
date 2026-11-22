@@ -118,6 +118,17 @@ export async function forgetContent(db: SqlPort, product: string, contentId: str
   for (const table of ['findings', 'actions', 'content_state']) await db.execute(`DELETE FROM ${table} WHERE product = ? AND content_id = ?`, [product, contentId]);
 }
 
+/** forgetContent for a page or blog post and the comments and attachments recorded under it. */
+export async function forgetWithChildren(db: SqlPort, product: string, contentId: string): Promise<void> {
+  const children = await db.query<{ content_id: string }>('SELECT content_id FROM content_state WHERE product = ? AND parent_id = ?', [product, contentId]);
+  for (const id of [contentId, ...children.map((c) => c.content_id)]) await forgetContent(db, product, id);
+}
+
+/** Record that an unchanged item was checked again (nightly recheck), so the oldest-first recheck rotates. */
+export async function touchState(db: SqlPort, product: string, contentId: string, now: number): Promise<void> {
+  await db.execute('UPDATE content_state SET updated_at = ? WHERE product = ? AND content_id = ?', [toSqlTime(now), product, contentId]);
+}
+
 export async function setSnapshot(db: SqlPort, product: string, contentId: string, snapshot: unknown): Promise<void> {
   await db.execute('UPDATE content_state SET restriction_snapshot = ? WHERE product = ? AND content_id = ?', [JSON.stringify(snapshot), product, contentId]);
 }
@@ -163,6 +174,15 @@ export async function listStale(db: SqlPort, engineVersion: string, limit: numbe
   const rows = await db.query<ContentStateRow>(
     `SELECT * FROM content_state WHERE engine_version IS NULL OR engine_version <> ? ORDER BY updated_at ASC LIMIT ${Math.min(Math.max(limit, 1), 500)}`,
     [engineVersion],
+  );
+  return rows.map(fromRow);
+}
+
+/** Open items (flagged, quarantined, ready to release) not touched since `before`, oldest first: the nightly recheck. */
+export async function listOpenUntouched(db: SqlPort, before: number, limit: number): Promise<ContentState[]> {
+  const rows = await db.query<ContentStateRow>(
+    `SELECT * FROM content_state WHERE status IN (?, ?, ?) AND updated_at < ? ORDER BY updated_at ASC LIMIT ${Math.min(Math.max(limit, 1), 500)}`,
+    ['flagged', 'quarantined', 'ready_to_release', toSqlTime(before)],
   );
   return rows.map(fromRow);
 }

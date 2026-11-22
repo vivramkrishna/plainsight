@@ -8,7 +8,7 @@ import { planActions } from '../../engine/policy';
 import { explain } from '../../engine/explain';
 import type { Deps } from '../deps';
 import { loadSettings, modeFor } from '../store/settings';
-import { getState, upsertState, type ContentState } from '../store/content-state';
+import { forgetWithChildren, getState, touchState, upsertState, type ContentState } from '../store/content-state';
 import { replaceFindings } from '../store/findings';
 import { recordScan } from '../store/scans';
 import { isAllowlisted } from '../store/allowlist';
@@ -21,7 +21,7 @@ import { attribute } from '../attribution';
 import { MAX_RETRIES, retryDelay, type ScanJob } from './jobs';
 
 export type WorkerOutcome =
-  | { kind: 'skipped'; reason: 'unchanged' | 'own-content' }
+  | { kind: 'skipped'; reason: 'unchanged' | 'own-content' | 'trashed' }
   | { kind: 'retry'; retryCount: number }
   | { kind: 'scanned'; result: ScanResult; status: string; actions: string[]; failed: { type: string; detail: string }[] };
 
@@ -32,6 +32,11 @@ export async function processScanJob(deps: Deps, job: ScanJob): Promise<WorkerOu
   const fetched = await fetchFor(deps, deps.asApp, job.ref);
   const raw = fetched.raw;
   const ref: ContentRef = raw.ref;
+  // In the trash (a plain GET still answers 200): forget it like a trash event would (D-028). A 404 is kept as UNKNOWN.
+  if (fetched.trashed) {
+    await forgetWithChildren(deps.db, ref.product, ref.id);
+    return { kind: 'skipped', reason: 'trashed' };
+  }
 
   if (raw.readError === 'rate-limited' || raw.readError === 'error') {
     const n = (job.retryCount ?? 0) + 1;
@@ -43,7 +48,10 @@ export async function processScanJob(deps: Deps, job: ScanJob): Promise<WorkerOu
 
   const prev = await getState(deps.db, ref.product, ref.id);
   const hash = contentHash(raw);
-  if (!job.force && !raw.readError && prev && prev.contentHash === hash && prev.engineVersion === ENGINE_VERSION) return { kind: 'skipped', reason: 'unchanged' };
+  if (!job.force && !raw.readError && prev && prev.contentHash === hash && prev.engineVersion === ENGINE_VERSION) {
+    if (job.reason === 'nightly') await touchState(deps.db, ref.product, ref.id, now());
+    return { kind: 'skipped', reason: 'unchanged' };
+  }
 
   const appId = await appAccountId(deps.kv, deps.asApp);
   const trust = await authorTrust(deps.asApp, ref.product, fetched.authorId, { reviewers: settings.reviewers, ...(appId ? { appAccountId: appId } : {}) });

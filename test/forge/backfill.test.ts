@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { nightlySweep, processBackfillJob, startBackfill } from '../../src/forge/queue/backfill';
 import { makeTestDeps, type TestDeps } from './fakes';
+import { toSqlTime } from '../../src/forge/store/sql-util';
+import { ENGINE_VERSION } from '../../src/engine/version';
 
 const NOW = Date.parse('2026-12-03T10:00:00Z');
 const iso = (hoursAgo: number) => new Date(NOW - hoursAgo * 3_600_000).toISOString();
@@ -53,4 +55,19 @@ describe('backfill and nightly sweep through the v2 API (no search scope needed)
     d.http.on('GET', /^\/wiki\/api\/v2\/spaces\?keys=/, { json: { results: [] } });
     expect(await processBackfillJob(d, { runId: 'r', spaceKey: 'NOPE', maxItems: 10, reason: 'backfill' })).toBe(0);
   });
+
+  it('the nightly sweep also rechecks open items untouched for a day (so a page trashed without an event is forgotten)', async () => {
+    const d = makeTestDeps();
+    d.http.on('GET', /^\/wiki\/api\/v2\/spaces\?limit=50/, { json: { results: [] } });
+    const row = (id: string, status: string, hoursAgo: number) => ({
+      product: 'confluence', content_id: id, kind: 'page', parent_id: null, space_key: 'PSDEMO', title: id, url: null, version: 1,
+      level: 'DANGEROUS', status, reasons: '[]', headline: null, content_hash: 'h', visible_hash: 'v', hidden_hash: 'x',
+      engine_version: ENGINE_VERSION, author_id: null, author_trust: null, restriction_snapshot: null, notify_comment_id: null,
+      first_flagged_at: null, updated_at: toSqlTime(NOW - hoursAgo * 3_600_000),
+    });
+    d.db.rows('content_state').push(row('old-q', 'quarantined', 48), row('old-f', 'flagged', 30), row('fresh', 'quarantined', 2), row('done', 'released', 72));
+    await nightlySweep(d);
+    expect(ids(d).sort()).toEqual(['page:old-f', 'page:old-q']);
+  });
 });
+

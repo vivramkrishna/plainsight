@@ -5,7 +5,7 @@ import { ENGINE_VERSION } from '../../engine/version';
 import type { Deps } from '../deps';
 import { listSpaceContent, listSpaces } from '../adapters/confluence';
 import { findSpace } from '../adapters/confluence-write';
-import { listStale } from '../store/content-state';
+import { listOpenUntouched, listStale } from '../store/content-state';
 import { purgeFindings } from '../store/findings';
 import { purgeScans } from '../store/scans';
 import { purgeActions } from '../store/actions';
@@ -28,6 +28,7 @@ export interface BackfillProgress {
 export const progressKey = (runId: string) => `backfill:${runId}`;
 export const DEFAULT_MAX_PER_SPACE = 2000;
 const NIGHTLY_MAX = 500;
+const OPEN_RECHECK_MAX = 50;
 
 const DAY = 86_400_000;
 
@@ -74,12 +75,16 @@ export async function nightlySweep(deps: Deps): Promise<number> {
   for (let i = 0; i < spaces.length; i += 50) {
     await deps.backfillQueue.push(spaces.slice(i, i + 50).map((spaceKey) => ({ body: { runId, spaceKey, sinceMs, maxItems: NIGHTLY_MAX, reason: 'nightly' as const } })));
   }
+  // Re-scan items from older engine versions, and recheck open items nobody touched for a day (a page trashed without an
+  // event is forgotten there; changed restrictions or content are picked up).
   const stale = await listStale(deps.db, ENGINE_VERSION, NIGHTLY_MAX);
+  const seen = new Set(stale.map((s) => `${s.product}:${s.contentId}`));
+  const open = (await listOpenUntouched(deps.db, deps.clock.now() - DAY, OPEN_RECHECK_MAX)).filter((s) => !seen.has(`${s.product}:${s.contentId}`));
   await enqueueNow(
     deps.scanQueue,
-    stale.map((s) => ({ ref: { product: s.product, kind: s.kind, id: s.contentId, ...(s.parentId ? { parentId: s.parentId } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}) } as ContentRef, reason: 'nightly' })),
+    [...stale, ...open].map((s) => ({ ref: { product: s.product, kind: s.kind, id: s.contentId, ...(s.parentId ? { parentId: s.parentId } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}) } as ContentRef, reason: 'nightly' })),
   );
-  return stale.length;
+  return stale.length + open.length;
 }
 
 /** Hourly: purge findings, scans and actions past retention, 500 rows per table per run (§10.1). */

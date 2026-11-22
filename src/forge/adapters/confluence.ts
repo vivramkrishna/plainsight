@@ -55,6 +55,8 @@ export interface FetchedContent {
   labels: string[];
   /** Page/blog id that owns this item (the content itself for pages). Restrictions and labels go here. */
   containerId: string;
+  /** The page or blog post is in the trash (a plain GET still answers 200 with status "trashed"). */
+  trashed?: boolean;
 }
 
 export async function spaceKeyFor(req: Requester, spaceId: string | undefined): Promise<string | undefined> {
@@ -103,6 +105,7 @@ export async function fetchConfluence(req: Requester, ref: ContentRef, opts: { b
           authorId: p.version?.authorId ?? p.authorId,
           labels,
           containerId: ref.id,
+          ...(p.status === 'trashed' ? { trashed: true } : {}),
         };
       }
       case 'footer-comment':
