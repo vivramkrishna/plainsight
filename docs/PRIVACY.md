@@ -13,10 +13,15 @@
 
 **Where data goes:** nowhere outside Atlassian. The manifest declares no external hosts. The optional AI check uses the
 Forge-hosted LLM and sends only short candidate spans (never whole pages, never the user's question). Answers are cached in
-your installation's KVS.
+your installation's KVS; cached AI verdicts contain evidence spans of at most 200 characters and expire after 30 days.
 
 **Retention:** findings, scans and action records are purged after the retention period (default 90 days, configurable);
 the audit log is append-only and is not purged by retention (it is your record of quarantines and releases). Uninstalling the app deletes its storage (platform behaviour).
 
 **Who sees what:** agents read content with the asking user's permissions; Inspect re-reads the page as the viewer. The admin
 console is limited to Confluence admins; release and allowlist actions are checked server-side.
+
+**Strip hidden content:** an owner/author, reviewer or admin initiates and confirms the edit. Plainsight writes a new
+Confluence page or blog-post version as that user, subject to their edit permission; history records their name and keeps
+the previous version available to restore. The action is audited and a rescan is requested. This does not add body storage
+to Forge; page versions remain in Confluence's history.

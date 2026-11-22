@@ -33,6 +33,17 @@ reader's agent will see.
 | **MCP** | The same four tools through `rovo:mcp` for Claude Code, Cursor and other MCP clients |
 | **Jira** | Descriptions and comments scanned; verdict as an issue property and in a work item panel |
 
+## Fix it in one click
+
+In **Inspect hidden content**, choose **Strip hidden content** and confirm. This owner-initiated action is also available
+to reviewers and admins; Confluence enforces the acting user's edit permission. It saves a new page or blog-post version
+**as that user**, preserving visible text, and requests a rescan. Page history can restore the previous version. Hidden
+excerpts and macro parameters stay in place and are reported for manual review; Strip is never automatic.
+
+Observed on **plainsight-dev, 2026-11-22**: Strip saved a new version under the user's name, left visible text unchanged,
+and the rescan returned SAFE and removed the flag label. This is a development-site observation, not a promise that every
+page becomes Safe after Strip.
+
 ## Results
 
 Benchmark numbers are produced by `npm run bench` (dev) and `npm run bench:holdout` (frozen holdout, CI gate) and written
