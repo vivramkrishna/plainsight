@@ -30,7 +30,7 @@ Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examp
   `read:attachment:confluence`, `read:space:confluence`, `read:space.permission:confluence`, `read:label:confluence`,
   `write:label:confluence`, `write:comment:confluence`, `read:content.restriction:confluence`,
   `write:content.restriction:confluence`, **`write:page:confluence`**, **`write:blogpost:confluence`** (Strip as the user),
-  **`delete:page:confluence`** (demo cleanup).
+  **`delete:page:confluence`** (demo cleanup), **`write:attachment:confluence`** + `read:content-details:confluence` (demo attachments only).
 - Jira: `read:jira-work`, `write:jira-work`, `read:jira-user`.
 
 **Optional follow-ups**

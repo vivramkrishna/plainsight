@@ -300,6 +300,8 @@ permissions:
     - write:page:confluence          # strip hidden content as the user (V-152)
     - write:blogpost:confluence      # same, for blog posts
     - delete:page:confluence         # "Remove demo data" moves demo pages to the trash (V-156)
+    - write:attachment:confluence    # demo page 15 attachments (docx hidden run, jpg that is a PNG); F-L07, D-029
+    - read:content-details:confluence # granular pair for the v1 attachment upload endpoint
     - read:content.restriction:confluence
     - write:content.restriction:confluence
     - read:jira-work

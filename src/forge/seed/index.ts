@@ -91,7 +91,7 @@ export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string
       await scanNow(deps, contentRef, { reason: 'seed' });
       state.pages.push({ title: page.title, contentId: ref.id, expected: page.expected, ...(previous ? { previous } : {}) });
       // Attachments: our own upload events are self-generated (skipped), so the seeder enqueues their scans.
-      // Uploading needs write:attachment, which the app doesn't request: a refusal skips the files, not the demo.
+      // Uploading needs write:attachment (added in v5, D-029); a refusal on an older install skips the files, not the demo.
       for (const file of page.attachments?.() ?? []) {
         let attId: string | undefined;
         try {

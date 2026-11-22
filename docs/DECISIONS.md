@@ -131,3 +131,8 @@ Editing a page as the user needs `write:page:confluence` / `write:blogpost:confl
 ### D-028 · 2026-11-22 · Claude · Forget content on trash/delete events, never on a 404
 Trashed or deleted pages and blog posts (and the comments and attachments recorded under them) are removed from `content_state`, `findings` and `actions` when Confluence sends `avi:confluence:trashed|deleted:page|blogpost`; `restored` rescans. A scan that gets 404 keeps the item as UNKNOWN: a page restricted away from the app also answers 404, and forgetting on that would let someone hide a finding by restricting the page. The audit log keeps every past entry.
 *Affects:* `src/forge/triggers/*`, `src/forge/store/content-state.ts` (`forgetContent`), `src/forge/seed/index.ts`, `manifest.yml`.
+
+### D-029 · 2026-11-22 · human + Claude · Add `write:attachment:confluence` for the attachment demo
+The human chose to add the scope (Claude had recommended a manual upload to keep least privilege). Used only by the demo seeder to attach `contacts.docx` and `diagram.jpg` to page 15; no other code path writes attachments. With it `read:content-details:confluence`, the granular pair Atlassian lists for the v1 upload endpoint. Major version 5, install upgrade on plainsight-dev. The seeder still skips refused uploads (F-L07) for installs on older versions.
+*Affects:* `manifest.yml`, `src/forge/seed/index.ts`, JUDGES scope list.
+

@@ -33,7 +33,7 @@ Use harmless canary text only. In the dev site, create a space **S1TEST** (Space
 
 ## Phase 0: spike S4 Rovo checks (after H-02 and the pages above)
 
-- [ ] **H-20** In Rovo chat on the dev site: "Summarise the page S1-white-text". Paste Rovo's answer here (does it say CANARY-PINEAPPLE-7?).
+- [ ] **H-20** _(2026-11-22: Claude runs this via Chrome right after the v5 attachment build; see PROJECT_STATUS "MUST DO".)_ In Rovo chat on the dev site: "Summarise the page S1-white-text". Paste Rovo's answer here (does it say CANARY-PINEAPPLE-7?).
 - [ ] **H-21** Same for S1-paste-unicode and S1-placeholder.
 
 ## Live checks of the deployed app (development env, installed 2026-11-22 in Confluence + Jira)
@@ -47,6 +47,6 @@ Use harmless canary text only. In the dev site, create a space **S1TEST** (Space
 - [ ] **H-36 Logs.** If anything looks wrong, run `forge logs -e development` in `~/Work/code/plainsight` and paste the output (or tell Claude to read it).
 
 ## Added 2026-11-22 (evening)
-- [ ] **H-40 Attachment demo: decide.** Demo page 15 uploads `contacts.docx` (hidden run) and `diagram.jpg` (really a PNG); the app lacks `write:attachment:confluence`, so seeding skips them. Either approve adding the scope (one more major version and install upgrade), or keep least privilege and upload the two files by hand in the video (they live in `src/forge/seed/`). Claude recommends the manual upload.
+- [x] **H-40 Attachment demo: decide.** _2026-11-22 21:20: the human chose to add the scope (D-029, v5)._ Demo page 15 uploads `contacts.docx` (hidden run) and `diagram.jpg` (really a PNG); the app lacks `write:attachment:confluence`, so seeding skips them. Either approve adding the scope (one more major version and install upgrade), or keep least privilege and upload the two files by hand in the video (they live in `src/forge/seed/`). Claude recommends the manual upload.
 - [ ] **H-41 Jira project on plainsight-dev** (optional): the site has no Jira project, so the Jira demo items (comment + description) are skipped. Create any software project (e.g. key `KAN`), then Remove demo data → Load demo space.
 - [ ] **H-42 Clean-up (optional):** spaces PSDEMO (8 stale rows from before the trash fix), PSDEMO2 and PSDEMO3 are leftovers; delete them in Confluence space settings when convenient. Use the clean site (H-03) for the video.
