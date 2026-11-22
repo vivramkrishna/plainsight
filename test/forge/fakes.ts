@@ -211,7 +211,7 @@ export class FakeHttp {
     return this;
   }
   requester: Requester = async (route: Route, init?: RequestInit) => {
-    const call: Call = { method: init?.method ?? 'GET', path: route.value, ...(init?.body ? { body: JSON.parse(init.body) } : {}) };
+    const call: Call = { method: init?.method ?? 'GET', path: route.value, ...(typeof init?.body === 'string' ? { body: JSON.parse(init.body) } : init?.body ? { body: init.body } : {}) };
     this.calls.push(call);
     for (const h of this.handlers) {
       if (h.method !== call.method || !h.re.test(call.path)) continue;

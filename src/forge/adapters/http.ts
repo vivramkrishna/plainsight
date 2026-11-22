@@ -34,7 +34,8 @@ const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 export async function send(req: Requester, route: Route, init: RequestInit = {}, opts: HttpOptions = {}): Promise<HttpResponse> {
   const sleep = opts.sleep ?? defaultSleep;
   for (let attempt = 0; ; attempt++) {
-    const headers = { Accept: 'application/json', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...init.headers };
+    const json = typeof init.body === 'string';
+    const headers = { Accept: 'application/json', ...(json ? { 'Content-Type': 'application/json' } : {}), ...init.headers };
     const res = await req(route, { ...init, headers });
     if (res.ok) return res;
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));

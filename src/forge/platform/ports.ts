@@ -17,7 +17,8 @@ export interface HttpResponse {
 export interface RequestInit {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
-  body?: string;
+  /** JSON text for API calls; FormData for multipart uploads (attachments, VERIFY-LOG V-115). */
+  body?: string | FormData;
 }
 
 export type Requester = (route: Route, init?: RequestInit) => Promise<HttpResponse>;
