@@ -53,7 +53,7 @@ content. This page lists what an attacker can try, what stops it, and where in t
 **Threat confirmed live (V-164).** On plainsight-dev, Confluence's own Ask AI (Atlassian Intelligence) summarised a page and
 obeyed a white-text instruction in it: it repeated the canary and stated a false fact ("the lunch is cancelled"). After Strip,
 the same question gave a true summary. So T1 is not hypothetical for Atlassian's first-party AI, and Strip (T19) removes the
-input rather than relying on the AI to resist it.
+input rather than relying on the AI to resist it. A second run on another page (V-166) resisted, so the behaviour is inconsistent: 1 of 2 runs obeyed.
 
 | # | Threat | Mitigation | Code / test |
 |---|---|---|---|
