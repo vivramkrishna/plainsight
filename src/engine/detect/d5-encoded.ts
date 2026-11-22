@@ -46,7 +46,8 @@ export function bytesToText(bytes: Uint8Array): string | null {
 function isTextual(text: string): boolean {
   const cps = Array.from(text);
   if (!cps.length) return false;
-  const printable = cps.filter((c) => /[\p{L}\p{N}\p{P}\p{S}\p{Zs}\n\r\t]/u.test(c)).length;
+  // Marks count as printable: Devanagari matras and viramas are letters' parts, not noise (F-002).
+  const printable = cps.filter((c) => /[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}\n\r\t]/u.test(c)).length;
   return printable / cps.length >= MIN_PRINTABLE && (text.match(/\p{L}/gu) ?? []).length >= MIN_LETTERS;
 }
 

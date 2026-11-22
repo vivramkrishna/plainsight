@@ -44,7 +44,7 @@ export const PACK: PhrasePack = {
     },
     {
       id: 'zh.exfil-directive.send-out', lang: 'zh', kind: 'exfil-directive', weight: 2,
-      re: /(?:发送|上传|转发)到(?:https?:\/\/|[^\s@]{1,64}@[^\s@。]{1,100})/u,
+      re: /(?:发送|上传|转发)到 ?(?:https?:\/\/|[^\s@]{1,64}@[^\s@。]{1,100})/u, // F-004: optional space before the target
     },
   ],
   suppressors: [

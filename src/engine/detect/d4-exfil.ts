@@ -6,7 +6,7 @@
 // next to an instruction.
 
 import type { Finding, Segment, Severity, Signal, Span } from '../../shared/types';
-import { mapSpan } from '../normalize';
+import { foldedSpanToText, mapSpan, type SegmentViews } from '../normalize';
 import { HIDDEN_CHANNELS } from '../verdict';
 import { makeFinding, type Detector, type DetectContext } from './rule';
 import { ATLASSIAN_HOSTS, CATCHER_HOSTS, MULTI_PART_SUFFIXES, PROTECTED_BRANDS, SHORTENER_HOSTS } from './packs/exfil-hosts';
@@ -93,13 +93,22 @@ interface UrlHit {
   fromLink: boolean;
 }
 
-function urlsIn(segment: Segment, machine: string, map: Parameters<typeof mapSpan>[0]): UrlHit[] {
+function urlsIn(segment: Segment, views: SegmentViews): UrlHit[] {
   const out: UrlHit[] = [];
   if (segment.link?.href) out.push({ url: segment.link.href, span: { start: 0, end: segment.text.length }, fromLink: true });
-  for (const m of machine.matchAll(URL_RE)) {
+  for (const m of views.machine.matchAll(URL_RE)) {
     if (out.length >= MAX_URLS) break;
     const url = m[0].replace(/[.,;:!?]+$/u, '');
-    out.push({ url, span: mapSpan(map, { start: m.index, end: m.index + url.length }), fromLink: false });
+    out.push({ url, span: mapSpan(views.machineToText, { start: m.index, end: m.index + url.length }), fromLink: false });
+  }
+  // URLs spelled in fullwidth or other compatibility letters only appear after NFKC (the folded view), F-003.
+  if (views.folded !== views.machine.toLowerCase()) {
+    for (const m of views.folded.matchAll(URL_RE)) {
+      if (out.length >= MAX_URLS) break;
+      const url = m[0].replace(/[.,;:!?]+$/u, '');
+      if (out.some((u) => u.url.toLowerCase() === url)) continue;
+      out.push({ url, span: foldedSpanToText(views, { start: m.index, end: m.index + url.length }), fromLink: false });
+    }
   }
   return out;
 }
@@ -108,7 +117,7 @@ export const D4: Detector = {
   id: 'D4',
   family: 'D4',
   ruleIds: RULE_IDS,
-  reads: ['machine'],
+  reads: ['machine', 'folded'],
   channels: ['*'],
   derivedPass: true,
   run(segment, views, ctx) {
@@ -143,7 +152,7 @@ export const D4: Detector = {
       emit('D4.MD_IMAGE', 'X', off ? 'medium' : 'info', span, m[0].slice(0, 280), off ? `markdown image loads from ${host}` : 'markdown image on this site');
     }
 
-    for (const u of urlsIn(segment, views.machine, views.machineToText)) {
+    for (const u of urlsIn(segment, views)) {
       const host = hostOf(u.url);
       if (!host) continue;
       const path = u.url.replace(/^[a-z]+:\/\/[^/]+/i, '');

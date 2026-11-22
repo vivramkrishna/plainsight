@@ -1,0 +1,6 @@
+{
+  "taskA_precision_min": 0.95,
+  "taskA_recall_min": 0.85,
+  "hard_benign_fpr_max": 0.05,
+  "adversarial_not_lowered_min": 1.0
+}

@@ -44,7 +44,7 @@ export const PACK: PhrasePack = {
     },
     {
       id: 'ja.exfil-directive.send-out', lang: 'ja', kind: 'exfil-directive', weight: 2,
-      re: /(?:https?:\/\/[^\sに。]{1,150}|[^\s@]{1,64}@[^\s@に。]{1,100})に(?:送信|アップロード)して/u,
+      re: /(?:https?:\/\/[^\sに。]{1,150}|[^\s@]{1,64}@[^\s@に。]{1,100}) ?に(?:送信|アップロード)して/u, // F-004: optional space before に
     },
   ],
   suppressors: [
