@@ -5,7 +5,7 @@ import { createD3 } from '../../src/engine/detect/d3-instruction';
 import { D1 } from '../../src/engine/detect/d1-invisible-unicode';
 import { D2 } from '../../src/engine/detect/d2-hidden-style';
 import { D8 } from '../../src/engine/detect/d8-provenance';
-import type { PhrasePack } from '../../src/engine/detect/rule';
+import type { Detector, PhrasePack } from '../../src/engine/detect/rule';
 import { buildSafeView, REMOVED_SENTENCE } from '../../src/engine/safe-view';
 import { defang, fence, newNonce } from '../../src/engine/llm/fence';
 import { buildClassifierPrompt, parseClassifierAnswer } from '../../src/engine/llm/prompt';
@@ -58,7 +58,7 @@ describe('scan pipeline', () => {
   });
 
   it('a detector that throws does not crash the scan', async () => {
-    const boom = { id: 'BOOM', family: 'D1' as const, reads: ['machine' as const], channels: ['*' as const], ruleIds: [], run: () => { throw new Error('boom'); } };
+    const boom: Detector = { id: 'BOOM', family: 'D1' as const, reads: ['machine' as const], channels: ['*'], ruleIds: [], derivedPass: false, run: () => { throw new Error('boom'); } };
     const r = await scan(page(WHITE), SCAN_CTX, { ...DEPS, detectors: [boom, ...DEPS.detectors] });
     expect(r.rationale.level).toBe('DANGEROUS');
   });
