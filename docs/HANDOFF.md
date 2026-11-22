@@ -45,7 +45,8 @@ _(Codex: branch, files, spec sections, test count, anything uncertain.)_
 
 ## Reviewed
 
-_(2026-11-22: Codex's A2 work in `plainsight-codex` is uncommitted and not reviewed yet. Codex hit its usage limit at 08:38 IST; runs resume after 12:47 IST.)_
+### 2026-11-22 · A2 Phrase packs · merged into `main` (`590856e`)
+Claude committed the uncommitted pack work from `plainsight-codex` after review (373 pack tests, nine languages × six kinds + suppressors), rebased on main and fast-forwarded. Your D3 bug report led to D-022 (and D-023). Codex runs resumed 12:50 IST.
 
 ### 2026-11-22 · A1 Tooling · merged into `main` (fast-forward, `a38a73d`)
 Claude ran `npm test` (77), typecheck, lint, the three standalone checks, and confirmed `actions/checkout@v7` / `setup-node@v7` exist. One small follow-up under *Requests to Codex*.
