@@ -121,7 +121,10 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 ## Pending Work
 
-0. **Done 17:00:** consent granted, install upgraded to **v3.0.0** (new granular write scopes, D-026), Strip verified live (V-153).
+0. **17:37:** v3 installed + Strip verified live (V-153). Live demo seeding found and fixed: audit chain race (F-L03),
+   restriction read-back/snapshot expand (F-L04, V-154; restriction itself works), LLM live (V-155). **v4.0.0 deployed**
+   (adds `delete:page:confluence` for Remove demo data, V-156) — plainsight-dev still runs v3 until the human approves
+   `forge install --upgrade` (Confluence + Jira). Then: Remove demo data → Load demo space → expect ~10 quarantined.
    **Next live checks** (Chrome extension keeps disconnecting): byline title after a SAFE rescan (showed fallback "Plainsight"), Rovo
    agent on a flagged page, restriction in Quarantine mode, console "Scan existing content" (v2 listing).
    Codex runs A (corpus freeze + confusables) and B (MANUAL-TESTS, submission drafts, UI copy) auto-start at 17:51 from the session
