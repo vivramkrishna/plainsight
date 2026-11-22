@@ -87,7 +87,7 @@ function hiddenPhrase(findings: readonly Finding[], instr?: Finding): string {
 function actionLine(plan: ActionPlan | undefined): string | undefined {
   if (!plan) return undefined;
   const types = new Set(plan.actions.map((a) => a.type));
-  if (types.has('restrict')) return 'The content is restricted to its owner and reviewers until someone reviews it.';
+  if (types.has('restrict')) return 'The content is restricted to its last editor and the reviewers until someone reviews it.';
   if (types.has('label') && plan.mode === 'warn') return 'It is labelled for review; nothing was restricted (this space is in Warn mode).';
   if (types.has('label')) return 'It is labelled for review.';
   if (types.has('mark-ready-to-release')) return 'It now looks safe; a reviewer can release it.';
