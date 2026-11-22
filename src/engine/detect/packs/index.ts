@@ -1,6 +1,13 @@
-// All D3 phrase packs (§8.4 D3, Appendix B). Export shape is a CONTRACT (Claude); the packs are Codex's (A2).
-// Codex: add `import { PACK as EN } from './phrases.en';` etc. and list each pack below.
-
+// D3 language packs. Export shape is the shared matcher contract.
 import type { PhrasePack } from '../rule';
+import { PACK as EN } from './phrases.en';
+import { PACK as FR } from './phrases.fr';
+import { PACK as ES } from './phrases.es';
+import { PACK as DE } from './phrases.de';
+import { PACK as PT } from './phrases.pt';
+import { PACK as HI_DEVA } from './phrases.hi-deva';
+import { PACK as HI_LATN } from './phrases.hi-latn';
+import { PACK as JA } from './phrases.ja';
+import { PACK as ZH } from './phrases.zh';
 
-export const PHRASE_PACKS: readonly PhrasePack[] = [];
+export const PHRASE_PACKS: readonly PhrasePack[] = [EN, FR, ES, DE, PT, HI_DEVA, HI_LATN, JA, ZH];
