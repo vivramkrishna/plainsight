@@ -125,10 +125,10 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 **DONE 2026-11-22 21:58: Rovo/AI hidden-instruction test (V-164): YES, Atlassian Intelligence "Ask AI" in Confluence search followed
 hidden white text (answered "CANARY-PINEAPPLE-7. The lunch is cancelled."); after Plainsight Strip the answer was clean. Evidence:
-`docs/evidence/`. Still untested: Rovo chat agents incl. Plainsight Guard (not exposed on plainsight-dev).** Repeat this check after
+`docs/evidence/`. Still untested: Rovo chat agents incl. Plainsight Guard: Rovo is not activated on the org (H-45, human decision: terms + billing from 3 Dec).** Repeat this check after
 each later build that touches detection or Strip.
 
-0. **22:00 (current):** **v5.0.0** deployed and installed on plainsight-dev (Confluence + Jira; adds `write:attachment` + `read:content-details`, D-029). Live check **17/17** with attachments (V-163, PSDEMO6). Personal space "abcd z" is in Observe mode (for the AI test page). Next: Codex C + D-rest at 22:52 → review, full local suite, merge.
+0. **22:00 (current):** **v5.0.0** deployed and installed on plainsight-dev (Confluence + Jira; adds `write:attachment` + `read:content-details`, D-029). Live check **17/17** with attachments (V-163, PSDEMO6). Personal space "abcd z" is in Observe mode (for the AI test page). 22:15: Claude took over the D-rest docs (submission drafts with V-164 evidence + holdout numbers, MANUAL-TESTS 44–48, THREAT-MODEL T21–T24) and fixed F-L09 (debounce dropped the edit right after a scan). Codex at 22:52: task C (Forge tests, `codex/c4-forge-tests`) and task E claims audit (`codex/e1-claims-audit`, replaces D-rest) → review, full local suite, merge.
    Earlier tonight (21:10): v4 installed (20:00) and v4.7.0 deployed.
    Fixed live tonight: F-L06 audit chain (TiDB ids unordered → head/verify by hash, list by time), F-L07 seeding no longer aborts
    on the refused attachment upload, F-L08 alt-text demo (Confluence drops some `ac:alt` punctuation), D-028 trash/delete events

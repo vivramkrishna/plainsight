@@ -52,3 +52,8 @@ Use harmless canary text only. In the dev site, create a space **S1TEST** (Space
 - [ ] **H-42 Clean-up (optional):** spaces PSDEMO (8 stale rows from before the trash fix), PSDEMO2 and PSDEMO3 are leftovers; delete them in Confluence space settings when convenient. Use the clean site (H-03) for the video.
 - [ ] **H-43 Privacy policy URL** in the developer console (https://developer.atlassian.com/console/myapps/ → Plainsight → Distribution or App details). The "Allow access" consent screen says the vendor has no privacy policy. `docs/PRIVACY.md` can be the page (e.g. its GitHub URL once the repo is public).
 - [ ] **H-44 Observe mode on "abcd z"**: Claude set your personal space to Observe for the Ask AI test (V-164). Set it back to Site default in the console's Spaces tab when you no longer need the test page "Office update this week".
+- [ ] **H-45 Activate Rovo on the plainsight-dev org (your decision).** Checked 2026-11-22 22:15: Confluence's Ask AI works, but
+  `home.atlassian.com/o/<org>/chat` redirects to the "Get Rovo" page, so Rovo chat, Studio and agents are off. The Agents bonus
+  evidence (Plainsight Guard, the reusable skill on a second agent, MANUAL-TESTS 33–36) needs them. Activating means accepting
+  Atlassian's terms; the admin banner says usage-based billing starts 3 December 2026, so check the free allowance first.
+
