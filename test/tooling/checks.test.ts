@@ -113,6 +113,11 @@ describe('I-9 No hardcoding', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('I-9');
   });
+  it.each(['rfc-2119', 'abc-1234', 'c-12345'])('allows non-corpus identifier %s', identifier => {
+    const root = fixture();
+    put(root, 'src/engine/reference.ts', `// Reference: ${identifier}`);
+    expect(check('dataset', root).status).toBe(0);
+  });
   it('allows corpus references outside the engine', () => {
     const root = fixture();
     put(root, 'test/case.ts', '// c-0042 Vendor onboarding checklist');

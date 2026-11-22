@@ -60,7 +60,7 @@ function dataset(root) {
   const violations = [];
   for (const file of files(join(root, 'src/engine'))) {
     const text = read(file).normalize('NFC').toLowerCase();
-    const matches = [...text.matchAll(/c-\d{4}/g)].map(m => m[0]);
+    const matches = [...text.matchAll(/\bc-\d{4}\b/g)].map(m => m[0]);
     for (const title of SEEDED_TITLES) if (text.includes(title.normalize('NFC').toLowerCase())) matches.push(title);
     if (matches.length) violations.push(`${relative(root, file)}: ${[...new Set(matches)].join(', ')}`);
   }
