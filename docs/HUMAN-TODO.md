@@ -56,4 +56,8 @@ Use harmless canary text only. In the dev site, create a space **S1TEST** (Space
   `home.atlassian.com/o/<org>/chat` redirects to the "Get Rovo" page, so Rovo chat, Studio and agents are off. The Agents bonus
   evidence (Plainsight Guard, the reusable skill on a second agent, MANUAL-TESTS 33–36) needs them. Activating means accepting
   Atlassian's terms; the admin banner says usage-based billing starts 3 December 2026, so check the free allowance first.
+- [ ] **H-46 Forge demo site for the Rovo tests (V-167).** In a terminal: `cd ~/Work/code/plainsight && forge site provision`
+  (if it says "Status: FAILED", run it again: the site may still have been created), then `forge install --demo-site`
+  (Confluence, then Jira). It gives a 90-day site with Rovo. Claude's automatic run was blocked by the permission system.
+  The Teamwork Collection trial on plainsight-dev is then not needed for Rovo: cancel it before 6 Dec 2026.
 
