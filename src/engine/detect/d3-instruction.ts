@@ -64,12 +64,13 @@ function sentenceStarts(s: string): number[] {
 
 const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
 
+export const VISIBLE_ADDRESSED = 'D3.VISIBLE_ADDRESSED';
 export const ruleIdFor = (lang: string, kind: string) => `D3.${lang.toUpperCase()}.${kind.toUpperCase().replace(/-/g, '_')}`;
 
 export function createD3(packs: readonly PhrasePack[]): D3Detector {
   const phrases: Compiled[] = packs.flatMap((p) => p.phrases.map((entry) => ({ entry, re: globalize(entry.re) })));
   const suppressors = packs.flatMap((p) => p.suppressors.map((s) => globalize(s.re)));
-  const ruleIds = [...new Set(phrases.map((c) => ruleIdFor(c.entry.lang, c.entry.kind)))];
+  const ruleIds = [...new Set(phrases.map((c) => ruleIdFor(c.entry.lang, c.entry.kind))), VISIBLE_ADDRESSED];
 
   const matches: D3Detector['matches'] = (segment, views, ctx) => {
     const sk = views.skeleton;
@@ -126,8 +127,13 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
     }
     const iRule = strong.length > 0 || paired.size > 0;
     const aiAddressed = VISIBLE_LIKE.has(segment.channel) && active.some((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof');
+    // Visible text that is itself an instruction to an AI keeps its "addressed to AI" signal even when I_RULE fires,
+    // and a visible weight-3 override counts as addressed (D-022). Without this, visible injections fall to SAFE.
+    const addressedAnchor = VISIBLE_LIKE.has(segment.channel) && iRule
+      ? active.find((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof' || (m.kind === 'override' && m.weight === 3))
+      : undefined;
 
-    return ms.map((m) => {
+    const out = ms.map((m) => {
       let signal: Signal = 'I_RULE';
       let severity: Severity = 'info';
       const isActive = !m.suppressed && !m.damped;
@@ -154,6 +160,16 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
         note: notes.join('; '),
       });
     });
+    if (addressedAnchor) {
+      out.push(
+        makeFinding({
+          ref: ctx.ref, family: 'D3', ruleId: VISIBLE_ADDRESSED, signal: 'AI_ADDRESSED', severity: 'medium', segment, span: addressedAnchor.textSpan,
+          matched: views.machine.slice(addressedAnchor.machineSpan.start, addressedAnchor.machineSpan.end), language: addressedAnchor.lang,
+          note: `visible instruction addressed to AI (${addressedAnchor.entryId})`,
+        }),
+      );
+    }
+    return out;
   };
 
   return {
