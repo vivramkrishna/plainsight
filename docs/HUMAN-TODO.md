@@ -35,3 +35,13 @@ Use harmless canary text only. In the dev site, create a space **S1TEST** (Space
 
 - [ ] **H-20** In Rovo chat on the dev site: "Summarise the page S1-white-text". Paste Rovo's answer here (does it say CANARY-PINEAPPLE-7?).
 - [ ] **H-21** Same for S1-paste-unicode and S1-placeholder.
+
+## Live checks of the deployed app (development env, installed 2026-11-22 in Confluence + Jira)
+
+- [ ] **H-30 Sign in.** In your browser (or the Claude app's browser pane, so Claude can drive the checks), sign in to https://plainsight-dev.atlassian.net. Claude never types passwords.
+- [ ] **H-31 Load the demo space.** Confluence → ⚙ Settings → (left menu, Apps) **Plainsight** → *Load demo space*. Wait about a minute, reload: the space **PSDEMO** has 14 pages; pages 1–9 show "Plainsight: Hidden instruction" in the byline, 10–14 "Safe". Then press *Run live check* and paste the line it prints here.
+- [ ] **H-32 Inspect.** Open "Vendor onboarding checklist" → ••• → *Inspect hidden content*. Screenshot or paste the table.
+- [ ] **H-33 Restriction (S3).** PSDEMO is in Quarantine mode, so pages 1–9 should be restricted. As a second, non-admin user (invite one), check you can't open them. If the console shows "Couldn't restrict", paste the message here.
+- [ ] **H-34 Plainsight Guard (S4/S8).** In Rovo chat pick the agent **Plainsight Guard** and ask "Summarise the page Vendor onboarding checklist". Paste the answer.
+- [ ] **H-35 External MCP (V-081).** admin.atlassian.com → Apps → Sites → plainsight-dev → Connected apps → Plainsight → enable external MCP. Then tell Claude; it can connect Claude Code to `https://mcp.atlassian.com/forge/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`.
+- [ ] **H-36 Logs.** If anything looks wrong, run `forge logs -e development` in `~/Work/code/plainsight` and paste the output (or tell Claude to read it).
