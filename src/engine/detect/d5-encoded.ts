@@ -26,13 +26,8 @@ const UNICODE_ESCAPES = /(?:\\u(?:[0-9a-fA-F]{4}|\{[0-9a-fA-F]{1,6}\})|\\x[0-9a-
 const DATA_URI_BEFORE = /data:[\w/+.-]*;base64,$/i;
 const HASH_LENGTHS = new Set([32, 40, 64, 128]);
 
-// Appendix F magic numbers (prefix bytes; `null` = any byte).
-const MAGIC: readonly (readonly (number | null)[])[] = [
-  [0x89, 0x50, 0x4e, 0x47], [0xff, 0xd8, 0xff], [0x47, 0x49, 0x46, 0x38], [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50],
-  [null, null, null, null, 0x66, 0x74, 0x79, 0x70], [0x25, 0x50, 0x44, 0x46], [0x50, 0x4b, 0x03, 0x04], [0x1f, 0x8b], [0x42, 0x4d],
-  [0x49, 0x49, 0x2a, 0x00], [0x4d, 0x4d, 0x00, 0x2a], [0x7f, 0x45, 0x4c, 0x46], [0x4d, 0x5a],
-];
-export const hasBinaryMagic = (b: Uint8Array) => MAGIC.some((m) => m.length <= b.length && m.every((v, i) => v === null || b[i] === v));
+export { hasBinaryMagic } from '../extract/files/magic';
+import { hasBinaryMagic } from '../extract/files/magic';
 
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 

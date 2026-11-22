@@ -9,7 +9,8 @@ import { D3 } from './d3-instruction';
 import { D4 } from './d4-exfil';
 import { D5 } from './d5-encoded';
 import { D6 } from './d6-homoglyph';
+import { D7 } from './d7-attachment-meta';
 import { D8 } from './d8-provenance';
 
 export const DETECTORS: readonly Detector[] = [D1, D2, D5, D3, D4, D6];
-export const DOCUMENT_DETECTORS: readonly DocumentDetector[] = [D8];
+export const DOCUMENT_DETECTORS: readonly DocumentDetector[] = [D7, D8];
