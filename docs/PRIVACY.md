@@ -16,7 +16,7 @@ Forge-hosted LLM and sends only short candidate spans (never whole pages, never 
 your installation's KVS.
 
 **Retention:** findings, scans and action records are purged after the retention period (default 90 days, configurable);
-the audit log is kept for 365 days. Uninstalling the app deletes its storage (platform behaviour).
+the audit log is append-only and is not purged by retention (it is your record of quarantines and releases). Uninstalling the app deletes its storage (platform behaviour).
 
 **Who sees what:** agents read content with the asking user's permissions; Inspect re-reads the page as the viewer. The admin
 console is limited to Confluence admins; release and allowlist actions are checked server-side.

@@ -1,6 +1,6 @@
 // Shared UI Kit pieces. Content always renders as text (never HTML), so findings can't inject markup (T15).
 import React, { useState } from 'react';
-import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle, Label } from '@forge/react';
+import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle, Label, User } from '@forge/react';
 import type { Level } from '../../shared/types';
 import type { FindingRowView, InspectView, VerdictView } from '../../forge/resolvers/contract';
 import { channelLabel, clip, errorText, LEVEL_APPEARANCE, LEVEL_LABEL, relativeTime, statusLabel, TRUST_LABEL } from './format';
@@ -92,12 +92,24 @@ export function InspectBody({ v }: { v: InspectView }) {
       <VerdictHeader v={v} />
       <FindingsTable rows={v.rows} />
       {v.provenance ? (
-        <Text>
-          {v.provenance.seededByDemo ? 'Seeded by the Plainsight demo' : `Added by ${v.provenance.authorLabel ?? v.provenance.authorAccountId ?? 'an unknown author'}`}
-          {v.provenance.version ? ` in version ${v.provenance.version}` : ''}
-          {v.provenance.trust !== 'unknown' ? ` · ${TRUST_LABEL[v.provenance.trust]}` : ''}
-          {v.provenance.stealthEdit ? ' · Stealth edit: the visible text did not change' : ''}
-        </Text>
+        <Inline space="space.050" alignBlock="center" shouldWrap>
+          {v.provenance.seededByDemo ? (
+            <Text>Seeded by the Plainsight demo</Text>
+          ) : v.provenance.authorAccountId ? (
+            <>
+              <Text>Added by</Text>
+              <User accountId={v.provenance.authorAccountId} />
+            </>
+          ) : (
+            <Text>Added by an unknown author</Text>
+          )}
+          <Text>
+            {v.provenance.authorLabel ? `(${v.provenance.authorLabel})` : ''}
+            {v.provenance.version ? ` in version ${v.provenance.version}` : ''}
+            {v.provenance.trust !== 'unknown' ? ` · ${TRUST_LABEL[v.provenance.trust]}` : ''}
+            {v.provenance.stealthEdit ? ' · Stealth edit: the visible text did not change' : ''}
+          </Text>
+        </Inline>
       ) : null}
       {v.reach ? <Text>Who could be affected: {v.reach.summary}</Text> : null}
       {restrictFailed ? (
