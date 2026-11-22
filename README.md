@@ -78,7 +78,7 @@ See [docs/JUDGES.md](docs/JUDGES.md) for the five-minute path: install, **Load d
 ## Use Plainsight from your own agent
 
 - **Rovo:** in Rovo Studio, add the skill **check-content-safety** to any agent (or use *Plainsight Guard*).
-- **MCP clients:** an admin enables external MCP for the app (Atlassian Administration → Apps → Sites → Connected apps); clients connect to `https://mcp.atlassian.com/forge/<app id>`. Then use [external/skill.md](external/skill.md).
+- **MCP clients:** an admin enables external MCP for the app (Atlassian Administration → Apps → Sites → your site → Connected apps); clients connect to `https://mcp.atlassian.com/forge/<app id>`. Then use [external/skill.md](external/skill.md).
 - **Claude Code:** [external/claude-code/settings.example.json](external/claude-code/settings.example.json) is an example `PreToolUse` hook that blocks direct Confluence/Jira reads through the Atlassian MCP server and points the agent at Plainsight's `get-safe-content`.
 
 ## Out of scope and known limitations

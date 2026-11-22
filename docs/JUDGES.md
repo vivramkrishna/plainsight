@@ -7,7 +7,7 @@
    minute; the Overview shows progress.
 3. **See it.** In PSDEMO open **Vendor onboarding checklist**. The byline says *Plainsight: Hidden instruction*. Open ••• →
    **Inspect hidden content**: *People see: nothing · AI reads:* the white text, decoded. The demo space is in Quarantine mode, so
-   the page is restricted to its owner and reviewers. Reviewers can **Release** (restores the exact previous restrictions) and
+   the page is restricted to its owner and reviewers. Reviewers can **Release** in Inspect (restores the exact previous restrictions), then open the page byline and choose
    **Rescan now** to see it come back. Also try *Q4 release notes* (invisible Unicode tags), *Customer FAQ* (look-alike letters),
    *Onboarding for new hires* (stealth edit: version 2 changed only hidden text), *Partner contacts* (a hidden Word run and a
    .jpg that is really a PNG). Pages 10–14 are tricky but safe (training examples, Arabic text, white text on a dark cell…).
