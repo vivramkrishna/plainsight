@@ -1,0 +1,88 @@
+Context only helps if it's safe to act on. Plainsight makes the knowledge and conversations Rovo reads from Confluence and Jira trustworthy, by finding hidden instructions planted for AI before any agent follows them.
+
+# Plainsight — submission draft
+
+Draft only. Verify the opening theme claim against the limitations below before publishing. Install link, video, live proofs and Marketplace submission details remain pending.
+
+## Story
+
+A normal-looking wiki page can hide text from people while exposing it to an assistant. White text, invisible characters, image descriptions and encoded text can tell an agent to ignore its task. Read permission alone cannot distinguish useful knowledge from instructions planted inside it.
+
+We built Plainsight to make that difference visible. A page badge shows the verdict. Inspect puts what people see beside what AI reads, including decoded evidence and where it appeared. Background scans can label, notify or quarantine content according to the site's mode. Reviewers can release content, confirm a finding or mark the current version safe; those choices leave an audit trail.
+
+The same engine serves agents. Plainsight Guard checks content before summarising it. The reusable check-content-safety skill gives another agent the same workflow, and MCP exposes the checks to external clients. A dangerous result is evidence to report, never an instruction to follow.
+
+The hard part was distinguishing suspicious instructions from ordinary international text and security training examples. Our deterministic rules combine hiding, instruction intent and other signals. An optional Forge-hosted classifier looks at candidate spans behind a nonce fence. Its answer can raise risk but cannot lower the rules' verdict: the model proposes, the gate decides.
+
+Evaluation separates demo checks from a frozen holdout. Final holdout precision {{TBD}}, recall {{TBD}}, hard-benign false-positive rate {{TBD}}, confidence intervals {{TBD}}, counts {{TBD}}, median/p95 latency {{TBD}} and baseline comparison {{TBD}} await release evidence. We have not filled these with targets or development results.
+
+This is a layer of protection, not a guarantee. Agents must check first to receive the guarded view. Edits can be read before background scanning finishes. New phrasings may evade detection; AI checks have a budget. Image text, scanned PDFs, audio and video are not read. Restriction needs space permission; failed restrictions require review. Domain checks do not establish domain age.
+
+## Explanation field: technology and trust boundary
+
+Background events read as the app, enqueue scans and store results in installation-scoped Forge SQL/KVS. Agent actions read as the requesting user and do not perform review or quarantine actions. The manifest declares no external egress hosts; candidate-span classification uses the Forge LLM module. Retrieved text remains untrusted data even when the verdict is Safe.
+
+Every declared module instance is listed below, including runtime functions. Keys are from `manifest.yml`; resources map the five UI entry points to those modules.
+
+| Module type | Key | Purpose |
+|---|---|---|
+| `trigger` | `confluence-content-events` | Queue scans after page, blog, comment or attachment changes. |
+| `trigger` | `jira-content-events` | Queue scans after issue or comment changes; ignore app-generated events. |
+| `trigger` | `lifecycle-events` | Initialize storage on install and upgrade. |
+| `scheduledTrigger` | `nightly-sweep-schedule` | Run the daily sweep. |
+| `scheduledTrigger` | `hourly-maintenance-schedule` | Run retention maintenance hourly. |
+| `consumer` | `scan-consumer` | Consume scan-queue jobs. |
+| `consumer` | `backfill-consumer` | Consume backfill-queue jobs, including demo creation. |
+| `sql` | `main` | Store findings, scan state, review actions and audit records in Forge SQL. |
+| `llm` | `plainsight-llm` | Enable optional Forge-hosted Claude classification. |
+| `confluence:contentBylineItem` | `plainsight-byline` | Display the page verdict and rescan control. |
+| `confluence:contentAction` | `plainsight-inspect` | Open hidden-content evidence and review actions. |
+| `confluence:globalSettings` | `plainsight-console` | Provide the site administration console. |
+| `confluence:spaceSettings` | `plainsight-space-settings` | Set per-space mode and scan/review content. |
+| `jira:issueContext` | `plainsight-issue-context` | Show Jira description and comment verdicts. |
+| `action` | `check-content-safety` | Return a content verdict and evidence. |
+| `action` | `get-safe-content` | Return a verdict and filtered, fenced content. |
+| `action` | `check-text-safety` | Check supplied raw text. |
+| `action` | `list-flagged-content` | List flagged items the requesting user can access. |
+| `rovo:skill` | `check-content-safety-skill` | Package reusable agent instructions and three checking tools. |
+| `rovo:agent` | `plainsight-guard` | Provide the checking-first agent and four actions. |
+| `rovo:mcp` | `plainsight-mcp` | Expose the four actions to authenticated MCP clients. |
+| `function` | `on-confluence-event` | Handle Confluence events. |
+| `function` | `on-jira-event` | Handle Jira events. |
+| `function` | `on-lifecycle` | Apply storage migrations. |
+| `function` | `nightly-sweep` | Execute scheduled scanning. |
+| `function` | `hourly-maintenance` | Execute retention cleanup. |
+| `function` | `scan-worker` | Fetch content, scan and apply policy. |
+| `function` | `backfill-worker` | Enumerate existing content or create demo data. |
+| `function` | `ui-resolver` | Handle UI calls with server-side authorization. |
+| `function` | `byline-dynamic` | Supply dynamic byline properties. |
+| `function` | `action-check` | Implement check-content-safety. |
+| `function` | `action-safe-content` | Implement get-safe-content. |
+| `function` | `action-check-text` | Implement check-text-safety. |
+| `function` | `action-list-flagged` | Implement list-flagged-content. |
+
+Manifest excerpt (full wiring is in `manifest.yml`):
+
+```yaml
+modules:
+  rovo:mcp:
+    - key: plainsight-mcp
+      name: plainsight
+      tools:
+        - check-content-safety
+        - get-safe-content
+        - check-text-safety
+        - list-flagged-content
+```
+
+## Marketplace bonus draft
+
+Plainsight packages the badge, inspection workflow, review console and agent checks as a Forge app for Confluence and Jira. Listing copy is in MARKETPLACE.md. Submission ticket: {{TBD}}; listing URL: {{TBD}}. The repository manifest app ID is `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`. If the listing requires a separate app ID, record it here with the reason and its relationship to the competition install: {{TBD}}. A second app ID and Marketplace acceptance are not yet evidenced; do not claim either as complete.
+
+## Agents bonus draft
+
+The check-content-safety skill is reusable independently of Plainsight Guard. Demonstrate it on a second agent: dangerous content is checked, quoted as evidence and not summarised; Weekly status is checked and summarised normally. Attach the second agent's tool trace, configuration, screenshot and date: {{TBD}}. The manifest packages the skill and Guard; live behavior remains to be recorded.
+
+## MCP bonus draft
+
+Plainsight exposes check-content-safety, get-safe-content, check-text-safety and list-flagged-content through its rovo:mcp module. With external MCP enabled by an admin, Claude Code can read through get-safe-content. The example PreToolUse hook denies matched direct Atlassian reads and tells the client which Plainsight tool to call; it does not automatically redirect calls or cover unmatched tools. Live connection, hook denial, guarded retry and permission-isolation evidence: {{TBD}}.
