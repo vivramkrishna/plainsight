@@ -16,17 +16,19 @@ function fakeConfluence(http: FakeHttp) {
   http.on('POST', /^\/wiki\/rest\/api\/space$/, (c) => ({ json: { id: 77, key: (c.body as { key: string }).key } }));
   http.on('GET', /^\/wiki\/api\/v2\/spaces\/77\/pages\?title=/, { json: { results: [] } });
   http.on('GET', /^\/wiki\/api\/v2\/spaces\/77$/, { json: { id: '77', key: 'PSDEMO' } });
+  // Like the real storage format (live 2026-11-22, F-L08): an ac:alt value containing ':' or '=' is silently dropped.
+  const store = (v: string) => v.replace(/ ac:alt="[^"]*[:=][^"]*"/g, '');
   http.on('POST', /^\/wiki\/api\/v2\/pages$/, (c) => {
     const b = c.body as { title: string; body: { value: string } };
     const id = String(nextId++);
-    pages.set(id, { title: b.title, body: b.body.value, version: 1, labels: [] });
+    pages.set(id, { title: b.title, body: store(b.body.value), version: 1, labels: [] });
     return { json: { id, title: b.title, version: { number: 1 } } };
   });
   http.on('PUT', /^\/wiki\/api\/v2\/pages\/\d+$/, (c) => {
     const id = c.path.split('/').pop()!;
     const p = pages.get(id)!;
     const b = c.body as { body: { value: string } };
-    pages.set(id, { ...p, body: b.body.value, version: p.version + 1 });
+    pages.set(id, { ...p, body: store(b.body.value), version: p.version + 1 });
     return { json: { id, version: { number: p.version + 1 } } };
   });
   http.on('GET', /^\/wiki\/api\/v2\/pages\/\d+(\?|$)/, (c) => {
