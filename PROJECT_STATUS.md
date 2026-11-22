@@ -1,6 +1,12 @@
 # Plainsight: project status
 
-_Last updated: 2026-11-22 18:35 IST by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-11-23 03:55 IST by Claude. Single source of truth for resuming work without chat history._
+
+**Latest (2026-11-23):** Guard now summarises the safe view after warning on flagged pages (commit a78dfc8, V-171 — code
+deployed, **live re-test still pending** on Chrome, which is disconnected). Task F (docs-align) was queued for Codex at the
+03:52 reset but Codex was **still rate-limited**, so Claude did it on `main` (commit 7470e18): JUDGES step 4 + demo-site
+Rovo route, DEVPOST agents-bonus wording. 963 tests pass, lint/typecheck clean. **Next live (needs Chrome reconnected):**
+V-171 Guard re-test on demo site `one-atlas-xqoh` → second-agent skill test → manual tests 34–36.
 
 ## Project Overview
 
