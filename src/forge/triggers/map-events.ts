@@ -25,7 +25,7 @@ export interface ConfluenceEvent {
 
 export function mapConfluenceEvent(e: ConfluenceEvent): ContentRef | undefined {
   const t = e.eventType ?? '';
-  if (!/^avi:confluence:(created|updated):(page|blogpost|comment|attachment)$/.test(t)) return undefined;
+  if (!/^avi:confluence:(created|updated|restored):(page|blogpost|comment|attachment)$/.test(t)) return undefined;
   const kind = t.split(':')[3];
   const c = (kind === 'comment' ? (e.comment ?? e.content) : kind === 'attachment' ? (e.attachment ?? e.content) : e.content) ?? {};
   if (c.id === undefined || c.id === null) return undefined;
@@ -36,6 +36,13 @@ export function mapConfluenceEvent(e: ConfluenceEvent): ContentRef | undefined {
   const parentId = c.container?.id !== undefined ? String(c.container.id) : undefined;
   if (kind === 'comment') return { ...base, kind: c.extensions?.location === 'inline' ? 'inline-comment' : 'footer-comment', ...(parentId ? { parentId } : {}) };
   return { ...base, kind: 'attachment', ...(parentId ? { parentId } : {}) };
+}
+
+/** A page or blog post moved to the trash or deleted: its id, so Plainsight can forget it (restores rescan). */
+export function mapConfluenceRemoval(e: ConfluenceEvent): string | undefined {
+  if (!/^avi:confluence:(trashed|deleted):(page|blogpost)$/.test(e.eventType ?? '')) return undefined;
+  const id = e.content?.id;
+  return id === undefined || id === null ? undefined : String(id);
 }
 
 export interface JiraEvent {

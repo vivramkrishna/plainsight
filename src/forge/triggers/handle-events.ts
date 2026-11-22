@@ -5,9 +5,17 @@ import type { Deps } from '../deps';
 import { appAccountId } from '../adapters/users';
 import { loadSettings } from '../store/settings';
 import { enqueueDebounced } from '../queue/jobs';
-import { eventTime, mapConfluenceEvent, mapJiraEvent, type ConfluenceEvent, type JiraEvent } from './map-events';
+import { forgetContent } from '../store/content-state';
+import { eventTime, mapConfluenceEvent, mapConfluenceRemoval, mapJiraEvent, type ConfluenceEvent, type JiraEvent } from './map-events';
 
 export async function onConfluenceEvent(deps: Deps, e: ConfluenceEvent): Promise<boolean> {
+  // Trash or delete (ours too, e.g. Remove demo data): forget the item and what hangs off it. A restore rescans.
+  const removed = mapConfluenceRemoval(e);
+  if (removed) {
+    const children = await deps.db.query<{ content_id: string }>('SELECT content_id FROM content_state WHERE product = ? AND parent_id = ?', ['confluence', removed]);
+    for (const id of [removed, ...children.map((c) => c.content_id)]) await forgetContent(deps.db, 'confluence', id);
+    return false;
+  }
   if (e.selfGenerated) return false;
   const ref = mapConfluenceEvent(e);
   if (!ref) return false;
