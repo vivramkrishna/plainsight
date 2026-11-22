@@ -13,7 +13,7 @@ import type { ProductClient, SqlPort } from './platform/ports';
 import type { ContentState } from './store/content-state';
 import type { ContentStatus } from './store/migrations';
 import { actionKey, recordAction, wasDone } from './store/actions';
-import { appendAudit } from './store/audit';
+import { appendAuditBestEffort } from './store/audit';
 import * as cf from './adapters/confluence';
 import * as jira from './adapters/jira';
 
@@ -69,7 +69,7 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
       if (action.type === 'restrict') {
         // Fall back to label + badge + notify (§9.4 step 3); the console shows the reason.
         out.status = 'flagged';
-        await appendAudit(deps.db, { at: deps.now(), actor: 'app', event: 'restrict_failed', product: ref.product, contentId: ref.id, payload: { detail } });
+        await appendAuditBestEffort(deps.db, { at: deps.now(), actor: 'app', event: 'restrict_failed', product: ref.product, contentId: ref.id, payload: { detail } });
         if (isConfluence(ref)) await cf.addLabel(deps.asApp.confluence, input.containerId, LABELS.flagged).catch(() => undefined);
       }
     }
@@ -118,14 +118,14 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
       const back = await cf.getRestrictions(c.confluence, input.containerId);
       if (!back.read.users.length && !back.read.groups.length) throw new Error('restriction did not apply (read-back empty)');
       out.status = 'quarantined';
-      await appendAudit(deps.db, { at: deps.now(), actor: 'app', event: 'quarantine', product: ref.product, contentId: ref.id, payload: { container: input.containerId, users: users.length } });
+      await appendAuditBestEffort(deps.db, { at: deps.now(), actor: 'app', event: 'quarantine', product: ref.product, contentId: ref.id, payload: { container: input.containerId, users: users.length } });
       return `restricted ${input.containerId} to ${users.length} users`;
     }
     if (ref.product === 'jira' && ref.kind === 'jira-comment') {
       const prevVis = await jira.restrictComment(c.jira, ref.parentId!, ref.id);
       if (!(prev?.status === 'quarantined' && prev.restrictionSnapshot !== undefined)) out.restrictionSnapshot = { jiraVisibility: prevVis };
       out.status = 'quarantined';
-      await appendAudit(deps.db, { at: deps.now(), actor: 'app', event: 'quarantine', product: ref.product, contentId: ref.id, payload: { issue: ref.parentId } });
+      await appendAuditBestEffort(deps.db, { at: deps.now(), actor: 'app', event: 'quarantine', product: ref.product, contentId: ref.id, payload: { issue: ref.parentId } });
       return 'comment visibility set to Administrators';
     }
     // Jira descriptions can't be restricted: label + property carry the verdict (D-018).

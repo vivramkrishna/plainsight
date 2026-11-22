@@ -50,3 +50,9 @@ Effect:  rules-only dev run over the generated corpus: 12 → 0 failures (task A
 - **Root cause:** CQL search needs `search:confluence`, which the manifest doesn't request.
 - **Fix:** list pages and blog posts per space through v2 (sorted newest first; the sweep stops at the first item older than a day). No new scope.
 - **Effect:** 4 new backfill tests; live recheck after redeploy.
+
+## F-L03 · 2026-11-22 · live · Demo seeding flagged 1 of 10 dangerous pages, quarantined none
+- **Wrong behaviour:** "Load demo space" scanned 13 items; 1 flagged, 0 quarantined (space mode Quarantine).
+- **Root cause:** parallel scan workers raced for the audit chain head; the losers hit `Duplicate entry … uq_audit_prev`. The retry existed but never fired: Forge wraps the MySQL error, so `message` is only "Unknown SQL execution error". The audit failure then failed the whole scan job.
+- **Fix:** `isChainConflict` reads the nested error; retries back off with jitter (12 attempts); on the scan path audit writes are best-effort (logged, never thrown) so a failed audit can't make a retry snapshot Plainsight's own restriction as the page's original.
+- **Effect:** race test (15 concurrent appends, chain intact); live recheck by re-seeding.

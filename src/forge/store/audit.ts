@@ -25,7 +25,26 @@ export function chainHash(prevHash: string, e: { at: string; actor: string; even
   return sha256Hex(prevHash + canonicalJson({ at: e.at, actor: e.actor, event: e.event, product: e.product, content_id: e.content_id, payload: e.payload ?? null }));
 }
 
-export async function appendAudit(db: SqlPort, entry: AuditEntry, attempts = 5): Promise<string> {
+/** True when an INSERT lost the race for the chain head (unique prev_hash). Forge wraps the MySQL error: the
+ *  "Duplicate entry … uq_audit_prev" text is nested, not in `message` (found live 2026-11-22, F-L03). */
+export function isChainConflict(e: unknown): boolean {
+  let text = String((e as Error)?.message ?? e);
+  try {
+    const own = Object.fromEntries(Object.getOwnPropertyNames(e as object).map((k) => [k, (e as Record<string, unknown>)[k]]));
+    text += ' ' + JSON.stringify(own);
+  } catch {
+    // circular structures: the message alone has to do
+  }
+  return /duplicate entry|\b1062\b|uq_audit_prev/i.test(text);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Append to the hash chain. Parallel workers race for the head; the loser re-reads it and retries after a random,
+ * growing delay so a burst (demo seeding scans ~15 pages at once) settles in a few rounds.
+ */
+export async function appendAudit(db: SqlPort, entry: AuditEntry, attempts = 12, backoffMs = 25): Promise<string> {
   const row = {
     at: toSqlTime(entry.at),
     actor: entry.actor.slice(0, 128),
@@ -45,7 +64,8 @@ export async function appendAudit(db: SqlPort, entry: AuditEntry, attempts = 5):
       );
       return hash;
     } catch (e) {
-      if (i + 1 >= attempts || !/duplicate|1062|unique/i.test(String((e as Error).message))) throw e;
+      if (i + 1 >= attempts || !isChainConflict(e)) throw e;
+      if (backoffMs > 0) await sleep(Math.min(1000, backoffMs * 2 ** Math.min(i, 5)) * (0.5 + Math.random()));
     }
   }
 }
@@ -83,5 +103,19 @@ export async function verifyAudit(db: SqlPort): Promise<ChainCheck> {
       last = Number(r.seq);
       n++;
     }
+  }
+}
+
+/**
+ * Background path (worker, policy-exec): an audit write that still fails after the retries is logged, never thrown.
+ * Throwing would fail a scan whose side effects already ran, and the retry could snapshot Plainsight's own
+ * restriction as the page's original one. Human review actions call appendAudit directly and do fail loudly.
+ */
+export async function appendAuditBestEffort(db: SqlPort, entry: AuditEntry): Promise<string | undefined> {
+  try {
+    return await appendAudit(db, entry);
+  } catch (e) {
+    console.error(`audit: could not record ${entry.event} for ${entry.product ?? '-'}:${entry.contentId ?? '-'}: ${(e as Error)?.message?.slice(0, 160)}`);
+    return undefined;
   }
 }

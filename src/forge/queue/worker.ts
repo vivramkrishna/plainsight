@@ -12,7 +12,7 @@ import { getState, upsertState, type ContentState } from '../store/content-state
 import { replaceFindings } from '../store/findings';
 import { recordScan } from '../store/scans';
 import { isAllowlisted } from '../store/allowlist';
-import { appendAudit } from '../store/audit';
+import { appendAuditBestEffort } from '../store/audit';
 import { ensureSchema } from '../store/migrations';
 import { appAccountId, authorTrust } from '../adapters/users';
 import { executePlan } from '../policy-exec';
@@ -102,7 +102,7 @@ export async function processScanJob(deps: Deps, job: ScanJob): Promise<WorkerOu
   await recordScan(deps.db, ref, result, job.reason, now(), job.eventAt);
   if (status === 'flagged' && prev?.status !== status) {
     // Quarantines are audited by policy-exec when the restriction lands.
-    await appendAudit(deps.db, { at: now(), actor: 'app', event: 'flag', product: ref.product, contentId: ref.id, payload: { level: result.rationale.level, reasons: result.rationale.reasons.slice(0, 4), mode } });
+    await appendAuditBestEffort(deps.db, { at: now(), actor: 'app', event: 'flag', product: ref.product, contentId: ref.id, payload: { level: result.rationale.level, reasons: result.rationale.reasons.slice(0, 4), mode } });
   }
   return { kind: 'scanned', result, status, actions, failed };
 }
