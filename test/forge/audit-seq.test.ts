@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendAudit, verifyAudit } from '../../src/forge/store/audit';
+import { appendAudit, listAudit, verifyAudit } from '../../src/forge/store/audit';
 import { FakeSql } from './fakes';
 
 const T = Date.parse('2026-11-22T10:00:00Z');
@@ -44,5 +44,14 @@ describe('audit chain when seq order differs from chain order (TiDB)', () => {
     const rows = db.rows('audit_log');
     rows.splice(rows.findIndex((r) => r.seq === 30001), 1);
     expect(await verifyAudit(db)).toMatchObject({ ok: false });
+  });
+
+  it('the console lists newest first by time, and paging continues from the last row shown', async () => {
+    const db = await tidbOrder();
+    await appendAudit(db, entry(3), 1, 0);
+    expect((await listAudit(db, 10)).map((r) => r.content_id)).toEqual(['3', '2', '1', '0']);
+    const first = await listAudit(db, 2);
+    expect(first.map((r) => r.content_id)).toEqual(['3', '2']);
+    expect((await listAudit(db, 2, first[1]!.seq)).map((r) => r.content_id)).toEqual(['1', '0']);
   });
 });

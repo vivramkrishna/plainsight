@@ -84,9 +84,11 @@ export async function appendAudit(db: SqlPort, entry: AuditEntry, attempts = 12,
 
 export async function listAudit(db: SqlPort, limit = 50, beforeSeq?: number): Promise<AuditRow[]> {
   const lim = Math.min(Math.max(limit, 1), 200);
-  const rows = beforeSeq
-    ? await db.query<AuditRow>(`SELECT * FROM audit_log WHERE seq < ? ORDER BY seq DESC LIMIT ${lim}`, [beforeSeq])
-    : await db.query<AuditRow>(`SELECT * FROM audit_log ORDER BY seq DESC LIMIT ${lim}`);
+  // Newest first by time (seq alone is not time order on TiDB); a page continues after the row (at, seq) it ended on.
+  const after = beforeSeq ? (await db.query<{ at: unknown }>('SELECT at FROM audit_log WHERE seq = ? LIMIT 1', [beforeSeq]))[0] : undefined;
+  const rows = after
+    ? await db.query<AuditRow>(`SELECT * FROM audit_log WHERE at <= ? AND (at < ? OR seq < ?) ORDER BY at DESC, seq DESC LIMIT ${lim}`, [after.at, after.at, beforeSeq])
+    : await db.query<AuditRow>(`SELECT * FROM audit_log ORDER BY at DESC, seq DESC LIMIT ${lim}`);
   return rows.map((r) => ({ ...r, seq: Number(r.seq), payload: parseJson(r.payload, null) }));
 }
 
