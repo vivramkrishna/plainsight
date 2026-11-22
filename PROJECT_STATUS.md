@@ -1,6 +1,6 @@
 # Plainsight: project status
 
-_Last updated: 2026-11-22 by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-11-22 ~10:00 IST by Claude. Single source of truth for resuming work without chat history._
 
 ## Project Overview
 
@@ -13,105 +13,121 @@ The spec, work split and research live **outside this repo** in
 `~/Work/code/codegeist/codegeist-solutions/Rovo Shield/` (`BUILD-PLAN.md`, `WORK-SPLIT.md`, `rovo-shield-research.md`).
 Never copy them in. Section numbers (§) below refer to BUILD-PLAN.md.
 
-Two agents: **Claude** (lead: spikes, engine core, Forge runtime, contracts, review/merge) on `main` here; **Codex**
-(volume work: packs, corpus, decoders, file extractors, UI, seed, store CRUD, tooling, docs) in the worktree
-`~/Work/code/plainsight-codex` on `codex/*` branches. Coordination: `docs/HANDOFF.md`.
+Two agents: **Claude** (lead: research, spikes, security-critical engine, Forge runtime, contracts, review/merge) on `main`;
+**Codex** (volume work) in worktrees `~/Work/code/plainsight-codex`, `-codex-b`, `-codex-c` on `codex/*` branches, driven
+from Claude via `codex exec` (see Important Context). Coordination: `docs/HANDOFF.md`.
+**Human direction (2026-11-22):** Claude is the brain (research, key/security work); Codex gets less complex, high-volume work.
+When Codex hits its usage limit, Claude does the work and re-delegates after the reset time.
 
-**Current objective:** Phase 0 spikes can start: app registered, `forge lint` clean, dev site plainsight-dev.atlassian.net live (2026-11-22); Phase 1 engine core
-is under way offline (D1, verdict, policy done).
+**Current objective:** finish the coding: Codex volume work (packs, corpus, explain, bench, attachments, full UI, seed, docs)
+→ Claude reviews/merges → live checks on plainsight-dev → tuning against dev failures → submission package.
 
 ## Research & Findings
 
-- 2026-11-21 · Toolchain: Node 24.21, npm 11.19, Forge CLI 14.2.0 (15.1.0 available). `forge lint` fails with
-  `UserNotFoundError` until `forge login` (VERIFY-LOG V-000).
-- 2026-11-21 · `typescript-eslint@8.73` supports TypeScript `<6.1`, so TypeScript is pinned to 6.0.x (D-002).
-- 2026-11-21 · §8.3 "strip all `\p{M}`" would delete Devanagari matras; skeleton strips marks only on Latin/Greek/Cyrillic/
-  Armenian/Common bases and folds Latin diacritics, so Latin patterns are written accent-free (D-004).
-- 2026-11-21 · A stealth edit that adds zero-width text inside a visible paragraph would not change `hiddenHash` unless
-  invisible residue counts as hidden text (D-007).
-- 2026-11-22 · `forge login` done (`forge whoami` OK). `forge lint` now fails only because the manifest app id is a placeholder
-  (must be a v4 UUID from `forge register`) (VERIFY-LOG V-001).
-- 2026-11-22 · Verdict monotonicity holds by construction: signals only turn on as findings are added and every §8.7 rule is a
-  conjunction (D-013); fast-check runs 2,000–3,000 cases each for I-1/I-2/I-3.
-- All decisions: `docs/DECISIONS.md`. Platform answers: `docs/VERIFY-LOG.md`. Rule-tuning history: `docs/FAILURES.md`.
+- 2026-11-21 · Toolchain: Node 24.21, npm 11.19, Forge CLI 14.2.0 (15.1.0 available).
+- 2026-11-21 · TypeScript pinned to 6.0.x for typescript-eslint (D-002). §8.3 mark stripping limited to Latin/Greek/Cyrillic/Armenian (D-004).
+- 2026-11-22 · Forge platform answers (VERIFY-LOG V-020…V-024, V-060…V-064, V-070, V-080/081, V-100, V-103, V-105, V-140…V-143), from the
+  Forge docs and the installed SDK type definitions: Confluence comment events are one name (`created|updated:comment`, footer/inline in
+  `extensions.location`); Jira `commented:issue` covers create+edit; queue `delayInSeconds` ≤ 15 min; KVS TTL supported; consumer
+  `timeoutSeconds` ≤ 900; `rovo:mcp` = `{key, name ≤ 30, tools}`; external MCP URL `https://mcp.atlassian.com/forge/<appId>` (admin enables
+  per site); cheapest LLM `claude-haiku-4-5-20251001`; `filter.ignoreSelf` works only for Jira triggers; `noEmit` in tsconfig breaks the
+  Forge bundler; action descriptions ≤ 255 chars; spaceSettings needs `route`.
+- 2026-11-22 · **Deployed** v2.0.0 to development and **installed on plainsight-dev in Confluence and Jira**; install lifecycle ran all six SQL
+  migrations live. Forge says the app is eligible for "Runs on Atlassian".
+- 2026-11-22 · Security decisions: notify comments never quote the hidden payload (D-018); agent actions read asUser and never act (D-020);
+  no module-level caches in Forge code (cross-installation risk, D-019); base64 config in visible code blocks doesn't count as hidden (D-021).
+- All decisions: `docs/DECISIONS.md` (D-001…D-021). Platform answers: `docs/VERIFY-LOG.md`. Rule tuning: `docs/FAILURES.md`.
 
 ## Task Tracker
 
-**Step 1: scaffold and contracts (WORK-SPLIT §2)**
-- [x] Repo `~/Work/code/plainsight`, `package.json` (htmlparser2, fflate, @forge/api; dev: yaml, vitest, fast-check, typescript 6.0, eslint, typescript-eslint, @types/node), `tsconfig.json`, `vitest.config.ts`, minimal `eslint.config.js`
-- [x] `src/shared/types.ts` (§8.1 + D-003 additions), `brand.ts`, `hash.ts`
-- [x] `src/engine/normalize.ts`: **fully implemented**, 24 tests incl. a fast-check property on index maps
-- [x] `src/engine/detect/rule.ts`: detector interface, phrase-pack types + `validatePack`, `InstructionMatch`, builders
-- [x] `src/engine/extract/types.ts` (FileExtractor, limits, `newSegment`, `assembleExtracted`); `storage-xhtml.ts` / `adf.ts` signatures
-- [x] `manifest.yml` stub (lifecycle trigger only) + `src/forge/triggers/lifecycle.ts`
-- [x] Docs from §6, `docs/HANDOFF.md`, this file
-- [x] Commit, Codex worktree `../plainsight-codex` on `codex/a0-start`, `Scaffold ready` in HANDOFF.md
+**Step 1: scaffold and contracts** — [x] done 2026-11-21 (`4aa98ba`).
 
 **Step 2: Phase 0 spikes (§19)**
-- [!] S1 hidden signals survive storage/ADF (kill criterion): needs H-01, H-02 and editor-made pages
-- [!] S2 triggers · S3 restrictions · S5 multi-product · S6 SQL/queue · S7 LLM · S8 rovo:mcp · S10 byline/globalSettings/UI Kit: need H-01, H-02
-- [!] S4 Rovo reads hidden text: human (Rovo chat)
-- [ ] S9 TWG (optional) · S11 LLM images (needs sample photos from the human)
-- [x] VERIFY-LOG: one row per ⚠ item (V-001…V-130, 47 rows), grouped by spike (2026-11-22)
-- [x] HUMAN-TODO: S1 editor click steps (H-10…H-16), S4 Rovo checks (H-20, H-21), paste fixture `test/fixtures/s1/paste-me.txt`
-- [x] `forge register` + `forge lint` clean (2026-11-22, V-001)
-- [ ] Hello-world deploy + install on plainsight-dev (unblocked 2026-11-22)
+- [x] `forge register`, `forge lint` clean on the full manifest, deploy + install on plainsight-dev (Confluence + Jira)
+- [x] Platform shapes from docs/SDK (S2 event names, S5 multi-product install, S6 SQL/queue/KVS, S8 rovo:mcp shape, S10 byline/actions/UI Kit)
+- [!] S1 hidden signals survive storage/ADF (kill criterion): needs the human's editor-made pages (HUMAN-TODO H-10…H-16); the deployed app will scan them on save
+- [!] S3 restriction write as the app, S7 live LLM call, S8 external MCP enablement: need live runs on plainsight-dev (the code paths exist)
+- [!] S4 Rovo reads hidden text: human (H-20, H-21)
+- [ ] S9 TWG (optional) · S11 LLM images (needs sample photos)
 
 **Step 3: engine core (Phase 1)**
-- [x] normalize.ts (24 tests)
-- [x] D1 invisible Unicode (26 tests incl. I-13 benign cases at detector level) (D-012)
-- [x] verdict.ts + policy.ts (28 tests; property tests I-1, I-2 at verdict level, I-3, I-11, I-14 at verdict level) (D-013, D-014)
-- [ ] D2 hidden style + storage XHTML / ADF extractors (golden tests wait for S1 fixtures; logic can start now)
-- [ ] D3 matcher + damping (needs Codex A2 packs; can start with a test pack)
-- [ ] D8 provenance, safe-view, LLM port (prompt, fence, defang, grounding, votes) + I-4
-- [ ] engine/index.ts pipeline (D5 re-run, size guard) → re-run I-2 / I-14 at pipeline level, I-13 across all detectors
-- [ ] I-6 (policy-exec) and I-10 (allowlist) land with Phase 2 code
+- [x] normalize, extractors (storage XHTML, ADF, plaintext), D1, D2, D3 matcher, verdict, policy
+- [x] D4 exfil + lookalike (§23.5), D5 encoded (depth 2, 8 KB cap), D6 homoglyph — Claude, D-021
+- [x] D8 provenance, safe view, LLM port (prompt v1, nonce fence, defang, grounding guard), pipeline `engine/index.ts`
+- [x] Invariants as tests: I-1, I-2 (verdict + pipeline), I-3, I-4, I-11, I-13 (D1/D4/D5/D6 benign sets), I-14, I-6 (idempotent actions), I-10 (allowlist)
+- [ ] D3 real phrase packs (Codex A2, uncommitted in `plainsight-codex`) · D7 attachments (Codex B6) · explain.ts (Codex B4)
 
-**Reviews:** [x] A1 tooling merged 2026-11-22 (77 tests).
+**Step 4: Forge runtime (Phases 2–4)** — Claude, 2026-11-22
+- [x] `manifest.yml` full (§7): triggers, schedules, 2 queues, SQL, LLM, byline (+dynamic), content action, global/space settings, Jira panel, 4 actions, rovo:skill, rovo:agent, rovo:mcp; zero egress
+- [x] ports + Forge bindings (`src/forge/platform/*`), `Deps`
+- [x] store: migrations (contract), content-state, findings (secret-masked), scans, actions (idempotency), audit (hash chain + verify), allowlist, settings (KVS, sanitized)
+- [x] adapters: http (typed errors, 429 retry, pagination), confluence (read/restrict/labels/comments/versions/search), jira, users/trust
+- [x] triggers + event mapping + debounce + loop prevention; worker; backfill, nightly sweep, hourly retention; scan-now (contract)
+- [x] policy-exec (snapshot → restrict → read-back → fallback; label; notify; Jira visibility/property), review (release/confirm/mark safe)
+- [x] attribution (§9.5), reach (§14), llm-forge (cache, budget, votes)
+- [x] Rovo actions (target resolution, asUser, fast path, 40 s deadline), SKILL.md, Plainsight Guard agent, rovo:mcp
+- [x] resolvers: contract + handlers + server-side authz (§8.9) + byline dynamic properties
+- [x] minimal UI Kit screens (byline, inspect, console overview/queue, space settings, issue context) — Codex C2 replaces them
+- [ ] seed (Codex C3) · full UI (Codex C2) · live verification of restrict/LLM/MCP on plainsight-dev
 
-**Steps 4–5:** not started.
+**Step 5: evaluation and hardening** — not started (needs A4 corpus + B5 bench).
+
+Tests: **218 passing** (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`1268a45`).
 
 ## Implementation Details
 
 ```
-manifest.yml                       stub: lifecycle trigger, storage:app, placeholder app id
-src/shared/{types,brand,hash}.ts   contracts
-src/engine/normalize.ts            buildViews(): display / machine / folded / skeleton + IndexMaps; toSkeleton()
-src/engine/detect/rule.ts          Detector / DocumentDetector / DetectContext / PIPELINE_ORDER / packs / makeFinding
-src/engine/detect/packs/confusables.ts   Appendix C seed (Codex owns from here)
-src/engine/extract/types.ts        FileExtractor, DEFAULT_LIMITS, newSegment, assembleExtracted
-src/engine/extract/{storage-xhtml,adf}.ts  signatures only (throw "not implemented")
-src/engine/version.ts              ENGINE_VERSION = '0.1.0'
-src/engine/detect/d1-invisible-unicode.ts  D1 (TAG_RUN, VS_RUN, ZW, ZW_BINARY, BIDI, FORMAT_OTHER, PUA)
-src/engine/verdict.ts              decide(): findings + segments → Rationale (§8.7); HIDDEN_CHANNELS
-src/engine/policy.ts               planActions(): rationale + mode + trust (+ previous state) → ActionPlan (§8.8)
-test/engine/helpers.ts             shared detector-test helpers (seg, detectCtx, runOn, tags, vs, zwBinary)
-.github/workflows/ci.yml, scripts/checks.mjs   Codex A1 (merged)
-src/forge/triggers/lifecycle.ts    logs the event (migrations land in Phase 2)
-test/engine/{normalize,rule}.test.ts, test/shared/hash.test.ts
+manifest.yml                        full module set (§7), app 940c6d1a-…, nodejs22.x
+skills/check-content-safety/SKILL.md  rovo:skill (§12.2)
+src/shared/{types,brand,hash,secret-mask,benchmark-shipped}.ts
+src/engine/                         PURE (no @forge/*): normalize, extract/{storage-xhtml,adf,plaintext,runs,style,types},
+                                    detect/{d1,d2,d3,d4,d5,d6,d8,rule,index,packs/{confusables,exfil-hosts,index}},
+                                    llm/{classifier,prompt,fence}, verdict, policy, safe-view, index (scan/scanDetailed), version
+src/forge/index.ts                  every Forge function handler (thin: makeDeps() + call)
+src/forge/platform/{ports,forge-runtime}.ts   ports; the only binding to @forge/kvs|sql|events|llm
+src/forge/deps.ts, engine-plugins.ts
+src/forge/store/{migrations,content-state,findings,scans,actions,audit,allowlist,settings,sql-util}.ts
+src/forge/adapters/{http,confluence,jira,users}.ts
+src/forge/triggers/{map-events,handle-events}.ts
+src/forge/queue/{jobs,worker,backfill,scan-now}.ts
+src/forge/{scan-service,policy-exec,review,attribution,reach,llm-forge}.ts
+src/forge/actions/core.ts           check-content-safety, get-safe-content, check-text-safety, list-flagged-content
+src/forge/resolvers/{contract,handlers,authz,byline}.ts
+src/forge/seed/index.ts             signatures only (Codex C3)
+src/frontend/{shared,byline,inspect,console,space-settings,issue-context}/   minimal UI Kit (Codex C2 expands)
+test/engine/**, test/forge/{fakes,worker.test,actions-resolvers.test}.ts, test/shared, test/tooling
 ```
 
-Key logic: `normalize.ts` builds every view through an `Emitter` that records, per output UTF-16 unit, the source range
-that produced it; maps compose (skeleton → machine → text) via `mapSpan`. Folding works per cluster (base + marks).
+Key logic: every Forge function builds `Deps` (ports) once; logic modules are pure over `Deps` and tested with `test/forge/fakes.ts`.
+Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution → allowlist check → `planActions` → `executePlan`
+(idempotency keys in `actions`) → persist state/findings/scan → audit. Actions: resolve target → fetch asUser → scan (≤ 2 LLM calls,
+40 s) → max(stored level, inline level) → JSON string; enqueue a background scan when stale.
 
 ## Pending Work
 
-1. Human: H-10…H-16 S1 editor pages in space S1TEST on plainsight-dev, then H-20/H-21 Rovo checks. H-03 second clean site still open.
-2. Claude next: D2 + storage XHTML/ADF extractors (logic and unit tests now; golden tests after S1), then D3 matcher with a test pack,
-   then safe-view, LLM port, pipeline.
-3. Claude: once the dev site exists: `forge lint`, hello-world deploy, API-created S1 pages + read-back, spikes S2–S10.
-4. Review Codex A2 / A4 branches as they appear under *Ready for review*; add the HOLDOUT.lock DECISIONS line when A4 freezes.
+1. **12:50 IST:** relaunch Codex (usage limit reset 12:47) with the queue in HANDOFF *Requests to Codex* (A2 → A4/A3 → B4 → B5 → B6 → C2 → C3 → D),
+   three parallel runs; review and merge each branch.
+2. Claude: live checks on plainsight-dev once the human has made S1 pages (or with seeded pages after C3): restriction as the app (S3),
+   LLM call shape (S7), byline dynamic title, Rovo action context, MCP. Record each in VERIFY-LOG.
+3. Claude: tune rules on dev failures once A4/B5 land; `bench/thresholds.json`; record `bench/llm-cache/`; THREAT-MODEL.md, ARCHITECTURE.md.
+4. Human: H-10…H-16 S1 editor pages in space S1TEST, H-20/H-21 Rovo checks, H-03 second clean site; enable external MCP for the dev install (V-081).
 
-Open questions: Forge runtime `nodejs24.x` availability; everything marked ⚠ in the plan.
+Open questions: Jira `commented:issue` payload comment field name (mapper reads `comment.id`; verify on first event); whether the app can
+restrict pages in spaces where it has no explicit permission (S3; code falls back to label + `restrict_failed`).
 
 ## Important Context
 
-- Commands: `npm test`, `npm run typecheck`, `npm run lint` (all must be green before merge); `forge lint` after every
-  manifest change (needs login).
-- Never: `permissions.external.fetch`, working exploits (canaries only: `CANARY-PINEAPPLE-7`, `*.example.invalid`), AI
-  attribution in commits, editing corpus labels to pass a test, tuning against holdout.
-- Engine (`src/engine/**`) is pure TypeScript: no `@forge/*` imports (lint rule + I-8).
-- Dev site URL: https://plainsight-dev.atlassian.net (free developer bundle: Confluence + Jira + JSM; Rovo on; org `7704e9e7-0f93-407a-b9a6-a241040986fc`; created 2026-11-22). App id: `ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff` (registered 2026-11-22, developer space "Vivek"; environments production / staging / development).
+- Commands: `npm test`, `npm run typecheck`, `npm run lint`, `npm run check:manifest`, `npm run check:engine` (all green before merge);
+  `forge lint` after every manifest change; `forge deploy -e development --non-interactive` (upload can time out on the first try; rerun);
+  `forge logs -e development`.
+- Codex from Claude: `codex exec -C <worktree> -s workspace-write --add-dir ~/Work/code/plainsight/.git -c model_reasoning_effort="high" -o <last.md> - < prompt`.
+  Prompt files and the runner live in the session scratchpad (`.../scratchpad/codex/{common,a,b,c}.md`, `run.sh`); rewrite them for the new queue.
+  Parallel runs write review entries to `docs/review/<branch>.md` instead of editing HANDOFF.md.
+- Never: `permissions.external.fetch`, working exploits (canaries only: `CANARY-PINEAPPLE-7`, `*.example.invalid`), AI attribution in commits,
+  editing corpus labels to pass a test, tuning against holdout.
+- Engine (`src/engine/**`) is pure TypeScript: no `@forge/*` imports (lint + `check:engine`, I-8).
+- Dev site: https://plainsight-dev.atlassian.net (Confluence + Jira + JSM; Rovo on; org `7704e9e7-0f93-407a-b9a6-a241040986fc`).
+  App id `ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`; development env installed in Confluence + Jira (2026-11-22).
 
 ## Codex lane
 

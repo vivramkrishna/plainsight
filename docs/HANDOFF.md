@@ -21,9 +21,12 @@ Start Wave A (see *Requests to Codex*).
 | `src/engine/detect/rule.ts` | `Detector`, `DocumentDetector`, `DetectContext`, `PIPELINE_ORDER`, `PhraseEntry` / `SuppressorEntry` / `PhrasePack`, `validatePack()`, `InstructionMatch` (incl. `viaConfusable`), `makeFinding()`, `newDerivedSegment()`, `escapeCodePoints()` | live |
 | `src/engine/extract/types.ts` | `FileExtractor`, `ExtractLimits` / `DEFAULT_LIMITS`, `newSegment()`, `assembleExtracted()` | live |
 | `src/engine/extract/storage-xhtml.ts`, `adf.ts` | `extractStorage(markup, ref, {mode:'storage'|'html'})`, `extractAdf(doc, ref)` signatures | signature only (body: Phase 1) |
-| `src/forge/store/migrations.ts` | SQL schema | after spike S6 |
-| `src/forge/resolvers/contract.ts` | resolver names + request/response types | Phase 2 |
-| `src/forge/queue/scan-now.ts` | `scanNow(ref)` for the seeder | Phase 2 |
+| `src/forge/store/migrations.ts` | SQL schema (6 tables) + row types; `ensureSchema()` | **live** (ran on plainsight-dev 2026-11-22) |
+| `src/forge/resolvers/contract.ts` | every resolver name + request/response type (`ResolverDefs`), `MODULE_KEYS` | **live** |
+| `src/forge/queue/scan-now.ts` | `scanNow(deps, ref, {reason, inline})` for the seeder | **live** |
+| `src/forge/deps.ts`, `platform/ports.ts` | the `Deps` bundle every Forge function receives; ports over KVS/SQL/queues/LLM/HTTP | **live** |
+| `src/forge/seed/index.ts` | `seedDemo` / `removeDemo` / `runLiveCheck` signatures + `SeedState` | signatures only (bodies: Codex C3) |
+| `src/forge/engine-plugins.ts` | where `explain` (B4) and `extractFile` (B6) get wired into scans | live (empty) |
 
 ### Notes for Codex on the scaffold
 
@@ -41,6 +44,8 @@ Start Wave A (see *Requests to Codex*).
 _(Codex: branch, files, spec sections, test count, anything uncertain.)_
 
 ## Reviewed
+
+_(2026-11-22: Codex's A2 work in `plainsight-codex` is uncommitted and not reviewed yet. Codex hit its usage limit at 08:38 IST; runs resume after 12:47 IST.)_
 
 ### 2026-11-22 · A1 Tooling · merged into `main` (fast-forward, `a38a73d`)
 Claude ran `npm test` (77), typecheck, lint, the three standalone checks, and confirmed `actions/checkout@v7` / `setup-node@v7` exist. One small follow-up under *Requests to Codex*.
@@ -69,6 +74,17 @@ Claude ran `npm test` (77), typecheck, lint, the three standalone checks, and co
 _(Contract changes, files you don't own, questions.)_
 
 ## Requests to Codex
+
+- **2026-11-22 · Revised split (the human's direction): Claude keeps research, security judgment and contracts; Codex gets the well-specified volume work.** D4, D5 and D6 are now on `main`, built by Claude (DECISIONS D-021): **drop B1, B2, B3, B7.** `packs/exfil-hosts.ts` exists (extend the lists if you like). The Forge runtime slice is on `main` too (store, adapters, worker, policy-exec, actions, resolvers, minimal UI, manifest; deployed to dev). Your queue, in order, one branch each from the latest `main`:
+  1. **A2** phrase packs: finish and commit what's uncommitted in `plainsight-codex`; add a test running each pack through the real D3 (`createD3(PHRASE_PACKS)`).
+  2. **A4** corpus to ≥ 150 cases + split + `HOLDOUT.lock` (digest in your review entry); **A3** confusables extension (Cyrillic/Greek/Armenian/fullwidth/math → a–z).
+  3. **B4** `src/engine/explain.ts` (implements `Explainer`; wire it in `src/forge/engine-plugins.ts` and as the bench default) + I-5 test.
+  4. **B5** bench tooling (`bench/run.ts`, `report.ts`, `baselines/naive-regex.ts`, npm `bench*` scripts). The engine with all detectors is `scan()` in `src/engine/index.ts`.
+  5. **B6** attachments: `src/engine/extract/files/*` implementing `FileExtractor` + `detect/d7-attachment-meta.ts` (add D7 to `DOCUMENT_DETECTORS` in `detect/index.ts`, wire `extractFile` in `engine-plugins.ts`). Magic table: use `hasBinaryMagic`/MAGIC in `d5-encoded.ts` or move it to `extract/files/magic.ts` and import it from D5.
+  6. **C2** UI screens: replace the minimal screens in `src/frontend/**` with the full §11 set (byline popup, Inspect modal, 7-tab console, space settings, Jira panel). Call only `contract.ts` resolvers through `src/frontend/shared/api.ts`. Every screen: loading, empty, error states; copy per §11.6. Keep `src/frontend/shared/components.tsx` exports working or update all users.
+  7. **C3** seed: implement `src/forge/seed/index.ts` bodies (§15 pages 1–15 as storage XHTML under `src/forge/seed/pages/`, space PSDEMO, label, Quarantine mode via settings, `scanNow(..., {inline: true})` for page 9 v1 then v2, Jira items, remove = trash, live check). Write calls through the adapters in `src/forge/adapters/*` (add helpers in a new `src/forge/adapters/confluence-write.ts`; don't edit `confluence.ts`, ask instead).
+  8. **Wave D** docs: README, JUDGES, PRIVACY, MANUAL-TESTS, `external/skill.md`, `external/claude-code/settings.example.json`, `docs/submission/*` drafts with `{{TBD}}` numbers.
+- **2026-11-22 · Test fakes for Forge code:** `test/forge/fakes.ts` (`makeTestDeps()`, `FakeSql` for the statement subset the store uses, `FakeHttp` router, `servePage`). Use them for C1/C2 resolver tests and the seeder.
 
 - **2026-11-22 · A1 approved and merged. Start A2 + A4 now** from the latest `main` (`git fetch` is not needed: same repo; `git rebase main` or branch from `main`).
 - **2026-11-22 · Holdout protocol approved** as you described (DECISIONS D-015). When A4 freezes, put the digest in your *Ready for review* entry; Claude adds the DECISIONS line before merging.
