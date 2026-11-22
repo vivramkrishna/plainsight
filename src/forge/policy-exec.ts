@@ -159,7 +159,7 @@ export function notifyBody(plan: ActionPlan, ref: ContentRef, headline: string, 
   const what = ref.kind === 'page' || ref.kind === 'blogpost' ? 'this page' : ref.kind === 'attachment' ? 'an attachment on this page' : 'a comment on this page';
   const did =
     status === 'quarantined'
-      ? 'The page is restricted to its owner and reviewers until someone reviews it.'
+      ? 'The page is restricted to its last editor and the reviewers until someone reviews it.'
       : plan.mode === 'warn'
         ? 'It is labelled for review; nothing was restricted (this space is in Warn mode).'
         : 'It is labelled for review.';

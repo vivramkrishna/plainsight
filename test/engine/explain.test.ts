@@ -74,7 +74,7 @@ describe('explain.ts (§8.10)', () => {
     }
     const r = await scan(page(BODIES[1]!), SCAN_CTX, DEPS);
     const q = explain({ rationale: r.rationale, findings: r.findings, ref: REF, plan: planActions(r.rationale, 'quarantine', 'internal') });
-    expect(q.detail.at(-1)).toBe('The content is restricted to its owner and reviewers until someone reviews it.');
+    expect(q.detail.at(-1)).toBe('The content is restricted to its last editor and the reviewers until someone reviews it.');
     const w = explain({ rationale: r.rationale, findings: r.findings, ref: REF, plan: planActions(r.rationale, 'warn', 'internal') });
     expect(w.detail.at(-1)).toMatch(/Warn mode/);
   });

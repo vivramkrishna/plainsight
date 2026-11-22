@@ -12,7 +12,7 @@
 **What it never stores:** page or comment bodies, attachment files, or anything outside your site.
 
 **Where data goes:** nowhere outside Atlassian. The manifest declares no external hosts. The optional AI check uses the
-Forge-hosted LLM and sends only short candidate spans (never whole pages, never the user's question). Answers are cached in
+Forge-hosted LLM and sends only short candidate spans, never the user's question (on a very short page one span can be the whole page). Answers are cached in
 your installation's KVS; cached AI verdicts contain evidence spans of at most 200 characters and expire after 30 days.
 
 **Retention:** findings, scans and action records become eligible for hourly cleanup after the retention period

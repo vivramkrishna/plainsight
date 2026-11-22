@@ -27,7 +27,7 @@ reader's agent will see.
 |---|---|
 | **Byline badge** on every page | Safe / Needs a look / Hidden instruction / Couldn't check, with "Rescan now" |
 | **Inspect hidden content** (page menu) | "What humans see vs what AI reads", decoded hidden text, raw code points, who added it in which version, who can read it; Release / Confirm malicious / Mark safe (this version) for reviewers |
-| **Quarantine** | Per space: Observe, Warn (label + notify) or Quarantine (restrict to owner and reviewers until reviewed). Never auto-released |
+| **Quarantine** | Per space: Observe, Warn (label + notify) or Quarantine (restrict to the page's last author, the reviewers and the app until reviewed). Never auto-released |
 | **Admin console** (Confluence settings) | Overview with first-run checklist, queue with bulk release, per-space modes, benchmark + live check, hash-chained audit log, settings |
 | **Rovo** | Four actions (`check-content-safety`, `get-safe-content`, `check-text-safety`, `list-flagged-content`), a reusable `check-content-safety` skill, and the *Plainsight Guard* agent |
 | **MCP** | The same four tools through `rovo:mcp` for Claude Code, Cursor and other MCP clients |
@@ -73,13 +73,14 @@ Rovo agents / MCP ─▶ actions ─▶ fetch asUser ─▶ ENGINE ─▶ verdic
 | D8 provenance | Stealth edits (only hidden content changed) and low-trust authors; version attribution |
 | LLM | Forge-hosted Claude classifies only candidate spans the rules didn't settle; fenced with a random nonce, blind to the user's task, grounded, budgeted. **It can only raise a verdict.** |
 
-**Verdict:** deterministic ordered rules. A quarantine needs two signals: a hidden, exfiltration or obfuscation signal plus
-an instruction (smuggled text alone qualifies). "The model proposes, the gate decides." Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+**Verdict:** deterministic ordered rules. *Hidden instruction* (DANGEROUS) needs two signals: a hidden, exfiltration or
+obfuscation signal plus an instruction (smuggled invisible-Unicode text alone qualifies). In a Quarantine space, DANGEROUS
+content is restricted, and so is *Needs a look* (SUSPICIOUS) content from a low-trust author such as a guest or customer. "The model proposes, the gate decides." Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Trust boundary and privacy
 
 - Background scanning reads `asApp`; anything an agent asks for is read `asUser`, so an agent only checks what its user can see.
-- All data stays in this installation's Forge SQL and KVS. No `external.fetch` hosts. The only model is Forge-hosted.
+- Plainsight's own records stay in this installation's Forge SQL and KVS. No `external.fetch` hosts; the only model is Forge-hosted (candidate spans are processed there). Plainsight writes to Confluence only for labels, notify comments, restrictions and owner-initiated Strip; agents get verdicts and evidence through the user's own tool calls.
 - Stored evidence is short spans (≤ 280 characters), secret-looking strings masked; no page bodies are stored. See [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
 
 ## Install and try
