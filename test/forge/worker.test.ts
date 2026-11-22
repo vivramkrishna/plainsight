@@ -153,3 +153,17 @@ describe('events (§9.1, §9.3)', () => {
     expect(d.scanQueue.jobs).toHaveLength(2);
   });
 });
+
+describe('restriction safety', () => {
+  it('never restricts when the app account id is unknown (it would lock itself out)', async () => {
+    const d = makeTestDeps();
+    await saveSettings(d.kv, { defaultMode: 'quarantine' });
+    servePage(d.http, { id: '1001', body: SMUGGLED });
+    d.http.on('GET', /^\/wiki\/rest\/api\/user\/current/, { status: 500, json: {} });
+    d.http.on('GET', /^\/wiki\/rest\/api\/user\?accountId=/, { json: { accountId: 'user-1', accountType: 'atlassian' } });
+    d.http.on('POST', /./, { json: { id: 'c' } });
+    const out = await processScanJob(d, { ref: REF, reason: 'event' });
+    expect(out.kind === 'scanned' && out.status).toBe('flagged');
+    expect(d.http.calls.some((c) => c.method === 'PUT' && c.path.endsWith('/restriction'))).toBe(false);
+  });
+});

@@ -109,6 +109,8 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
   async function restrict(): Promise<string> {
     const c = deps.asApp;
     if (isConfluence(ref)) {
+      // Without our own account id the restriction would lock the app out (no rescan, no release): refuse.
+      if (!deps.appAccountId) throw new Error('app account unknown; not restricting');
       const alreadyOurs = prev?.status === 'quarantined' && prev.restrictionSnapshot !== undefined;
       if (!alreadyOurs) out.restrictionSnapshot = await cf.getRestrictions(c.confluence, input.containerId);
       const users = [deps.appAccountId, input.authorId, ...deps.reviewers].filter((u): u is string => !!u);
