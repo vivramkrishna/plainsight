@@ -18,7 +18,7 @@ Inspect shows the location, hiding technique and evidence behind a finding. Admi
 
 Plainsight Guard checks before summarising. Other agents can use check-content-safety, and authenticated MCP clients can request filtered content through get-safe-content. External MCP access requires administrator enablement. The included hook example blocks matched direct reads and asks the client to call Plainsight.
 
-Load the demo space to try harmless examples and ordinary pages that should stay safe. Follow docs/JUDGES.md and record live results using docs/MANUAL-TESTS.md. Final benchmark evidence: precision {{TBD}}, recall {{TBD}}, hard-benign false-positive rate {{TBD}}, counts/confidence intervals {{TBD}}, latency {{TBD}}.
+Load the demo space to try harmless examples and ordinary pages that should stay safe. Follow docs/JUDGES.md and record live results using docs/MANUAL-TESTS.md. Benchmark (frozen 149-case holdout, rules only): 63 of 63 dangerous cases caught (95% CI 94–100%), 0 of 77 false alarms on ordinary pages (95% CI 0–4.8%), 0 of 16 on hard look-alikes (95% CI 0–19.4%); the same team wrote the rules and the cases, so read this as a ceiling. Demo live check: 17 of 17, median scan 39–58 ms.
 
 ## Privacy and security summary
 
