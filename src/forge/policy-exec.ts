@@ -67,6 +67,7 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
       await recordAction(deps.db, key, ref.product, ref.id, action.type, 'failed', detail, deps.now());
       out.failed.push({ type: action.type, detail });
       if (action.type === 'restrict') {
+        console.warn(`restrict failed for ${ref.product}:${ref.id}: ${detail.slice(0, 200)}`);
         // Fall back to label + badge + notify (§9.4 step 3); the console shows the reason.
         out.status = 'flagged';
         await appendAuditBestEffort(deps.db, { at: deps.now(), actor: 'app', event: 'restrict_failed', product: ref.product, contentId: ref.id, payload: { detail } });

@@ -115,7 +115,13 @@ export async function appendAuditBestEffort(db: SqlPort, entry: AuditEntry): Pro
   try {
     return await appendAudit(db, entry);
   } catch (e) {
-    console.error(`audit: could not record ${entry.event} for ${entry.product ?? '-'}:${entry.contentId ?? '-'}: ${(e as Error)?.message?.slice(0, 160)}`);
+    let nested = '';
+    try {
+      nested = JSON.stringify(Object.fromEntries(Object.getOwnPropertyNames(e as object).filter((k) => k !== 'stack').map((k) => [k, (e as Record<string, unknown>)[k]]))).slice(0, 400);
+    } catch {
+      // ignore
+    }
+    console.error(`audit: could not record ${entry.event} for ${entry.product ?? '-'}:${entry.contentId ?? '-'}: ${(e as Error)?.message?.slice(0, 160)} ${nested}`);
     return undefined;
   }
 }
