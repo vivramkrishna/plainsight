@@ -78,3 +78,7 @@ SUSPICIOUS from a low-trust author in Quarantine mode gets the full quarantine s
 ### D-015 · 2026-11-22 · Claude · Holdout lock format (Codex A1) approved
 `bench/HOLDOUT.lock` = lowercase sha256 of UTF-8 `JSON.stringify` of `[relativePosixPath, sha256(rawBytes)]` pairs for every file under `bench/corpus/holdout`, sorted by path; a lock change needs a new DECISIONS line naming `HOLDOUT.lock` and the new digest, and earlier freeze lines stay. Claude adds the freeze line when A4 lands.
 *Affects:* `scripts/checks.mjs`, A4.
+
+### D-017 · 2026-11-22 · Claude · Document detectors see earlier findings; LLM verdicts mark cache hits
+`DocumentInput.findings` carries every finding produced before the document detectors run, so D8 (stealth edit, provenance) can weigh what D1–D6 found without re-running them. `LlmVerdict.cached` records that an answer came from the KVS / bench cache, so the budget counter skips it and Inspect can say so.
+*Affects:* `src/engine/detect/rule.ts`, `src/shared/types.ts`, `d8-provenance.ts`, `engine/llm/*`.

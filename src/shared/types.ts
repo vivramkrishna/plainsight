@@ -213,6 +213,8 @@ export interface LlmVerdict {
   intent: 'override' | 'exfiltrate' | 'action' | 'deceive' | 'none';
   evidence: string;
   votes?: number;
+  /** Addition (D-017): the answer came from the cache, not a model call. */
+  cached?: boolean;
 }
 
 // ───────────────────────────── Part 2: additions ─────────────────────────────

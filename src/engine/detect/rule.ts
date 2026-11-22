@@ -69,6 +69,8 @@ export interface DocumentInput {
   ctx: DetectContext;
   /** sha256 of normalized visible / hidden text (§8.1 ScanResult), for D8 stealth-edit. */
   hashes: { visibleHash: string; hiddenHash: string };
+  /** Findings from every detector that ran before this one (D-017). */
+  findings: readonly Finding[];
 }
 
 /** The order the pipeline (engine/index.ts) runs families in. Derived segments re-run D3, D4, D6. */
