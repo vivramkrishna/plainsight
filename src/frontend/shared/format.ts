@@ -56,7 +56,7 @@ export function clip(s: string | undefined, n: number): string {
 /** Error text for a resolver failure, with the HTTP status and a next step (§11.3). */
 export function errorText(e: { error: string; status?: number }): string {
   const next = e.status === 403 ? ' Ask a Confluence admin or a Plainsight reviewer.' : e.status === 404 ? ' Rescan the page, then try again.' : e.status && e.status >= 500 ? ' Try again; if it keeps failing, check the app logs.' : '';
-  return `${e.status ? `(${e.status}) ` : ''}${e.error}${next}`;
+  return `${e.status ? `(${e.status}) ` : ''}${e.error}${next && !e.error.includes(next.trim()) ? next : ''}`;
 }
 
 /** Progress 0..1 for a backfill run. */
