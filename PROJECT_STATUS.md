@@ -88,7 +88,7 @@ When Codex hits its usage limit, Claude does the work and re-delegates after the
 - [ ] A4 corpus rebalance + freeze (Codex run A, after 17:50) → first holdout run → BENCHMARK.md numbers
 - [ ] Record bench/llm-cache (needs a live LLM run) · live end-to-end latency from the dev site
 
-Tests: **650 passing** (2026-11-22 16:55; was 631) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
+Tests: **650 passing** (2026-11-22 16:55; was 631) (`npm test`), typecheck, lint, `check:manifest`, `check:engine` green on `main` (`d837080`). Deployed to development as **v3.0.0** (installed on plainsight-dev, Confluence + Jira, 2026-11-22 16:50); earlier v2.5.0 (full UI, seeder, attachments, Jira demo; deploy needs NODE_OPTIONS=--max-old-space-size=10240, use `npm run deploy:dev`). ENGINE_VERSION 0.4.0 (F-001…F-004).
 
 ## Implementation Details
 
@@ -121,8 +121,9 @@ Worker: fetch asApp → skip unchanged (hash + engine) → scan → attribution 
 
 ## Pending Work
 
-0. **Now:** the human clicks "Allow access" (asUser consent) on plainsight-dev, then Claude finishes the live Strip test on page 425985
-   (MFS "S1 white text test") and the remaining live checks (Rovo agent, restriction in Quarantine mode, console backfill).
+0. **Done 17:00:** consent granted, install upgraded to **v3.0.0** (new granular write scopes, D-026), Strip verified live (V-153).
+   **Next live checks** (Chrome extension keeps disconnecting): byline title after a SAFE rescan (showed fallback "Plainsight"), Rovo
+   agent on a flagged page, restriction in Quarantine mode, console "Scan existing content" (v2 listing).
    Codex runs A (corpus freeze + confusables) and B (MANUAL-TESTS, submission drafts, UI copy) auto-start at 17:51 from the session
    scratchpad (`codex/run.sh`, gpt-6-astra, A high / B medium); review + merge when they finish.
 1. **(superseded)** 17:50 IST: relaunch Codex: run A (`plainsight-codex`, `codex/a4-corpus`: rebalance + freeze A4; B5 done by Claude),
