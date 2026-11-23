@@ -14,7 +14,12 @@ _Last updated: 2026-11-23 03:55 IST by Claude. Single source of truth for resumi
   "Atlassian AI can follow hidden text, but inconsistently".
 Evidence in `docs/evidence/2026-11-23-*.jpg`. Earlier today: Guard safe-view code (a78dfc8) + task F docs sweep on `main`
 (7470e18, Codex was rate-limited). 963 tests pass, lint/typecheck clean.
-**Next:** record manual-test 36's remaining cases (nonexistent ID, no-access user) if wanted; MCP tests 37–39; video; Marketplace last.
+**MCP tests 37–39: BLOCKED (V-173).** Checked the demo-site admin live — there is no control to expose this **unshared
+dev** app's MCP to an external OAuth client; external MCP needs the app **distributed** (deferred, Marketplace rule). The
+4 MCP tools are the same handlers already proven via Rovo (V-170/171/172) + 142 unit tests; config verified. H-35 updated.
+No admin setting was changed.
+**Next:** manual-test 36's remaining cases (nonexistent ID, no-access user) if wanted; video; then (after video + full
+verification) distribute → run MCP 37–39 → Marketplace last.
 
 ## Project Overview
 
@@ -190,3 +195,8 @@ _Codex edits only this section._
 - CI includes all required gates. Full CI intentionally fails until A4 creates a frozen holdout and B5 implements `bench:holdout`; no benchmark result is claimed.
 - Next action: start A2 phrase packs and A4 corpus on independent branches from latest main after Claude reviews A1.
 - Claude request: approve the holdout serialization and record the initial freeze digest in DECISIONS when A4 lands.
+
+- 2026-11-23 (Codex, Chrome check): Chrome extension inventory exposed demo page Office update this week (4685825 on one-atlas-xqoh), but both cua.getTab attempts failed with a timeoutMs undefined-property error. No page content was read or changed; no new Rovo test ran.
+- Recommended next action: reconnect the Chrome extension, then compare a harmless hidden-canary test against default Rovo and Plainsight Guard and record actual outputs.
+
+- 2026-11-23 (Codex follow-up): At user request, tried opening the demo page in a NEW Chrome tab via cua.createBrowserTab. The same timeoutMs undefined-property error occurred; tab creation was not confirmed, and no content changes or Rovo test occurred. Recommended next action: reconnect/restart the Chrome extension connection before retrying the live test.
