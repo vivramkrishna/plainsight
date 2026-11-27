@@ -1,7 +1,7 @@
 // Policy (§8.8): verdict + mode + trust → action plan. Pure; policy-exec.ts runs the plan idempotently (§9.4).
 //
-// Only DANGEROUS (rules 1–4, each a two-signal or smuggling condition) or SUSPICIOUS from a low-trust author in
-// Quarantine mode can produce `restrict` (I-3). The policy never releases: quarantined content that turns SAFE
+// Only DANGEROUS (rules 1–4, each a two-signal or smuggling condition), SUSPICIOUS from a low-trust author, or
+// SUSPICIOUS hidden text (D-030) in Quarantine mode can produce `restrict` (I-3). The policy never releases: quarantined content that turns SAFE
 // is marked ready to release for a human (§8.8, rug-pull defence §8.9).
 
 import type { ActionPlan, Badge, Level, Mode, PlannedAction, Rationale, Trust } from '../shared/types';
@@ -41,7 +41,9 @@ export function planActions(rationale: Rationale, mode: Mode, trust: Trust, prev
       add({ type: 'comment' });
     } else if (level === 'SUSPICIOUS') {
       const low = trust === 'low';
-      if (mode === 'quarantine' && low) quarantine(); // same input, different outcome
+      // D-030: Rovo repeats hidden statements as fact (V-174), so hidden text is quarantined whoever wrote it.
+      const hiddenText = rationale.reasons.includes('R_HIDDEN_TEXT');
+      if (mode === 'quarantine' && (low || hiddenText)) quarantine(); // same input, different outcome
       else flag();
       add({ type: 'badge', badge });
       if (low || mode === 'quarantine') add({ type: 'comment' });

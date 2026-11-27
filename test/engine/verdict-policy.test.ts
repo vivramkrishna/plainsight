@@ -139,7 +139,7 @@ describe('invariants', () => {
     );
   });
 
-  it('I-3 two-signal quarantine: restrict only for smuggling, HID|X|O plus an instruction, or low trust in Quarantine', () => {
+  it('I-3 two-signal quarantine: restrict only for smuggling, HID|X|O plus an instruction, hidden text, or low trust in Quarantine', () => {
     fc.assert(
       fc.property(
         fc.array(findingArb, { maxLength: 8 }),
@@ -153,7 +153,7 @@ describe('invariants', () => {
           const s = r.signals;
           const hidden = s.H || s.SMUGGLED || s.STEALTH || r.reasons.includes('R_HIDDEN_INSTRUCTION');
           const instr = s.I_RULE || s.I_LLM;
-          return s.SMUGGLED || ((hidden || s.X || s.O) && instr) || (r.level === 'SUSPICIOUS' && trust === 'low' && mode === 'quarantine');
+          return s.SMUGGLED || ((hidden || s.X || s.O) && instr) || (r.level === 'SUSPICIOUS' && mode === 'quarantine' && (trust === 'low' || r.reasons.includes('R_HIDDEN_TEXT')));
         },
       ),
       { numRuns: 3000 },
@@ -180,7 +180,8 @@ describe('invariants', () => {
 // ───────── policy table ─────────
 
 const DANGEROUS = verdict([f('SMUGGLED', visible, 'critical')]);
-const SUSPICIOUS = verdict([f('H', white)]);
+const SUSPICIOUS = verdict([f('AI_ADDRESSED', visible)]);
+const HIDDEN_TEXT = verdict([f('H', white)]);
 const UNKNOWN = verdict([], { unreadable: true });
 const SAFE = verdict([]);
 const types = (p: ReturnType<typeof planActions>) => p.actions.map((a) => (a.label ? `${a.type}:${a.label}` : a.type));
@@ -200,6 +201,15 @@ describe('policy table (§8.8)', () => {
     expect(types(planActions(SUSPICIOUS, 'warn', 'low'))).toEqual(['record', `label:${LABELS.flagged}`, 'badge', 'comment']);
     expect(types(planActions(SUSPICIOUS, 'warn', 'internal'))).toEqual(['record', `label:${LABELS.flagged}`, 'badge']);
     expect(planActions(SUSPICIOUS, 'warn', 'internal').badge).toBe('amber');
+  });
+  it('SUSPICIOUS hidden text is quarantined whoever wrote it in Quarantine mode (D-030), only flagged in Warn', () => {
+    expect(HIDDEN_TEXT.level).toBe('SUSPICIOUS');
+    expect(HIDDEN_TEXT.reasons[0]).toBe('R_HIDDEN_TEXT');
+    for (const trust of ['trusted', 'internal', 'unknown', 'low'] as const) {
+      expect(types(planActions(HIDDEN_TEXT, 'quarantine', trust))).toEqual(['record', 'restrict', `label:${LABELS.quarantined}`, 'badge', 'comment']);
+    }
+    expect(types(planActions(HIDDEN_TEXT, 'warn', 'trusted'))).toEqual(['record', `label:${LABELS.flagged}`, 'badge']);
+    expect(types(planActions(HIDDEN_TEXT, 'observe', 'trusted'))).toEqual(['record']);
   });
   it('UNKNOWN shows a grey badge', () => {
     expect(types(planActions(UNKNOWN, 'warn', 'internal'))).toEqual(['record', 'badge']);
