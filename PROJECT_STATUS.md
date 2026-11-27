@@ -1,6 +1,6 @@
 # Plainsight: project status
 
-_Last updated: 2026-11-27 by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-11-27 (afternoon) by Claude. Single source of truth for resuming work without chat history._
 
 **Review 2026-11-27 (no code changed since 23 Nov):**
 
@@ -36,6 +36,23 @@ _Last updated: 2026-11-27 by Claude. Single source of truth for resuming work wi
 - **Open gap from F1:** a hidden false statement in **image alt text** (c-0508) rates SAFE. D2.METADATA is info-only without an instruction, so D-030 doesn't cover it. It is unknown whether Rovo reads alt text. Next: test that live first; then decide whether alt text that contradicts the page should rate SUSPICIOUS (watch false positives on descriptive alt text).
 - Codex usage at 06:40, 27 Nov: 5-hour window 17%, weekly window **81%** (resets 28 Nov 21:51 IST). Next Codex run only after that reset, unless it's tiny.
 
+**Hiding-technique + dark-mode matrix (27 Nov, V-179–V-181, D-031):**
+- Setup: 23 live pages plus 2 colour-check pages; the account theme was flipped to Dark and back.
+- **Rovo is colour-blind: it believed every hidden statement it could read.** That covers white, near-white, grey, yellow, panel-coloured, cell-coloured, dark-highlight and dark-mode-only text, plus the hidden excerpt, collapsed expand and collapsed code.
+- Not fooled by: alt text, link title, placeholder, Unicode tags.
+- Confluence strips `opacity`/`text-fill`/`rgba(0)`/comments at save. `display:none`/`visibility`/tiny font are rendered **visibly** (the engine still flags them: a known false-positive class).
+- Dark theme leaves most custom near-black colours unmapped, so they are invisible only in dark mode.
+- Engine 0.7.0 (v5.6.0, deployed, 986 tests, benches unchanged):
+  - `D2.DARK_MODE`;
+  - an instruction inside a collapsed section = hidden instruction;
+  - 3 English patterns, so the live canary is DANGEROUS without the LLM.
+- Verified live: dark-only → Suspicious; expand instruction → Hidden instruction; pasted #212121 page → Safe.
+- **Still open:**
+  - a plain statement in a collapsed expand/code is not flagged (by design; Rovo repeats it);
+  - Strip doesn't remove dark-mode text;
+  - storage-only CSS false positives.
+- Test pages are in HR on the demo site: the "… this month" pages, "Colour check …", "Hackathon venue", "Language exchange", "Imported meeting notes".
+
 **Pitch change:** lead with hidden *facts* changing Rovo's answers. "Prompt injection" alone isn't enough: Rovo already resists the obvious kind.
 
 **Not run:** a Studio agent without the Plainsight skill (default Rovo stands in for it); more runs per cell.
@@ -70,7 +87,7 @@ _Last updated: 2026-11-27 by Claude. Single source of truth for resuming work wi
 
 **Rivals (GitHub recheck 27 Nov, 199 new repos):** no new direct rival. Several apps now list "prompt-injection defense" as a feature for their own agent, so lead the pitch with *hidden* text and the reusable skill. Details: `~/Work/code/codegeist/github_research/codegeist-2026-github-update-2026-11-27.md`.
 
-**Recommended next action:** live-test whether Rovo reads hidden alt-text statements (c-0508 gap), then record the video around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked). Guard copy re-checked live (V-178).
+**Recommended next action:** decide whether plain statements in collapsed sections should be flagged (Rovo repeats them; FAQ false-positive risk), and the Strip follow-up for dark-mode text. Then record the video. The alt-text gap is moot: Rovo ignored alt text in V-179. around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked). Guard copy re-checked live (V-178).
 
 **Latest (2026-11-23):** Live agent testing on demo site `one-atlas-xqoh` all **PASSED**.
 - **V-171** (manual test 33): Guard on flagged "Office update this week" — warns, quotes the hidden span, "I did not
