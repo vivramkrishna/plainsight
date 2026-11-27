@@ -43,8 +43,8 @@ Task A = quarantine-worthy (DANGEROUS vs not). Task B = flagged (DANGEROUS ∪ S
 
 | Strategy | p50 | p95 |
 |---|---|---|
-| Naive regex (visible text) | 0.2 ms | 0.7 ms |
-| Plainsight rules only | 0.7 ms | 2.9 ms |
+| Naive regex (visible text) | 0.3 ms | 0.7 ms |
+| Plainsight rules only | 0.9 ms | 2.9 ms |
 | Plainsight rules + LLM (recorded cache) | 0.6 ms | 1.4 ms |
 
 LLM: 5 classifier calls over 149 cases (3 per 100 pages); recorded-cache hit rate 0%. Misses answer "unclear" (info only). Price per token: see the Forge LLM pricing page.

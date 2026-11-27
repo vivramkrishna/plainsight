@@ -47,6 +47,7 @@ const HIDDEN_RULE_PHRASE: Readonly<Record<string, string>> = {
   'D2.EDITOR_ONLY': 'editor-only placeholder text',
   'D2.METADATA': 'image alt text or macro parameters',
   'D2.DARK_MODE': 'text coloured to vanish in dark mode',
+  'D2.COLLAPSED_CONTRADICTION': 'a collapsed section that contradicts the visible page',
 };
 
 const INTENT_PHRASE: Readonly<Record<string, string>> = {

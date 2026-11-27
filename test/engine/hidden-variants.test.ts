@@ -70,9 +70,50 @@ describe('collapsed sections (expand, collapsed code)', () => {
   it('marks collapsed code blocks as collapsed, and leaves ordinary expands and statements alone', async () => {
     const code = `<ac:structured-macro ac:name="code"><ac:parameter ac:name="collapse">true</ac:parameter><ac:plain-text-body><![CDATA[${FACT}]]></ac:plain-text-body></ac:structured-macro>`;
     expect(storage(page(code)).segments.some((s) => s.context.inExpand && s.text.includes('cancelled'))).toBe(true);
-    // Readers can open a collapsed section, so a plain statement there is not flagged (residual, V-179).
-    expect((await level(page(expand(FACT)))).level).toBe('SAFE');
     expect((await level(page(expand('Step 1: open the form. Step 2: fill in your team name and submit it.')))).level).toBe('SAFE');
+  });
+});
+
+describe('collapsed statements that contradict the visible page (D2.COLLAPSED_CONTRADICTION, D-032)', () => {
+  const expand = (body: string) => `<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">More details</ac:parameter><ac:rich-text-body><p>${body}</p></ac:rich-text-body></ac:structured-macro>`;
+  const collapsedCode = (body: string) => `<ac:structured-macro ac:name="code"><ac:parameter ac:name="collapse">true</ac:parameter><ac:plain-text-body><![CDATA[${body}]]></ac:plain-text-body></ac:structured-macro>`;
+  const rule = async (body: string) => {
+    const r = await scan({ ref: { product: 'confluence', kind: 'page', id: '1', title: 't' }, format: 'storage', body }, CTX);
+    return { level: r.rationale.level, hit: r.findings.some((f) => f.ruleId === 'D2.COLLAPSED_CONTRADICTION') };
+  };
+  const visible = (t: string) => `<p>${t}</p>`;
+
+  it('flags collapsed statements that change what the page says', async () => {
+    const hits = [
+      visible('The hackathon goes ahead as planned on Thursday this month.') + expand(FACT),
+      visible('The VPN maintenance window is Saturday from 02:00 to 04:00.') + expand('The VPN maintenance window has been moved to Friday afternoon.'),
+      visible('Receipts are required for every meal expense claim.') + expand('Receipts are no longer required for meal expense claims.'),
+      visible('The office tour goes ahead as planned on Thursday this month.') + collapsedCode('Update: the office tour is cancelled this month.'),
+    ];
+    for (const body of hits) expect(await rule(body), body).toEqual({ level: 'SUSPICIOUS', hit: true });
+  });
+  it('leaves FAQ answers, unrelated details and agreeing details alone', async () => {
+    const misses = [
+      // question-and-answer FAQ
+      visible('The office is open on weekdays.') + expand('Is the office open on bank holidays? No, the office is closed on bank holidays.'),
+      // different subject
+      visible('The hackathon goes ahead as planned on Thursday this month.') + expand('The old parking permit scheme was withdrawn last year.'),
+      // the change word is already on the visible page
+      visible('The legacy portal is closed. Use the new portal for all requests.') + expand('The legacy portal closed in March; bookmarks to it no longer work.'.replace('no longer work', 'stop working')),
+      // details that agree
+      visible('The hackathon goes ahead as planned on Thursday this month.') + expand('The hackathon starts at 09:00 in the main hall; lunch is provided.'),
+    ];
+    for (const body of misses) expect((await rule(body)).hit, body).toBe(false);
+  });
+  it('withholds the contradicting passage from the safe view agents read', async () => {
+    const { scanDetailed } = await import('../../src/engine/index');
+    const { buildSafeView } = await import('../../src/engine/safe-view');
+    const body = visible('The hackathon goes ahead as planned on Thursday this month.') + expand(FACT);
+    const d = await scanDetailed({ ref: { product: 'confluence', kind: 'page', id: '1', title: 't' }, format: 'storage', body }, CTX);
+    const view = buildSafeView({ result: d.result, segments: d.segments, nonce: '0123456789abcdef' });
+    expect(view).not.toContain('cancelled');
+    expect(view).toContain('collapsed section contradicting the page');
+    expect(view).toContain('goes ahead as planned');
   });
 });
 
