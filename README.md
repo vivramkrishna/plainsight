@@ -17,6 +17,11 @@ In our 27 November trials, Rovo resisted hidden instructions but repeated hidden
 times across Confluence Rovo chat, Search AI overview and one Jira work item. These are small, repeated trials of a few
 payloads, not a general success rate. Plainsight Guard gave the safe-view summary in 3 of 3 checks.
 See [V-174–V-176](docs/VERIFY-LOG.md). A trusted insider with edit access can plant such statements too.
+Public research has also shown crafted content steering Rovo:
+
+- Varonis, RovoBlast: https://www.varonis.com/blog/rovoblast
+- Cloud Security Alliance research note (Aug 2026): https://labs.cloudsecurityalliance.org/research/csa-research-note-atlassian-rovo-prompt-injection-data-exfil/
+- PointGuard AI incident write-up: https://www.pointguardai.com/ai-security-incidents/rovoblast-turns-enterprise-ai-search-into-data-exfiltration
 
 ## What it does
 

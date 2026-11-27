@@ -29,7 +29,7 @@ Plainsight Guard, for a summary. In our trials Rovo resisted hidden instructions
 11 of 11 times across the tested Confluence and Jira surfaces ([V-174/V-175](VERIFY-LOG.md)); Guard returned the true
 safe-view summaries in 3 of 3 checks (V-176). Record the actual answer on each new run. This page is not added by the
 existing demo seeder. In Quarantine mode, D-030 restricts SUSPICIOUS hidden text even from a trusted author; Warn flags it
-without restriction. See manual tests 49–51; the new policy still needs its live check.
+without restriction. See manual tests 49–51; the Quarantine case passed live on 27 Nov ([V-177](VERIFY-LOG.md)).
 
 **Scopes** (from `manifest.yml`)
 
