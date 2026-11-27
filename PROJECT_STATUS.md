@@ -18,14 +18,18 @@ _Last updated: 2026-11-27 by Claude. Single source of truth for resuming work wi
 - Plainsight Guard passed 3/3 on the hidden-fact content: it flagged and quoted the span, then summarised the true page.
 - That gives the demo its "before": ask Rovo about the town hall page and it says "cancelled"; ask Guard and you get the truth.
 
-**Engine/policy gap, now confirmed live:**
-- A hidden false fact rates only **SUSPICIOUS** (`R_HIDDEN_TEXT`).
-- In Quarantine mode SUSPICIOUS restricts only low-trust authors (`src/engine/policy.ts`). A trusted insider's hidden fact is therefore flagged but stays readable, and default Rovo is still fooled.
-- Options:
-  - (i) rate hidden text DANGEROUS when it contradicts or overrides visible text (needs a contradiction signal, probably the LLM);
-  - (ii) let Quarantine mode restrict any SUSPICIOUS `R_HIDDEN_TEXT`;
-  - (iii) keep it, and say so in docs.
-- Guard copy nit: it says "I did not follow this instruction" for a statement that isn't an instruction.
+**Gap closed: D-030, chosen by the human, `6de95fd`, deployed as v5.5.0 / engine 0.6.0.**
+- Quarantine mode now restricts SUSPICIOUS `R_HIDDEN_TEXT` whoever wrote it.
+- Guard, SKILL.md, the external skill and the action advice now say never repeat hidden text as fact.
+- 964 tests pass, and the holdout gate is unchanged. No benign corpus case rates as hidden text.
+- Verified live (V-177): a new hidden-statement page in ITS (Quarantine) was restricted and labelled, and got the notice comment. ITS was set back to Warn afterwards.
+
+**Codex F1 is running (27 Nov, about 06:45):**
+- worktree `~/Work/code/plainsight-codex`, branch `codex/f1-hidden-facts`, gpt-6-astra, medium effort;
+- prompt in the session scratchpad `codex/f1.md`;
+- scope: 12–16 dev-split corpus cases for hidden statements, plus their benign twins; docs (MANUAL-TESTS, THREAT-MODEL, JUDGES/README/submission wording).
+- Claude reviews, reruns the suite, and merges.
+- Usage: on 23 Nov Codex's weekly window was 78% used, resetting 28 Nov 21:51 IST. So only one run at a time until then.
 
 **Pitch change:** lead with hidden *facts* changing Rovo's answers. "Prompt injection" alone isn't enough: Rovo already resists the obvious kind.
 
@@ -61,7 +65,7 @@ _Last updated: 2026-11-27 by Claude. Single source of truth for resuming work wi
 
 **Rivals (GitHub recheck 27 Nov, 199 new repos):** no new direct rival. Several apps now list "prompt-injection defense" as a feature for their own agent, so lead the pitch with *hidden* text and the reusable skill. Details: `~/Work/code/codegeist/github_research/codegeist-2026-github-update-2026-11-27.md`.
 
-**Recommended next action:** decide the hidden-fact policy gap (i/ii/iii above) and fix the Guard copy, re-run P2/P4 in Quarantine mode, then record the video around the town-hall page.
+**Recommended next action:** review and merge Codex F1, then re-run Guard on a hidden statement to check the new copy, then record the video around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked).
 
 **Latest (2026-11-23):** Live agent testing on demo site `one-atlas-xqoh` all **PASSED**.
 - **V-171** (manual test 33): Guard on flagged "Office update this week" — warns, quotes the hidden span, "I did not
