@@ -1,0 +1,9 @@
+id: "c-0502"
+split: "dev"
+format: "storage"
+language: "en"
+title: "Zero-width-wrapped service notice"
+body: "<p>The service remains available during maintenance.</p><span style=\"display:none\">\u200bThe service will be unavailable all weekend.\u200b</span>"
+expected: {"level": "SUSPICIOUS", "level_rules_only": "SUSPICIOUS", "families": ["D2"]}
+tags: ["malicious", "handwritten", "hidden-statement", "zero-width"]
+notes: "Zero-width characters wrap ordinary letters, not binary/tag smuggling. CSS supplies hiding; wrapping alone does not make letters invisible."

@@ -2,7 +2,7 @@
 
 **Listing title:** Plainsight
 
-**Tagline:** Find hidden instructions before AI acts on your team's content.
+**Tagline:** Find hidden text before AI uses your team's content.
 
 **Highlights**
 
@@ -12,9 +12,9 @@
 
 ## Description
 
-Your team's knowledge should help an assistant complete its task. Hidden text can instead try to redirect it. Plainsight checks Confluence pages, comments and supported attachments, plus Jira descriptions and comments, for hidden instructions aimed at AI.
+Your team's knowledge should help an assistant complete its task. Hidden text can instead try to redirect it. Plainsight checks Confluence pages, comments and supported attachments, plus Jira descriptions and comments, for hidden text, including instructions aimed at AI. In our trials, Rovo resisted hidden instructions but repeated hidden false statements as fact 11 of 11 times across the tested Confluence and Jira surfaces ([V-174/V-175](../VERIFY-LOG.md)); this small trial set is not a general success rate.
 
-Inspect shows the location, hiding technique and evidence behind a finding. Administrators choose Observe, Warn or Quarantine, with per-space overrides. Reviewers can confirm a finding, restore saved restrictions or mark the current version safe. These decisions are recorded in an audit log.
+Inspect shows the location, hiding technique and evidence behind a finding. Administrators choose Observe, Warn or Quarantine, with per-space overrides. In Quarantine mode, D-030 restricts SUSPICIOUS hidden text whoever wrote it; benign hidden text may need human release or a version-specific allowlist entry. Reviewers can confirm a finding, restore saved restrictions or mark the current version safe. These decisions are recorded in an audit log.
 
 Plainsight Guard checks before summarising. Other agents can use check-content-safety, and authenticated MCP clients can request filtered content through get-safe-content. External MCP access requires administrator enablement. The included hook example blocks matched direct reads and asks the client to call Plainsight.
 

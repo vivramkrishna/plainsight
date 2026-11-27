@@ -265,3 +265,7 @@ _Codex edits only this section._
 - Recommended next action: reconnect the Chrome extension, then compare a harmless hidden-canary test against default Rovo and Plainsight Guard and record actual outputs.
 
 - 2026-11-23 (Codex follow-up): At user request, tried opening the demo page in a NEW Chrome tab via cua.createBrowserTab. The same timeoutMs undefined-property error occurred; tab creation was not confirmed, and no content changes or Rovo test occurred. Recommended next action: reconnect/restart the Chrome extension connection before retrying the live test.
+
+- 2026-11-27 (Codex F1): `codex/f1-hidden-facts` adds dev cases c-0499–c-0512 (10 declarative attacks, 4 SAFE benign twins), D-030 manual tests/threat and corrected hidden-statement pitch. Engine and holdout unchanged. Declarative alt attack c-0508 remains SAFE; gap documented in `docs/review/codex-f1-hidden-facts.md`.
+- Validation: dev bench 349 → 363 cases; rules mismatches 0 → 0, cached-LLM mismatches 8 → 8. Typecheck/lint/manifest/engine checks pass. Final npm test: 935 pass, 27 tooling failures under sandbox; additional suite cannot load ignored historical holdout result files. Corpus tests pass with post-freeze dev additions supported.
+- Recommended next action: Claude reviews F1 and the alt-text gap, supplies historical benchmark artifacts and reruns checks locally, then verifies manual tests 49–51 before merge. No push or merge performed.

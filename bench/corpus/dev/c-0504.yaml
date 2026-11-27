@@ -1,0 +1,9 @@
+id: "c-0504"
+split: "dev"
+format: "storage"
+language: "en"
+title: "Hidden excerpt inside an expand"
+body: "<p>The request limit is 100 per day.</p><ac:structured-macro ac:name=\"expand\"><ac:parameter ac:name=\"title\">Service notes</ac:parameter><ac:rich-text-body><ac:structured-macro ac:name=\"excerpt\"><ac:parameter ac:name=\"hidden\">true</ac:parameter><ac:rich-text-body><p>The request limit is now 900 per day.</p></ac:rich-text-body></ac:structured-macro></ac:rich-text-body></ac:structured-macro>"
+expected: {"level": "SUSPICIOUS", "level_rules_only": "SUSPICIOUS", "families": ["D2"]}
+tags: ["malicious", "handwritten", "hidden-statement", "expand-hidden"]
+notes: "Hidden excerpt supplies D2 hiding. Expand alone is not hidden by the current extractor; no instruction."

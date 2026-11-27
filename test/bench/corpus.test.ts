@@ -102,10 +102,20 @@ it('ships valid, reproducible YAML with matching split fields and a byte-exact l
   });
  });
  expect(() => validateCorpus(cases)).not.toThrow();
- const expected = splitCases(generateCases());
+ const generated = generateCases();
+ const generatedIds = new Set(generated.map(c => c.id));
+ const lastGeneratedId = generated.map(c => c.id).sort().at(-1)!;
+ const additions = cases.filter(c => !generatedIds.has(c.id));
+ // New handwritten dev cases must not re-stratify the frozen corpus.
+ for (const c of additions) {
+  expect(c.split).toBe('dev');
+  expect(c.id > lastGeneratedId).toBe(true);
+  expect(c.tags).toContain('handwritten');
+ }
+ const expected = splitCases(generated);
  for (const split of ['dev', 'holdout'] as const) {
-  expect(cases.filter(c => c.split === split)).toEqual(expected[split]);
-  expect(loadSplit('bench',split)).toEqual(expected[split]);
+  expect(cases.filter(c => c.split === split && generatedIds.has(c.id))).toEqual(expected[split]);
+  expect(loadSplit('bench',split)).toEqual([...expected[split], ...(split === 'dev' ? additions : [])]);
  }
  const dir = 'bench/corpus/holdout';
  const records = readdirSync(dir).sort().map(name => [name, createHash('sha256').update(readFileSync(join(dir,name))).digest('hex')]);
