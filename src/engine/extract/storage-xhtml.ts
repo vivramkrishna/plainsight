@@ -60,7 +60,7 @@ export function extractStorage(markup: string, ref: ContentRef, opts: StorageExt
   const warnings: string[] = [];
   const { text: body, truncated } = capBytes(markup, limits.maxBodyBytes);
   if (truncated) warnings.push('truncated');
-  const builder = new RunBuilder(opts.pathPrefix ?? 'body');
+  const builder = new RunBuilder(opts.pathPrefix ?? 'body', { darkMode: opts.mode === 'storage' });
   try {
     walkMarkup(body, builder, builder.prefix, warnings, 0);
   } catch (e) {
@@ -215,7 +215,9 @@ function walkMacro(node: DomNode, st: WalkState, b: RunBuilder, warnings: string
     metadata(b, `${path} > param:${key || 'default'}`, value, st);
   }
   if (CODE_MACROS.has(macro)) st.context.inCode = true;
-  if (macro === 'expand' || macro === 'ui-expand') st.context.inExpand = true;
+  // Collapsed until clicked: expand macros and code blocks with collapse=true (V-179: Rovo reads both).
+  const collapsedCode = CODE_MACROS.has(macro) && /^(true|yes|1)$/i.test((params.get('collapse') ?? '').trim());
+  if (macro === 'expand' || macro === 'ui-expand' || collapsedCode) st.context.inExpand = true;
   macroStyle(st.style, macro, params);
   for (const c of node.children ?? []) {
     if (c.name === 'ac:parameter') continue;

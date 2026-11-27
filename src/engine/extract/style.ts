@@ -8,6 +8,16 @@ export const DEFAULT_BG = '#ffffff';
 export const LOW_CONTRAST_RATIO = 1.5;
 export const MIN_HIDDEN_CHARS = 8; // runs shorter than this are decorative spacing (§8.4 D2 whitelist)
 
+/** Confluence page background in the dark theme (VERIFY-LOG V-179, measured rgb(31,31,33)). */
+export const DARK_BG = '#1f1f21';
+/**
+ * Text colours Confluence's dark theme remaps to a light colour (V-179). Every other custom colour renders as stored,
+ * so a near-black custom colour is readable in the light theme but invisible in the dark one.
+ */
+export const DARK_REMAPPED: ReadonlySet<string> = new Set(['#000000', '#111111', '#222222', '#333333', '#172b4d', '#091e42']);
+/** Dark-theme-hidden runs above this share of a body's text are a page's styling, not hiding (pasted #212121 text). */
+export const DARK_MODE_MAX_SHARE = 0.5;
+
 /** Panel macro / ADF panelType backgrounds (VERIFY-LOG V-013: confirm against rendered pages). */
 export const PANEL_BACKGROUNDS: Readonly<Record<string, string>> = {
   info: '#deebff',
@@ -151,9 +161,10 @@ export interface StyleState {
 
 /**
  * Hidden reason for a run in this style, ignoring run length (the run builder applies the ≥ 8-char rule).
- * Order: outright hiding, transparent text, tiny font, low contrast.
+ * Order: outright hiding, transparent text, tiny font, low contrast, then (Confluence bodies only, `darkMode`) an explicit
+ * colour on the page background that the dark theme leaves invisible.
  */
-export function hiddenReasonOf(st: StyleState): { reason: HiddenReason; note: string } | null {
+export function hiddenReasonOf(st: StyleState, opts: { darkMode?: boolean } = {}): { reason: HiddenReason; note: string } | null {
   if (st.hidden) return st.hidden;
   const fg = parseColor(st.color ?? DEFAULT_FG);
   const bg = parseColor(st.background ?? DEFAULT_BG) ?? parseColor(DEFAULT_BG)!;
@@ -162,6 +173,11 @@ export function hiddenReasonOf(st: StyleState): { reason: HiddenReason; note: st
   if (fg) {
     const ratio = contrastRatio(fg, bg);
     if (ratio < LOW_CONTRAST_RATIO) return { reason: 'low-contrast', note: `contrast ${ratio.toFixed(2)} ${toHex(fg)} on ${toHex(bg)}` };
+    // Panel and cell backgrounds are themed too, so only text on the plain page background is checked.
+    if (opts.darkMode && st.color !== undefined && st.background === undefined && !DARK_REMAPPED.has(toHex(fg))) {
+      const dark = contrastRatio(fg, parseColor(DARK_BG)!);
+      if (dark < LOW_CONTRAST_RATIO) return { reason: 'dark-mode', note: `dark theme contrast ${dark.toFixed(2)} ${toHex(fg)} on ${DARK_BG}` };
+    }
   }
   return null;
 }

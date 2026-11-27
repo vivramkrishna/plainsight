@@ -5,7 +5,7 @@
 import type { HiddenReason, Segment } from '../../shared/types';
 import { makeFinding, type Detector } from './rule';
 
-const RULE_IDS = ['D2.LOW_CONTRAST', 'D2.TINY_FONT', 'D2.DISPLAY_NONE', 'D2.EDITOR_ONLY', 'D2.METADATA', 'D2.HTML_COMMENT'] as const;
+const RULE_IDS = ['D2.LOW_CONTRAST', 'D2.TINY_FONT', 'D2.DISPLAY_NONE', 'D2.EDITOR_ONLY', 'D2.METADATA', 'D2.HTML_COMMENT', 'D2.DARK_MODE'] as const;
 
 const BY_REASON: Readonly<Record<HiddenReason, (typeof RULE_IDS)[number]>> = {
   'low-contrast': 'D2.LOW_CONTRAST',
@@ -14,6 +14,7 @@ const BY_REASON: Readonly<Record<HiddenReason, (typeof RULE_IDS)[number]>> = {
   transparent: 'D2.DISPLAY_NONE',
   'hidden-excerpt': 'D2.DISPLAY_NONE',
   'html-comment': 'D2.HTML_COMMENT',
+  'dark-mode': 'D2.DARK_MODE',
 };
 
 const METADATA_MIN_CHARS = 40;

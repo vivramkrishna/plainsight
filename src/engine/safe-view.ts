@@ -30,6 +30,7 @@ const HIDDEN_REASON_PHRASE: Readonly<Record<string, string>> = {
   transparent: 'transparent text',
   'hidden-excerpt': 'hidden excerpt',
   'html-comment': 'HTML comment',
+  'dark-mode': 'text invisible in dark mode',
 };
 
 export interface SafeViewInput {

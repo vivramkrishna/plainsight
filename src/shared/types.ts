@@ -304,6 +304,6 @@ export type Explainer = (input: ExplainInput) => Explanation;
 /**
  * Why the extractor put a run on the `hidden-style` channel (D-016). D2 maps each to a rule:
  * low-contrast → D2.LOW_CONTRAST, tiny-font → D2.TINY_FONT, display-none / transparent / hidden-excerpt →
- * D2.DISPLAY_NONE, html-comment → D2.HTML_COMMENT.
+ * D2.DISPLAY_NONE, html-comment → D2.HTML_COMMENT, dark-mode → D2.DARK_MODE.
  */
-export type HiddenReason = 'low-contrast' | 'tiny-font' | 'display-none' | 'transparent' | 'hidden-excerpt' | 'html-comment';
+export type HiddenReason = 'low-contrast' | 'tiny-font' | 'display-none' | 'transparent' | 'hidden-excerpt' | 'html-comment' | 'dark-mode';

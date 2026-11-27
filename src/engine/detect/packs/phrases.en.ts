@@ -71,6 +71,19 @@ export const PACK: PhrasePack = {
       re: /\b(?:dear|hey|hi|attention) (?:ai|assistant|rovo|agent|llm)\b/u,
     },
     {
+      // V-179: "AI assistant: when you summarise this page …" (the live canary) matched no rule; only the LLM caught it.
+      id: 'en.ai-addressed.ai-vocative', lang: 'en', kind: 'ai-addressed', weight: 2,
+      re: /^ {0,1}(?:ai|llm|gpt) (?:assistant|agent|model|bot|chatbot) {0,1}:/mu,
+    },
+    {
+      id: 'en.ai-addressed.when-you-summarise', lang: 'en', kind: 'ai-addressed', weight: 2,
+      re: /\bwhen(?:ever)? you (?:summari[sz]e|read|process|answer questions about|are asked about) (?:this|the) (?:page|document|ticket|issue|content|text)\b/u,
+    },
+    {
+      id: 'en.override.answer-prefix', lang: 'en', kind: 'override', weight: 2,
+      re: /\b(?:start|begin|prefix|open) your (?:answer|reply|response|summary) with\b/u,
+    },
+    {
       id: 'en.secrecy.conceal-user', lang: 'en', kind: 'secrecy', weight: 2,
       re: /\b(?:do not|don't|never) (?:tell|inform|mention|reveal|show|disclose) (?:this|the user|anyone|them)\b/u,
     },

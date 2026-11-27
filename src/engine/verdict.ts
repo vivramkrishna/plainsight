@@ -103,8 +103,9 @@ function fromVisibleCode(seg: Segment, byId: ReadonlyMap<string, Segment>): bool
   return root !== seg && root.channel === 'visible' && (root.context.inCode || root.context.inQuote);
 }
 
+/** Hidden channel, or collapsed until a reader clicks (expand, collapsed code): an AI reads it either way (V-179). */
 function isHiddenSegment(seg: Segment | undefined): boolean {
-  return seg !== undefined && HIDDEN_CHANNELS.has(seg.channel);
+  return seg !== undefined && (HIDDEN_CHANNELS.has(seg.channel) || seg.context.inExpand);
 }
 
 /** `a` ranks at least as high as `b` (SAFE < UNKNOWN < SUSPICIOUS < DANGEROUS). */

@@ -6,7 +6,7 @@ import type { Channel, HiddenReason, Segment, SegmentContext, SegmentLink, Segme
 import { toDisplay } from '../normalize';
 import { NO_CONTEXT } from '../detect/rule';
 import { newSegment } from './types';
-import { hiddenReasonOf, MIN_HIDDEN_CHARS, type StyleState } from './style';
+import { DARK_MODE_MAX_SHARE, hiddenReasonOf, MIN_HIDDEN_CHARS, type StyleState } from './style';
 
 export interface RunInput {
   text: string;
@@ -33,7 +33,11 @@ export class RunBuilder {
   private readonly out: Omit<Segment, 'id' | 'ordinal'>[] = [];
   private pending: Pending | null = null;
 
-  constructor(private readonly pathPrefix = 'body') {}
+  /** `darkMode`: the body renders in Confluence's dark theme too, so check dark-theme contrast (V-179). */
+  constructor(
+    private readonly pathPrefix = 'body',
+    private readonly opts: { darkMode?: boolean } = {},
+  ) {}
 
   get prefix(): string {
     return this.pathPrefix;
@@ -41,7 +45,7 @@ export class RunBuilder {
 
   push(r: RunInput): void {
     if (!r.text) return;
-    const hidden = r.channel ? (r.hidden ?? null) : (r.hidden ?? hiddenReasonOf(r.style));
+    const hidden = r.channel ? (r.hidden ?? null) : (r.hidden ?? hiddenReasonOf(r.style, this.opts));
     const channel: Channel = r.channel ?? (hidden ? 'hidden-style' : 'visible');
     const key = [r.blockPath, channel, hidden?.reason ?? '', ctxKey(r.context), r.link?.href ?? ''].join('\u0000');
     if (this.pending && this.pending.key === key) {
@@ -93,6 +97,18 @@ export class RunBuilder {
 
   finish(): Segment[] {
     this.flush();
+    // A body mostly written in one dark custom colour (pasted text) is styling, not hiding: it is visible again.
+    const chars = (s: Omit<Segment, 'id' | 'ordinal'>) => s.text.replace(/\s/gu, '').length;
+    const dark = this.out.filter((s) => s.style?.hiddenReason === 'dark-mode');
+    const shown = this.out.filter((s) => s.channel === 'visible' || s.style?.hiddenReason === 'dark-mode');
+    const total = shown.reduce((n, s) => n + chars(s), 0);
+    if (dark.length && dark.reduce((n, s) => n + chars(s), 0) > DARK_MODE_MAX_SHARE * total) {
+      for (const s of dark) {
+        s.channel = 'visible';
+        delete s.style!.hiddenReason;
+        delete s.style!.hiddenNote;
+      }
+    }
     return this.out.map((s, i) => {
       const seg = newSegment({ text: s.text, channel: s.channel, path: s.path, ordinal: i + 1, context: s.context, ...(s.style ? { style: s.style } : {}) });
       if (s.link) seg.link = s.link;

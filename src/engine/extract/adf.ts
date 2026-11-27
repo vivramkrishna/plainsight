@@ -35,7 +35,7 @@ const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : und
 export function extractAdf(doc: unknown, ref: ContentRef, limits?: Readonly<ExtractLimits>): Extracted {
   const lim = limits ?? DEFAULT_LIMITS;
   const warnings: string[] = [];
-  const b = new RunBuilder('body');
+  const b = new RunBuilder('body', { darkMode: true });
   let truncated = false;
   try {
     const size = new TextEncoder().encode(JSON.stringify(doc) ?? '').length;

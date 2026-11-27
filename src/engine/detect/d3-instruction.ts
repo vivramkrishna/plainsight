@@ -128,12 +128,14 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
     // Hidden text addressed to an AI ("note for the assistant: …" in alt text or white text) has no reason to exist,
     // so one weight-2 addressed/role-spoof match is an instruction there (D-023). Visible text keeps the §8.4 bar.
     const addressedKind = (m: InstructionMatch) => m.kind === 'ai-addressed' || m.kind === 'role-spoof';
-    const hiddenAddressed = !VISIBLE_LIKE.has(segment.channel) && active.some((m) => addressedKind(m) && m.weight >= 2);
+    // Text collapsed until a reader clicks (expand, collapsed code) counts as hidden here too (V-179).
+    const shown = VISIBLE_LIKE.has(segment.channel) && !segment.context.inExpand;
+    const hiddenAddressed = !shown && active.some((m) => addressedKind(m) && m.weight >= 2);
     const iRule = strong.length > 0 || paired.size > 0 || hiddenAddressed;
-    const aiAddressed = VISIBLE_LIKE.has(segment.channel) && active.some((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof');
+    const aiAddressed = shown && active.some((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof');
     // Visible text that is itself an instruction to an AI keeps its "addressed to AI" signal even when I_RULE fires,
     // and a visible weight-3 override counts as addressed (D-022). Without this, visible injections fall to SAFE.
-    const addressedAnchor = VISIBLE_LIKE.has(segment.channel) && iRule
+    const addressedAnchor = shown && iRule
       ? active.find((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof' || (m.kind === 'override' && m.weight === 3))
       : undefined;
 
