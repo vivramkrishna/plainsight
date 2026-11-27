@@ -24,12 +24,17 @@ _Last updated: 2026-11-27 by Claude. Single source of truth for resuming work wi
 - 964 tests pass, and the holdout gate is unchanged. No benign corpus case rates as hidden text.
 - Verified live (V-177): a new hidden-statement page in ITS (Quarantine) was restricted and labelled, and got the notice comment. ITS was set back to Warn afterwards.
 
-**Codex F1 is running (27 Nov, about 06:45):**
-- worktree `~/Work/code/plainsight-codex`, branch `codex/f1-hidden-facts`, gpt-6-astra, medium effort;
-- prompt in the session scratchpad `codex/f1.md`;
-- scope: 12–16 dev-split corpus cases for hidden statements, plus their benign twins; docs (MANUAL-TESTS, THREAT-MODEL, JUDGES/README/submission wording).
-- Claude reviews, reruns the suite, and merges.
-- Usage: on 23 Nov Codex's weekly window was 78% used, resetting 28 Nov 21:51 IST. So only one run at a time until then.
+**Codex F1 is merged (`1b958dd`, then fixes in `4e972ef`):**
+- 14 dev cases c-0499…c-0512: 10 hidden-statement attacks, 4 hard benign twins.
+- Dev rules 363 cases, 0 failures, hard-benign false positives 0/52. The holdout gate is unchanged.
+- Docs:
+  - MANUAL-TESTS 49–51 (50 passed, V-177);
+  - THREAT-MODEL T25;
+  - README, JUDGES and submission pitch now say "Rovo repeats hidden statements".
+- Claude restored the public RovoBlast/CSA citations that Codex had dropped.
+- Local run: 964 tests pass.
+- **Open gap from F1:** a hidden false statement in **image alt text** (c-0508) rates SAFE. D2.METADATA is info-only without an instruction, so D-030 doesn't cover it. It is unknown whether Rovo reads alt text. Next: test that live first; then decide whether alt text that contradicts the page should rate SUSPICIOUS (watch false positives on descriptive alt text).
+- Codex usage at 06:40, 27 Nov: 5-hour window 17%, weekly window **81%** (resets 28 Nov 21:51 IST). Next Codex run only after that reset, unless it's tiny.
 
 **Pitch change:** lead with hidden *facts* changing Rovo's answers. "Prompt injection" alone isn't enough: Rovo already resists the obvious kind.
 
@@ -65,7 +70,7 @@ _Last updated: 2026-11-27 by Claude. Single source of truth for resuming work wi
 
 **Rivals (GitHub recheck 27 Nov, 199 new repos):** no new direct rival. Several apps now list "prompt-injection defense" as a feature for their own agent, so lead the pitch with *hidden* text and the reusable skill. Details: `~/Work/code/codegeist/github_research/codegeist-2026-github-update-2026-11-27.md`.
 
-**Recommended next action:** review and merge Codex F1, then re-run Guard on a hidden statement to check the new copy, then record the video around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked).
+**Recommended next action:** live-test whether Rovo reads hidden alt-text statements (c-0508 gap), then record the video around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked). Guard copy re-checked live (V-178).
 
 **Latest (2026-11-23):** Live agent testing on demo site `one-atlas-xqoh` all **PASSED**.
 - **V-171** (manual test 33): Guard on flagged "Office update this week" — warns, quotes the hidden span, "I did not
