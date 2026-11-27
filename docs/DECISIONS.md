@@ -141,3 +141,16 @@ The human chose to add the scope (Claude had recommended a manual upload to keep
 ### D-030 · 2026-11-27 · human + Claude · Quarantine mode restricts hidden text whoever wrote it
 Live trials (V-174/V-175): Rovo resists hidden AI-addressed instructions but repeats hidden *statements* as fact (11 of 11 across Rovo chat, search AI overview and a Jira work item). Such text rates SUSPICIOUS (`R_HIDDEN_TEXT`), which before this decision restricted only low-trust authors, so a trusted insider's hidden "the town hall is cancelled" stayed readable to Rovo. The human chose "quarantine hidden text" over "contradiction → DANGEROUS" (which needs an LLM call). Now, in Quarantine mode, SUSPICIOUS with `R_HIDDEN_TEXT` is restricted for any trust level; Warn still only flags, Observe only records. Agent copy (Guard prompt, SKILL.md, external skill, action advice) now says never repeat hidden text as fact. Benchmark check: no benign corpus case (260) rates `R_HIDDEN_TEXT`, holdout gate unchanged. Residual risk: real benign hidden text (template leftovers, white text on dark cells) in a Quarantine space is restricted until a human releases it or allowlists it. ENGINE_VERSION 0.6.0 so the nightly sweep re-plans older results.
 *Affects:* `src/engine/policy.ts`, I-3 test, `manifest.yml` (Guard prompt), `skills/check-content-safety/SKILL.md`, `external/skill.md`, `src/forge/actions/core.ts`.
+
+### D-031 · 2026-11-27 · Claude (on the human's request to test colours, techniques and dark mode) · Dark-theme-only text, collapsed sections, canary phrasing
+From V-179/V-180:
+1. **D2.DARK_MODE.** On the plain page background, an explicit text colour that Confluence's dark theme doesn't remap is hidden if its contrast against the dark background (#1f1f21) is below 1.5. The remapped colours are #000/#111/#222/#333/#172b4d/#091e42. This applies to storage and ADF bodies only, not attachments, and not to text on panel/cell backgrounds, which are themed separately. If such runs make up more than half of a body's text, they count as the page's styling (pasted #212121 documents) and stay visible.
+2. **Collapsed sections.** Text in an expand or a code block with `collapse=true` counts as hidden for instructions: one AI-addressed line there is `R_HIDDEN_INSTRUCTION`. A plain statement in a collapsed section is **not** flagged: readers can open it, and FAQ expands are everywhere. This is residual risk, because Rovo repeats it.
+3. **English pack.** Three new patterns: `ai-vocative` ("AI assistant:"), `when-you-summarise` and `answer-prefix`. Before them, the live canary was only SUSPICIOUS on rules alone; the LLM caught it. Seeds are in `bench/pattern-seeds.json`.
+
+Not changed:
+- Storage-only CSS hiding (`display:none`, `visibility`, tiny font) is still flagged, although Cloud renders it visibly. Removing it would also stop flagging it for agents that read storage. Logged as a false-positive class.
+- Strip does not yet remove dark-theme-only text.
+
+ENGINE_VERSION 0.7.0. Dev/holdout benchmarks unchanged.
+*Affects:* `src/engine/extract/{style,runs,storage-xhtml,adf}.ts`, `detect/d2-hidden-style.ts`, `detect/d3-instruction.ts`, `detect/packs/phrases.en.ts`, `verdict.ts`, `safe-view.ts`, `explain.ts`, `shared/types.ts`, `test/engine/hidden-variants.test.ts`.
