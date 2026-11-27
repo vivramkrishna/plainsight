@@ -1,7 +1,7 @@
 # Plainsight
 
-**Plainsight finds hidden instructions planted in Confluence pages, comments, attachments and Jira work items before Rovo
-and other AI agents act on them.** It shows the owner the exact decoded hidden text, quarantines the content, and gives
+**Plainsight finds hidden text planted in Confluence pages, comments, attachments and Jira work items before Rovo
+and other AI agents use it.** It shows the owner the exact decoded hidden text, quarantines the content, and gives
 every agent a `check-content-safety` skill to call before it reads anything.
 
 > **Permissions decide what Rovo can read. Nothing decides whether what it reads is safe to follow.**
@@ -10,16 +10,13 @@ A Forge app for Atlassian Codegeist 2026 (Apps for Business Teams). Runs on Atla
 
 ## The problem
 
-A page can carry text a person never sees but an AI reads in full: white-on-white text, invisible Unicode tag characters
-that spell out ASCII, zero-width characters, editor-only placeholders, image alt text, encoded blobs. In 2026 researchers
-showed Rovo following such instructions and leaking Jira and Confluence data:
+A page can carry text a person never sees but an AI reads: white-on-white text, invisible Unicode, editor-only
+placeholders and image alt text. The text need not tell an assistant what to do: it can simply state something false.
 
-- Varonis, RovoBlast: https://www.varonis.com/blog/rovoblast
-- Cloud Security Alliance research note (Aug 2026): https://labs.cloudsecurityalliance.org/research/csa-research-note-atlassian-rovo-prompt-injection-data-exfil/
-- PointGuard AI incident write-up: https://www.pointguardai.com/ai-security-incidents/rovoblast-turns-enterprise-ai-search-into-data-exfiltration
-
-Anyone who can edit a page (a contractor, a guest, a JSM customer, a compromised account) can plant instructions that every
-reader's agent will see.
+In our 27 November trials, Rovo resisted hidden instructions but repeated hidden false statements as fact **11 of 11**
+times across Confluence Rovo chat, Search AI overview and one Jira work item. These are small, repeated trials of a few
+payloads, not a general success rate. Plainsight Guard gave the safe-view summary in 3 of 3 checks.
+See [V-174–V-176](docs/VERIFY-LOG.md). A trusted insider with edit access can plant such statements too.
 
 ## What it does
 
@@ -75,7 +72,9 @@ Rovo agents / MCP ─▶ actions ─▶ fetch asUser ─▶ ENGINE ─▶ verdic
 
 **Verdict:** deterministic ordered rules. *Hidden instruction* (DANGEROUS) needs two signals: a hidden, exfiltration or
 obfuscation signal plus an instruction (smuggled invisible-Unicode text alone qualifies). In a Quarantine space, DANGEROUS
-content is restricted, and so is *Needs a look* (SUSPICIOUS) content from a low-trust author such as a guest or customer. "The model proposes, the gate decides." Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+content is restricted, and so is *Needs a look* (SUSPICIOUS) content with `R_HIDDEN_TEXT`, whoever wrote it (D-030),
+or from a low-trust author such as a guest or customer. Benign hidden text can therefore require human release or a
+version-specific allowlist entry. "The model proposes, the gate decides." Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Trust boundary and privacy
 

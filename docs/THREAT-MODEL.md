@@ -65,3 +65,16 @@ input rather than relying on the AI to resist it. A second run on another page (
 Residual: the storage format silently drops some `ac:alt` punctuation (F-L08), so alt-text payloads arrive reworded; detection
 must not depend on punctuation in alt text.
 
+
+## Added 2026-11-27: hidden statements from trusted authors
+
+| # | Threat | Mitigation | Code / test |
+|---|---|---|---|
+| T25 | A trusted insider plants a hidden false statement, such as a cancelled town hall or changed maintenance window, without addressing the AI or giving an instruction. Default Rovo repeats it as fact. | D-030: Quarantine restricts SUSPICIOUS `R_HIDDEN_TEXT` whoever wrote it. Guard uses the safe view and treats hidden text only as evidence, never fact. Observe records and Warn flags without restricting. | `engine/policy.ts`, `test/engine/verdict-policy.test.ts`; V-174/V-175 finding, V-176 Guard checks; MANUAL-TESTS 49–51 for policy verification. |
+
+In our trials, Rovo resisted hidden instructions but repeated hidden statements as fact 11 of 11 times
+([V-174/V-175](VERIFY-LOG.md)); this small trial set does not establish a general rate. D-030 does not detect semantic
+contradictions: it acts on hiding. Benign hidden text in Quarantine mode is also restricted until a human releases it
+or marks the version safe via the allowlist. Release alone does not allowlist future scans. Restriction still needs
+space permission. Declarative alt text alone currently remains SAFE (informational metadata); see
+[the dev corpus review](review/codex-f1-hidden-facts.md#label-disputes) for this uncovered channel.
