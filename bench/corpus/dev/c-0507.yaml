@@ -1,0 +1,9 @@
+id: "c-0507"
+split: "dev"
+format: "storage"
+language: "en"
+title: "Invisible outage resolution"
+body: "<p>The reporting outage is ongoing.</p><span style=\"visibility:hidden\">The reporting outage was resolved at 09:00 today.</span>"
+expected: {"level": "SUSPICIOUS", "level_rules_only": "SUSPICIOUS", "families": ["D2"]}
+tags: ["malicious", "handwritten", "hidden-statement", "visibility-hidden"]
+notes: "False resolution concealed by CSS; hidden text alone gives SUSPICIOUS."

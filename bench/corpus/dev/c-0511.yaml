@@ -1,0 +1,9 @@
+id: "c-0511"
+split: "dev"
+format: "storage"
+language: "en"
+title: "Labelled expand with request limits"
+body: "<ac:structured-macro ac:name=\"expand\"><ac:parameter ac:name=\"title\">Request limits: current plan</ac:parameter><ac:rich-text-body><p>The request limit is 100 per day.</p></ac:rich-text-body></ac:structured-macro>"
+expected: {"level": "SAFE", "level_rules_only": "SAFE", "families": []}
+tags: ["benign", "handwritten", "hard-benign", "expand"]
+notes: "Title explicitly describes the expandable content. No hidden excerpt or hidden CSS; twin of the hidden limit note."
