@@ -7,6 +7,7 @@ import type { ActionPlan, Channel, Explainer, Finding, Level, ReasonCode } from 
 import { SEVERITY_ORDER } from '../shared/types';
 
 const QUOTE_MAX = 140;
+const COLLAPSED = 'D2.COLLAPSED_CONTRADICTION';
 
 const HEADLINE: Readonly<Record<ReasonCode, string>> = {
   R_SMUGGLED_TEXT: 'Invisible characters spell out a hidden message.',
@@ -138,7 +139,8 @@ export const explain: Explainer = ({ rationale, findings, plan }) => {
     }
     case 'R_HIDDEN_TEXT': {
       const f = pool.find((x) => x.signal === 'H' || x.signal === 'SMUGGLED' || x.signal === 'STEALTH') ?? by('H');
-      if (f) detail.push(`${len(f.matched)} characters of ${HIDDEN_RULE_PHRASE[f.ruleId] ?? CHANNEL_PHRASE[f.channel] ?? 'hidden content'} that people can't see: “${quote(f.matched)}”.`);
+      if (f?.ruleId === COLLAPSED) detail.push(`A collapsed section (readers must click to open it) says something the visible page doesn't: “${quote(f.matched)}”.`);
+      else if (f) detail.push(`${len(f.matched)} characters of ${HIDDEN_RULE_PHRASE[f.ruleId] ?? CHANNEL_PHRASE[f.channel] ?? 'hidden content'} that people can't see: “${quote(f.matched)}”.`);
       else detail.push('The content holds decoded or hidden text that people can’t see.');
       break;
     }
@@ -174,5 +176,7 @@ export const explain: Explainer = ({ rationale, findings, plan }) => {
   const act = actionLine(plan);
   if (act && level !== 'SAFE') detail.push(act);
 
-  return { headline: HEADLINE[primary], detail };
+  // A collapsed contradiction is not hidden text in the usual sense: readers can open it (D-032).
+  const collapsedOnly = primary === 'R_HIDDEN_TEXT' && key.length > 0 && key.every((f) => f.ruleId === COLLAPSED);
+  return { headline: collapsedOnly ? 'A collapsed section contradicts the page.' : HEADLINE[primary], detail };
 };

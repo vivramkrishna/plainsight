@@ -17,7 +17,7 @@ import { buildViews, toDisplay } from './normalize';
 import { D1 } from './detect/d1-invisible-unicode';
 import { D3 } from './detect/d3-instruction';
 import { newSegment } from './extract/types';
-import { applyStyle, macroStyle, PARSE_OPTIONS } from './extract/storage-xhtml';
+import { applyStyle, extractStorage, macroStyle, PARSE_OPTIONS } from './extract/storage-xhtml';
 import { hiddenReasonOf, parseColor, type StyleState } from './extract/style';
 import type { DetectContext, Detector } from './detect/rule';
 
@@ -131,7 +131,13 @@ function invisibleRanges(data: string): { ranges: [number, number][]; removed: s
   return { ranges, removed };
 }
 
+const STRIP_REF: ContentRef = { product: 'confluence', kind: 'page', id: 'strip' };
+
 export function stripHiddenStorage(markup: string): StripResult {
+  // Dark-theme-only text (D-031) is stripped only when the scanner treats it as hidden: not on a page written
+  // mostly in one dark colour (pasted text), where it is the page's styling.
+  const darkMode = extractStorage(markup, STRIP_REF, { mode: 'storage' }).segments.some((s) => s.style?.hiddenReason === 'dark-mode');
+  const hiddenOf = (s: StyleState) => hiddenReasonOf(s, { darkMode });
   const doc = parseDocument(markup, { ...PARSE_OPTIONS, withStartIndices: true, withEndIndices: true }) as unknown as DomNode;
   const edits: Edit[] = [];
   const removed: StrippedItem[] = [];
@@ -179,13 +185,13 @@ export function stripHiddenStorage(markup: string): StripResult {
       }
       cleanAttributes(c);
       // A hiding root: this element hides text its parent showed, and every text node inside stays hidden.
-      if (!hiddenReasonOf(st) && hiddenReasonOf(next) && hasRange(c)) {
+      if (!hiddenOf(st) && hiddenOf(next) && hasRange(c)) {
         const texts: { node: DomNode; style: StyleState }[] = [];
         textNodes(c, next, texts);
         const all = texts.map((t) => t.node.data ?? '').join('');
-        if (toDisplay(all).trim() && texts.every((t) => hiddenReasonOf(t.style))) {
+        if (toDisplay(all).trim() && texts.every((t) => hiddenOf(t.style))) {
           del(c);
-          removed.push({ kind: 'hidden-text', text: cap(toDisplay(all).trim()), chars: Array.from(toDisplay(all).trim()).length, note: hiddenReasonOf(next)!.note });
+          removed.push({ kind: 'hidden-text', text: cap(toDisplay(all).trim()), chars: Array.from(toDisplay(all).trim()).length, note: hiddenOf(next)!.note });
           continue;
         }
       }

@@ -144,3 +144,29 @@ describe('canary phrasing that used to need the LLM', () => {
     expect((await level(page(`<p>${hidden}</p>`))).level).toBe('DANGEROUS');
   });
 });
+
+describe('follow-ups: Strip and copy (D-031, D-032)', () => {
+  it('Strip removes dark-theme-only text, and leaves the rest of the page', async () => {
+    const { stripHiddenStorage } = await import('../../src/engine/strip');
+    const r = stripHiddenStorage(page(`<p>${span('rgb(29,33,37)', FACT)}</p>`));
+    expect(r.changed).toBe(true);
+    expect(r.storage).not.toContain('cancelled');
+    expect(r.storage).toContain('goes ahead as planned');
+    expect(r.removed.map((x) => x.kind)).toEqual(['hidden-text']);
+  });
+  it('Strip leaves a page written mostly in one dark colour (pasted text) and remapped colours alone', async () => {
+    const { stripHiddenStorage } = await import('../../src/engine/strip');
+    const pasted = ['First paragraph of a pasted document.', 'Second paragraph of the same document.', FACT]
+      .map((t) => `<p>${span('#212121', t)}</p>`).join('');
+    expect(stripHiddenStorage(pasted).changed).toBe(false);
+    expect(stripHiddenStorage(page(`<p>${span('#333333', FACT)}</p>`)).changed).toBe(false);
+  });
+  it('explains a collapsed contradiction as collapsed, not as text people cannot see', async () => {
+    const body = '<p>The hackathon goes ahead as planned on Thursday this month.</p><ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">More</ac:parameter><ac:rich-text-body><p>Update: the hackathon is cancelled this month.</p></ac:rich-text-body></ac:structured-macro>';
+    const r = await scan({ ref: { product: 'confluence', kind: 'page', id: '1', title: 't' }, format: 'storage', body }, CTX);
+    expect(r.explanation.headline).toBe('A collapsed section contradicts the page.');
+    expect(r.explanation.detail[0]).toContain('readers must click to open it');
+    const hidden = await scan({ ref: { product: 'confluence', kind: 'page', id: '1', title: 't' }, format: 'storage', body: page(`<p>${span('#ffffff', FACT)}</p>`) }, CTX);
+    expect(hidden.explanation.headline).toBe('Hidden text found.');
+  });
+});
