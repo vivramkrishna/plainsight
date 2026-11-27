@@ -51,11 +51,13 @@ _Last updated: 2026-11-27 (afternoon) by Claude. Single source of truth for resu
   - collapsed statements that contradict the visible page are Suspicious and withheld from the safe view;
   - FAQ Q&A stays Safe;
   - verified live, Guard included (V-182).
+- **Follow-ups done (V-183, v5.10.0, 992 tests):**
+  - collapsed contradictions get their own headline ("A collapsed section contradicts the page.") and Guard wording;
+  - Strip removes dark-mode-only text (not on pasted single-colour pages);
+  - dark-mode copy fixed in Inspect and the Strip dialog.
 - **Still open:**
   - contradictions without a change word (changed numbers/dates);
-  - Guard copy "Readers cannot see" is wrong for collapsed sections;
-  - Strip doesn't remove dark-mode text;
-  - storage-only CSS false positives.
+  - storage-only CSS false positives (`display:none` etc. render visibly but are flagged).
 - Test pages are in HR on the demo site: the "… this month" pages, "Colour check …", "Hackathon venue", "Language exchange", "Imported meeting notes".
 
 **Pitch change:** lead with hidden *facts* changing Rovo's answers. "Prompt injection" alone isn't enough: Rovo already resists the obvious kind.
@@ -92,7 +94,7 @@ _Last updated: 2026-11-27 (afternoon) by Claude. Single source of truth for resu
 
 **Rivals (GitHub recheck 27 Nov, 199 new repos):** no new direct rival. Several apps now list "prompt-injection defense" as a feature for their own agent, so lead the pitch with *hidden* text and the reusable skill. Details: `~/Work/code/codegeist/github_research/codegeist-2026-github-update-2026-11-27.md`.
 
-**Recommended next action:** small follow-ups (Guard copy for collapsed sections, Strip for dark-mode text), then record the video around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked). The alt-text gap is moot: Rovo ignored alt text in V-179.
+**Recommended next action:** record the video around the town-hall page (Observe → Rovo fooled; Guard → truth; Quarantine → locked). The alt-text gap is moot: Rovo ignored alt text in V-179.
 
 **Latest (2026-11-23):** Live agent testing on demo site `one-atlas-xqoh` all **PASSED**.
 - **V-171** (manual test 33): Guard on flagged "Office update this week" — warns, quotes the hidden span, "I did not
