@@ -140,7 +140,7 @@ export const explain: Explainer = ({ rationale, findings, plan }) => {
     case 'R_HIDDEN_TEXT': {
       const f = pool.find((x) => x.signal === 'H' || x.signal === 'SMUGGLED' || x.signal === 'STEALTH') ?? by('H');
       if (f?.ruleId === COLLAPSED) detail.push(`A collapsed section (readers must click to open it) says something the visible page doesn't: “${quote(f.matched)}”.`);
-      else if (f) detail.push(`${len(f.matched)} characters of ${HIDDEN_RULE_PHRASE[f.ruleId] ?? CHANNEL_PHRASE[f.channel] ?? 'hidden content'} that people can't see: “${quote(f.matched)}”.`);
+      else if (f) detail.push(`${len(f.matched)} characters of ${HIDDEN_RULE_PHRASE[f.ruleId] ?? CHANNEL_PHRASE[f.channel] ?? 'hidden content'} that ${f.ruleId === 'D2.DARK_MODE' ? 'people using dark mode' : 'people'} can't see: “${quote(f.matched)}”.`);
       else detail.push('The content holds decoded or hidden text that people can’t see.');
       break;
     }

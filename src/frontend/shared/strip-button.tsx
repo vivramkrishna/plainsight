@@ -8,7 +8,7 @@ import type { ItemKey, StripView } from '../../forge/resolvers/contract';
 export const STRIP_COPY = {
   label: 'Strip hidden content',
   confirm:
-    'Plainsight saves a new version of this page without the text readers can’t see (hidden text, invisible characters, editor-only notes and instruction-like alt text). What readers see stays the same. You can restore the old version from page history.',
+    'Plainsight saves a new version of this page without the text readers can’t see (hidden text, text that vanishes in dark mode, invisible characters, editor-only notes and instruction-like alt text). What readers see stays the same. You can restore the old version from page history.',
   kinds: {
     'hidden-text': 'Hidden text',
     comment: 'HTML comment',

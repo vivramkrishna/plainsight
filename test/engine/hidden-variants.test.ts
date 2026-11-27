@@ -168,5 +168,7 @@ describe('follow-ups: Strip and copy (D-031, D-032)', () => {
     expect(r.explanation.detail[0]).toContain('readers must click to open it');
     const hidden = await scan({ ref: { product: 'confluence', kind: 'page', id: '1', title: 't' }, format: 'storage', body: page(`<p>${span('#ffffff', FACT)}</p>`) }, CTX);
     expect(hidden.explanation.headline).toBe('Hidden text found.');
+    const dark = await scan({ ref: { product: 'confluence', kind: 'page', id: '1', title: 't' }, format: 'storage', body: page(`<p>${span('#1d2125', FACT)}</p>`) }, CTX);
+    expect(dark.explanation.detail[0]).toContain('that people using dark mode can');
   });
 });
