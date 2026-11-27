@@ -154,3 +154,18 @@ Not changed:
 
 ENGINE_VERSION 0.7.0. Dev/holdout benchmarks unchanged.
 *Affects:* `src/engine/extract/{style,runs,storage-xhtml,adf}.ts`, `detect/d2-hidden-style.ts`, `detect/d3-instruction.ts`, `detect/packs/phrases.en.ts`, `verdict.ts`, `safe-view.ts`, `explain.ts`, `shared/types.ts`, `test/engine/hidden-variants.test.ts`.
+
+### D-032 · 2026-11-27 · human + Claude · Collapsed statements: flag only when they contradict the visible page
+V-179: Rovo repeats statements from collapsed expands and collapsed code. Flagging all collapsed text would hit every FAQ, so the human chose "only with contradiction". New document detector `D2.COLLAPSED_CONTRADICTION` (`src/engine/detect/d2-collapsed.ts`, deterministic, no LLM) flags a collapsed segment (signal H, high → SUSPICIOUS `R_HIDDEN_TEXT`; D-030 quarantines it in Quarantine mode) when it:
+1. contains a change word (cancelled, postponed, rescheduled, moved to, no longer, not required, closed, suspended, withdrawn, replaced by, superseded, revoked …) that the visible text doesn't contain;
+2. shares a content word (4+ letters, not a filler word) with the visible text;
+3. has no '?' (Q&A FAQs are skipped).
+
+The safe view withholds the passage, which is listed as "collapsed section contradicting the page".
+
+Known limits:
+- Contradictions without a listed change word (e.g. a changed number or date) are missed.
+- One shared word can catch unrelated "closed/withdrawn" details on the same subject.
+- An LLM contradiction check would be more precise but costs budget.
+
+Dev/holdout benchmarks unchanged (0/52 hard-benign FP). ENGINE_VERSION 0.8.0.
