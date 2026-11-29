@@ -81,7 +81,10 @@ async function labelsFor(req: Requester, kind: 'pages' | 'blogposts', id: string
 export function siteUrl(baseUrl: string | undefined, webui: string | undefined): string | undefined {
   if (!webui) return undefined;
   if (/^https?:\/\//.test(webui)) return webui;
-  return baseUrl ? `${baseUrl.replace(/\/$/, '')}${webui.startsWith('/wiki') ? '' : '/wiki'}${webui}` : undefined;
+  if (!baseUrl) return undefined;
+  // The base may be the site root or already end in /wiki (v2 `_links.base`, scan-service), never both (V-190).
+  const base = baseUrl.replace(/\/$/, '');
+  return `${base}${base.endsWith('/wiki') || webui.startsWith('/wiki') ? '' : '/wiki'}${webui}`;
 }
 
 /** Fetch a Confluence item for scanning. Read failures come back as RawContent.readError (→ UNKNOWN, I-11). */
