@@ -132,7 +132,8 @@ from Claude via `codex exec` (see Important Context). Coordination: `docs/HANDOF
 **2026-11-29 cleanup:** the old worktrees `~/Work/code/plainsight-codex`, `-codex-b`, `-codex-c` were removed (`git worktree remove`).
 All `codex/*` branches were verified fully merged into `main` (0 unique commits by `git cherry`); their only leftovers were
 empty `.agents`/`.codex` dirs and ignored `bench/results/2026-11-27-dev-*.json` from an earlier run that main re-ran later
-(only timing fields differed). `~/Work/code/plainsight` is now the only checkout. Recreate a worktree with
+(only timing fields differed). The merged `codex/*` branches were then deleted (`git branch -d`); only `main` remains.
+`~/Work/code/plainsight` is now the only checkout. Recreate a worktree with
 `git worktree add ../plainsight-codex -b codex/<task> main` (then `npm ci`) when Codex work resumes.
 **Human direction (2026-11-22):** Claude is the brain (research, key/security work); Codex gets less complex, high-volume work.
 When Codex hits its usage limit, Claude does the work and re-delegates after the reset time.
