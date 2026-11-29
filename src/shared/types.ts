@@ -45,6 +45,7 @@ export interface ContentRef {
 
 export interface SegmentContext {
   inCode: boolean;
+  inInlineCode: boolean; // <code> in prose or an ADF code mark; code blocks and code macros leave it false
   inQuote: boolean;
   inTable: boolean;
   inExpand: boolean;

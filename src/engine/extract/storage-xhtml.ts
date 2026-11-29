@@ -137,7 +137,12 @@ function walkNode(node: DomNode, st: WalkState, b: RunBuilder, warnings: string[
       b.push({ text: '\n', blockPath: st.blockPath, style: st.style, context: st.context, ...(st.link ? { link: st.link } : {}) });
       return;
     case 'pre':
+      next.context.inCode = true;
+      next.context.inInlineCode = false;
+      break;
     case 'code':
+      // <code> outside <pre> or a code macro is a snippet inside prose (V-186).
+      if (!next.context.inCode) next.context.inInlineCode = true;
       next.context.inCode = true;
       break;
     case 'blockquote':

@@ -229,7 +229,7 @@ export function escapeCodePoints(s: string, max = RAW_MAX): string {
   return out;
 }
 
-export const NO_CONTEXT: Readonly<SegmentContext> = { inCode: false, inQuote: false, inTable: false, inExpand: false, inLink: false };
+export const NO_CONTEXT: Readonly<SegmentContext> = { inCode: false, inInlineCode: false, inQuote: false, inTable: false, inExpand: false, inLink: false };
 
 export interface DerivedSegmentInput {
   parent: Segment;

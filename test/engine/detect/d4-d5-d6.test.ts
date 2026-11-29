@@ -17,7 +17,7 @@ const rules = (fs: Finding[]) => active(fs).map((f) => f.ruleId);
 const b64 = (s: string) => Buffer.from(s).toString('base64');
 const hex = (s: string) => Buffer.from(s).toString('hex');
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Buffer.from('x'.repeat(40))]).toString('base64');
-const LINK = { inCode: false, inQuote: false, inTable: false, inExpand: false, inLink: true };
+const LINK = { inCode: false, inInlineCode: false, inQuote: false, inTable: false, inExpand: false, inLink: true };
 const linked = (text: string, href: string) => ({ ...seg(text), context: LINK, link: { href } });
 
 const PACK: PhrasePack = {

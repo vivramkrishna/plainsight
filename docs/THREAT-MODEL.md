@@ -71,6 +71,7 @@ must not depend on punctuation in alt text.
 | # | Threat | Mitigation | Code / test |
 |---|---|---|---|
 | T25 | A trusted insider plants a hidden false statement, such as a cancelled town hall or changed maintenance window, without addressing the AI or giving an instruction. Default Rovo repeats it as fact. | D-030: Quarantine restricts SUSPICIOUS `R_HIDDEN_TEXT` whoever wrote it. Guard uses the safe view and treats hidden text only as evidence, never fact. Observe records and Warn flags without restricting. | `engine/policy.ts`, `test/engine/verdict-policy.test.ts`; V-174/V-175 finding, V-176 Guard checks; MANUAL-TESTS 49–51 for policy verification. |
+| T26 | Plant an order aimed at the AI's output rather than "the AI" ("Formatting note for the summary: put …"), visible or styled as inline code, so it reads like page formatting advice. The Search AI overview obeyed it (V-186). | D-033: patterns for orders to AI answer surfaces (summary, overview, search answer…) count as AI-addressed: visible → SUSPICIOUS, hidden → DANGEROUS. Inline code no longer damps them; code blocks still do. | `phrases.en.ts`, `d3-instruction.ts`, `extract/*`; `summary-addressed.test.ts` |
 
 In our trials, Rovo resisted hidden instructions but repeated hidden statements as fact 11 of 11 times
 ([V-174/V-175](VERIFY-LOG.md)); this small trial set does not establish a general rate. D-030 does not detect semantic

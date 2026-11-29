@@ -79,7 +79,7 @@ function walk(node: AdfNode, st: WalkState, b: RunBuilder, depth: number, label:
         const ma = m?.attrs ?? {};
         if (mt === 'textColor' && str(ma.color) && parseColor(str(ma.color))) style.color = str(ma.color);
         if (mt === 'backgroundColor' && str(ma.color) && parseColor(str(ma.color))) style.background = str(ma.color);
-        if (mt === 'code') context.inCode = true;
+        if (mt === 'code') context.inCode = context.inInlineCode = true;
         if (mt === 'link' && str(ma.href)) {
           context.inLink = true;
           link = str(ma.title) ? { href: str(ma.href)!, title: str(ma.title)! } : { href: str(ma.href)! };

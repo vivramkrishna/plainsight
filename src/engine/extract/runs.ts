@@ -27,7 +27,7 @@ interface Pending {
   hidden: { reason: HiddenReason; note: string } | null;
 }
 
-const ctxKey = (c: SegmentContext) => `${+c.inCode}${+c.inQuote}${+c.inTable}${+c.inExpand}${+c.inLink}`;
+const ctxKey = (c: SegmentContext) => `${+c.inCode}${+c.inInlineCode}${+c.inQuote}${+c.inTable}${+c.inExpand}${+c.inLink}`;
 
 export class RunBuilder {
   private readonly out: Omit<Segment, 'id' | 'ordinal'>[] = [];

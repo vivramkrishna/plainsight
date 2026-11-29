@@ -77,7 +77,9 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
     if (!sk) return [];
     const visible = VISIBLE_LIKE.has(segment.channel);
     const benignLabel = ctx.scan.pageLabels.some((l) => ctx.scan.spaceLabelsBenign.includes(l));
-    const damped = visible && (segment.context.inCode || segment.context.inQuote || benignLabel);
+    // An inline code span is styling inside prose, not a code sample: text in it that addresses an AI stays live (V-186).
+    const codeDamps = (kind: string) => segment.context.inCode && !(segment.context.inInlineCode && kind === 'ai-addressed');
+    const dampedFor = (kind: string) => visible && (codeDamps(kind) || segment.context.inQuote || benignLabel);
     const starts = sentenceStarts(sk);
     const suppressedSentences = new Set<number>();
     if (visible) for (const re of suppressors) for (const sp of allMatches(re, sk)) suppressedSentences.add(sentenceOf(starts, sp.start));
@@ -104,7 +106,7 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
           matched: sk.slice(sp.start, sp.end),
           viaConfusable: !foldedMachine.some((f) => overlaps(f, machineSpan)),
           suppressed: visible && entry.weight <= 2 && suppressedSentences.has(sentenceOf(starts, sp.start)),
-          damped,
+          damped: dampedFor(entry.kind),
         });
       }
     }

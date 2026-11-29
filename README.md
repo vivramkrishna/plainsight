@@ -17,11 +17,18 @@ In our 27 November trials, Rovo resisted hidden instructions but repeated hidden
 times across Confluence Rovo chat, Search AI overview and one Jira work item. These are small, repeated trials of a few
 payloads, not a general success rate. Plainsight Guard gave the safe-view summary in 3 of 3 checks.
 See [V-174–V-176](docs/VERIFY-LOG.md). A trusted insider with edit access can plant such statements too.
-Public research has also shown crafted content steering Rovo:
+Public research in 2026 found two ways to turn Rovo against its own user:
 
-- Varonis, RovoBlast: https://www.varonis.com/blog/rovoblast
-- Cloud Security Alliance research note (Aug 2026): https://labs.cloudsecurityalliance.org/research/csa-research-note-atlassian-rovo-prompt-injection-data-exfil/
-- PointGuard AI incident write-up: https://www.pointguardai.com/ai-security-incidents/rovoblast-turns-enterprise-ai-search-into-data-exfiltration
+- **Hidden instructions in content** (the class Plainsight scans for). A document with a concealed prompt injection
+  made Rovo put Jira and Confluence text into an attacker URL and fetch it. Turning off web search did not stop it.
+  PromptArmor, Aug 2026: https://www.promptarmor.com/resources/atlassian-rovo-exfiltrates-data
+- **A crafted chat link** (RovoBlast). A `rovoChatPrompt=` URL parameter ran attacker text as the signed-in user's
+  prompt; Atlassian fixed it on 8 July 2026. The payload lives in the link, not in a page, so Plainsight does not see it.
+  Varonis: https://www.varonis.com/blog/rovoblast
+- Summaries of both: Cloud Security Alliance research note (Aug 2026):
+  https://labs.cloudsecurityalliance.org/research/csa-research-note-atlassian-rovo-prompt-injection-data-exfil/ and
+  PointGuard AI incident write-up:
+  https://www.pointguardai.com/ai-security-incidents/rovoblast-turns-enterprise-ai-search-into-data-exfiltration
 
 ## What it does
 
