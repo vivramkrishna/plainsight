@@ -127,8 +127,13 @@ The spec, work split and research live **outside this repo** in
 Never copy them in. Section numbers (§) below refer to BUILD-PLAN.md.
 
 Two agents: **Claude** (lead: research, spikes, security-critical engine, Forge runtime, contracts, review/merge) on `main`;
-**Codex** (volume work) in worktrees `~/Work/code/plainsight-codex`, `-codex-b`, `-codex-c` on `codex/*` branches, driven
+**Codex** (volume work) on `codex/*` branches in git worktrees, driven
 from Claude via `codex exec` (see Important Context). Coordination: `docs/HANDOFF.md`.
+**2026-11-29 cleanup:** the old worktrees `~/Work/code/plainsight-codex`, `-codex-b`, `-codex-c` were removed (`git worktree remove`).
+All `codex/*` branches were verified fully merged into `main` (0 unique commits by `git cherry`); their only leftovers were
+empty `.agents`/`.codex` dirs and ignored `bench/results/2026-11-27-dev-*.json` from an earlier run that main re-ran later
+(only timing fields differed). `~/Work/code/plainsight` is now the only checkout. Recreate a worktree with
+`git worktree add ../plainsight-codex -b codex/<task> main` (then `npm ci`) when Codex work resumes.
 **Human direction (2026-11-22):** Claude is the brain (research, key/security work); Codex gets less complex, high-volume work.
 When Codex hits its usage limit, Claude does the work and re-delegates after the reset time.
 
