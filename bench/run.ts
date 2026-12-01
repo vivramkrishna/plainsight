@@ -1,5 +1,5 @@
 // Bench runner (§16.2–16.4). Usage (npm scripts wrap these):
-//   node scripts/ts-run.mjs bench/run.ts [--split dev|holdout] [--strategy naive|rules|llm|all] [--check] [--root bench]
+//   node scripts/ts-run.mjs bench/run.ts [--split dev|holdout] [--strategy naive|rules|llm|all] [--check] [--cue-gate] [--root bench]
 // Writes bench/results/{date}-{split}-{strategy}.json and regenerates docs/BENCHMARK.md. `--check` enforces
 // bench/thresholds.json on the rules+LLM-cache strategy (CI runs it on holdout).
 
@@ -44,7 +44,7 @@ export function cachedLlm(root: string): LlmPort & { hits: number; misses: numbe
 /** The adversarial fake LLM (§16.1): always "no". Scanner attacks must not drop below rules-only with it. */
 export const sayNo: LlmPort = { classify: async (spans) => spans.map((s) => ({ id: s.id, directedAtAi: 'no', intent: 'none', evidence: '' })) };
 
-export async function runCases(cases: readonly BenchCase[], strategy: Strategy, root = 'bench'): Promise<{ rows: Outcome[]; llm?: { hits: number; misses: number } }> {
+export async function runCases(cases: readonly BenchCase[], strategy: Strategy, root = 'bench', opts: { cueGate?: boolean } = {}): Promise<{ rows: Outcome[]; llm?: { hits: number; misses: number } }> {
   const llm = strategy === 'llm' ? cachedLlm(root) : undefined;
   const rows: Outcome[] = [];
   for (const c of cases) {
@@ -53,7 +53,7 @@ export async function runCases(cases: readonly BenchCase[], strategy: Strategy, 
     let actual: Level;
     if (strategy === 'naive') actual = naiveLevel(c);
     else {
-      const r = await scan(toRaw(c), { ...CTX, llmEnabled: strategy === 'llm' }, { extractFile, ...(llm ? { llm } : {}) });
+      const r = await scan(toRaw(c), { ...CTX, llmEnabled: strategy === 'llm' }, { extractFile, ...(llm ? { llm } : {}), ...(opts.cueGate ? { llmCueGate: true } : {}) });
       actual = r.rationale.level;
       if (c.tags.includes('scanner-attack')) {
         const adv = await scan(toRaw(c), { ...CTX, llmEnabled: true }, { extractFile, llm: sayNo });
@@ -102,7 +102,7 @@ export async function main(args: string[]): Promise<number> {
   mkdirSync(join(root, 'results'), { recursive: true });
   const results: Record<string, { metrics: Metrics; failures: Outcome[]; llm?: { hits: number; misses: number } }> = {};
   for (const s of strategies) {
-    const { rows, llm } = await runCases(cases, s, root);
+    const { rows, llm } = await runCases(cases, s, root, { cueGate: args.includes('--cue-gate') });
     const metrics = computeMetrics(rows);
     const failures = rows.filter((r) => r.actual !== r.expected);
     results[s] = { metrics, failures, ...(llm ? { llm } : {}) };

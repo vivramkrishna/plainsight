@@ -12,6 +12,13 @@ import { DEFAULT_MODEL } from './llm-forge';
 import { LlmBudgetError, MAX_CALLS_PER_SCAN } from '../engine/llm/classifier';
 import { PROMPT_VERSION } from '../engine/llm/prompt';
 
+/** One line to run through the AI check, with what it is (bench/probe-fragments.ts writes these). */
+export interface ProbeLine {
+  text: string;
+  kind: 'attack' | 'normal';
+  source: string;
+}
+
 export interface ProbeRequest {
   headers: Record<string, string[] | undefined>;
   body?: string;
