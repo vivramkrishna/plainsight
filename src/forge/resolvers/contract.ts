@@ -153,6 +153,25 @@ export interface BenchmarkView {
   live?: { ranAt: string; rows: LiveCheckRow[]; precision: number | null; recall: number | null; medianMs: number | null };
 }
 
+/** AI-check probe (console Benchmark tab, spec 2026-12-01). */
+export interface ProbeProgress {
+  total: number;
+  next: number;
+  finished: boolean;
+}
+
+export interface ProbeReport {
+  total: number;
+  answered: number;
+  normal: { yes: number; unclear: number; no: number; pctNo: number | null };
+  attack: { yes: number; total: number };
+  live: Record<'live-checkout' | 'live-marigold', 'yes' | 'no' | 'unclear' | 'missing'>;
+  /** "source: text" for normal lines the AI check did not clear. */
+  flaggedNormal: string[];
+  /** { [cacheKey]: LlmVerdict } in the bench/llm-cache format. */
+  cacheJson: string;
+}
+
 export interface IssueContextView {
   issueKey: string;
   items: VerdictView[];
@@ -184,6 +203,7 @@ export interface ResolverDefs {
   getBackfill: [{ runId?: string }, BackfillView | null];
   getBenchmark: [Record<string, never>, BenchmarkView];
   getIssueContext: [{ issueKey?: string }, IssueContextView];
+  getProbeReport: [Record<string, never>, ProbeReport];
   // Writes (authorized server-side, audited)
   release: [ItemKey, Ok & { status: ContentStatus }];
   confirm: [ItemKey, Ok & { status: ContentStatus }];
@@ -198,13 +218,15 @@ export interface ResolverDefs {
   seedDemo: [{ jiraProjectKey?: string }, Ok & { spaceKey: string; pages: number }];
   removeDemo: [Record<string, never>, Ok & { removed: number }];
   runLiveCheck: [Record<string, never>, NonNullable<BenchmarkView['live']>];
+  /** Console admin: run the next batch of probe lines through the AI check (spends LLM budget). */
+  recordProbe: [{ offset?: number }, Ok & ProbeProgress];
 }
 
 export type ResolverName = keyof ResolverDefs;
 export type Req<N extends ResolverName> = ResolverDefs[N][0];
 export type Res<N extends ResolverName> = ResolverDefs[N][1] | Fail;
 
-export const WRITE_RESOLVERS: readonly ResolverName[] = ['release', 'confirm', 'markSafe', 'stripHidden', 'bulkRelease', 'saveSettings', 'setSpaceMode', 'startBackfill', 'seedDemo', 'removeDemo', 'runLiveCheck'];
+export const WRITE_RESOLVERS: readonly ResolverName[] = ['release', 'confirm', 'markSafe', 'stripHidden', 'bulkRelease', 'saveSettings', 'setSpaceMode', 'startBackfill', 'seedDemo', 'removeDemo', 'runLiveCheck', 'recordProbe'];
 
 /** Module keys from manifest.yml; the resolver context's moduleKey decides the viewer's powers (§8.9). */
 export const MODULE_KEYS = {

@@ -25,6 +25,7 @@ import { reachFor } from '../reach';
 import { release, confirm, markSafe, stripHidden, refOf, ReviewError } from '../review';
 import { budgetKey } from '../llm-forge';
 import * as seed from '../seed/index';
+import { ProbeError, probeReport, recordProbeBatch } from '../probe';
 import { actorOf, baseRole, canReviewItem, Forbidden, requireAdmin, requireSpaceOrAdmin, type ResolverContext } from './authz';
 import type {
   AuditRowView, BackfillView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
@@ -343,6 +344,16 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     await deps.kv.set('bench:last', live);
     return live;
   },
+
+  async recordProbe(deps, ctx, p) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    return { ok: true, ...(await recordProbeBatch(deps, typeof p.offset === 'number' ? p.offset : 0)) };
+  },
+
+  async getProbeReport(deps, ctx) {
+    requireAdmin(ctx, await loadSettings(deps.kv));
+    return probeReport(deps);
+  },
 };
 
 /** Run a handler with schema check and uniform error mapping. */
@@ -355,7 +366,7 @@ export async function dispatch<N extends ResolverName>(name: N, deps: Deps, ctx:
     // The user hasn't allowed the app to act as them yet: let it reach the platform, which shows the consent prompt.
     if (needsAuthentication(e)) throw e;
     if (e instanceof Forbidden) return { ok: false, error: e.message, status: 403 };
-    if (e instanceof ReviewError || e instanceof seed.NotAvailable) return { ok: false, error: e.message, status: 409 };
+    if (e instanceof ReviewError || e instanceof seed.NotAvailable || e instanceof ProbeError) return { ok: false, error: e.message, status: 409 };
     console.error(`resolver ${name} failed`, e);
     return { ok: false, error: `Something went wrong (${(e as Error).message?.slice(0, 120) ?? 'unknown'}). Try again; if it keeps failing, check the app logs.`, status: 500 };
   }

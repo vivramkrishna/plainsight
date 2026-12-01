@@ -5,6 +5,7 @@ import { call, isFail } from '../shared/api';
 import { ErrorBox, LevelLozenge, Loading } from '../shared/components';
 import { errorText, ms, pct } from '../shared/format';
 import type { BenchmarkView, Fail } from '../../forge/resolvers/contract';
+import { ProbeSection } from './probe';
 
 export function BenchmarkTab() {
   const [b, setB] = useState<BenchmarkView | undefined>();
@@ -58,6 +59,7 @@ export function BenchmarkTab() {
           />
         </Stack>
       ) : null}
+      <ProbeSection />
     </Stack>
   );
 }
