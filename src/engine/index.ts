@@ -46,6 +46,8 @@ export interface ScanDeps {
   explain?: Explainer;
   limits?: Readonly<ExtractLimits>;
   maxLlmCalls?: number;
+  /** Send visible cue lines to the LLM too (llm/cue.ts). Default off. */
+  llmCueGate?: boolean;
 }
 
 const MAX_DERIVED = 200; // decoded payload segments per scan (hostile nesting)
@@ -137,6 +139,7 @@ export async function scanDetailed(raw: RawContent, ctx: ScanContext, deps: Scan
     ...(deps.llm ? { llm: deps.llm } : {}),
     enabled: ctx.llmEnabled,
     ...(deps.maxLlmCalls !== undefined ? { maxCalls: deps.maxLlmCalls } : {}),
+    ...(deps.llmCueGate ? { cueGate: true } : {}),
   });
   findings.push(...llm.findings);
   warnings.push(...llm.warnings);

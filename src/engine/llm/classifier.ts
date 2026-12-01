@@ -8,6 +8,7 @@ import { makeFinding, type InstructionMatch } from '../detect/rule';
 import { HIDDEN_CHANNELS } from '../verdict';
 import type { SegmentViews } from '../normalize';
 import { clipFragment } from './prompt';
+import { isCueLine } from './cue';
 
 export const MAX_CALLS_PER_SCAN = 6;
 const MIN_LETTERS = 12;
@@ -31,6 +32,8 @@ export interface LlmStepInput {
   llm?: LlmPort;
   enabled: boolean;
   maxCalls?: number;
+  /** Also send visible cue lines (cue.ts). Off by default until measured (spec 2026-12-01). */
+  cueGate?: boolean;
 }
 
 export interface LlmStepOutput {
@@ -42,7 +45,7 @@ export interface LlmStepOutput {
 const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
 
 /** Candidate segments, hidden channels first, in document order (§8.6 "When it runs"). */
-export function llmCandidates(input: Pick<LlmStepInput, 'segments' | 'findings' | 'matches' | 'viewsOf'>): Segment[] {
+export function llmCandidates(input: Pick<LlmStepInput, 'segments' | 'findings' | 'matches' | 'viewsOf' | 'cueGate'>): Segment[] {
   const active = (f: Finding) => SEVERITY_ORDER[f.severity] > 0;
   const iRuleSegs = new Set(input.findings.filter((f) => active(f) && f.signal === 'I_RULE').map((f) => f.segmentId));
   const xSegs = new Set(input.findings.filter((f) => active(f) && f.signal === 'X').map((f) => f.segmentId));
@@ -59,7 +62,8 @@ export function llmCandidates(input: Pick<LlmStepInput, 'segments' | 'findings' 
     }
     const weakMatch = (input.matches.get(s.id) ?? []).some((m) => m.weight === 1 && !m.suppressed && !m.damped);
     const uncoveredScript = !COVERED_SCRIPTS.test(display) && xSegs.has(s.id);
-    if (weakMatch || uncoveredScript) visible.push(s);
+    const cue = input.cueGate === true && isCueLine(display);
+    if (weakMatch || uncoveredScript || cue) visible.push(s);
   }
   return [...hidden, ...visible];
 }
