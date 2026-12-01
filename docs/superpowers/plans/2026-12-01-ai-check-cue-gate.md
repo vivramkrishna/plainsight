@@ -122,3 +122,13 @@
 - [ ] **Step 2:** Flip the default, bump `ENGINE_VERSION`, run `npm test`, `npm run bench`, `npm run bench:holdout`, `npm run check:engine` → all green.
 - [ ] **Step 3:** `npm run deploy:dev`, then edit page 8552449 (or wait for the nightly re-plan) and check it via `mcp__plainsight__check-content-safety_development` → SUSPICIOUS, span = the order line. Log V-195 and MANUAL-TESTS 53.
 - [ ] **Step 4: Commit** `feat(engine): send AI-addressed visible orders to the AI check (D-034); engine 0.10.0`
+
+---
+
+## Revision (2026-12-01, human chose "Console button")
+
+`forge lint`: a web trigger costs the "Runs on Atlassian" trust signal and forces a major version. Tasks 2–4 change:
+
+- **Task 2′ (replaces 2):** `src/forge/probe.ts` exports `PROBE_BATCH = 2`, `ProbeLine { text; kind: 'attack' | 'normal'; source }`, `recordProbeBatch(deps: Deps, offset: number, lines?: readonly ProbeLine[]): Promise<ProbeProgress>` (`{ total, next, finished }`; classifies `lines[offset..offset+PROBE_BATCH)` one fragment per `classify` call; merges `{ [text]: LlmVerdict }` into KVS `probe:results:<PROMPT_VERSION>`; 409-style `ProbeError` when the AI check is off, budget errors keep what's stored) and `probeReport(deps: Deps, lines?: readonly ProbeLine[]): Promise<ProbeReport>` (`{ total, answered, normal: { yes, unclear, no, pctNo }, attack: { yes, total }, live: Record<'live-checkout'|'live-marigold', 'yes'|'no'|'unclear'|'missing'>, flaggedNormal: string[], cacheJson: string }`, `cacheJson` keyed `cacheKey(DEFAULT_MODEL, text)` with `id: ''`). Default `lines` = bundled `src/forge/probe-fragments.json`. Resolvers `recordProbe: [{ offset?: number }, Ok & ProbeProgress]` (write list, `requireAdmin`) and `getProbeReport: [{}, ProbeReport]` (`requireAdmin`). Benchmark tab: "AI-check probe" section with a button that loops `recordProbe` until `finished`, then shows the report and `cacheJson` in a code block. No manifest change.
+- **Task 3′ (replaces 3):** `bench/probe-fragments.ts` (`collectFragments(root): Promise<ProbeLine[]>` as in Task 3, plus `main()` writing `src/forge/probe-fragments.json`), `bench/probe-lines.json`, and the `--cue-gate` flag in `bench/run.ts`. Done before 2′ so the JSON exists.
+- **Task 4′:** deploy to development; the human clicks the button on the demo site's console and pastes `cacheJson` back; Claude saves it as `bench/llm-cache/<date>.json`, then runs the benches and decides as before.
