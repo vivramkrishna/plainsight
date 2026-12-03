@@ -91,7 +91,7 @@ _Last updated: 2026-12-03 by Claude. Single source of truth for resuming work wi
    - The app runs only in the **development** environment, on plainsight-dev and the demo site `one-atlas-xqoh`.
    - The agent appears twice in the Rovo picker (one per product install).
    - Manual test 36 is partial.
-7. **No public repo yet.** No git remote, and judges need one.
+7. **Repo on GitHub (3 Dec):** `origin` = https://github.com/vivramkrishna/plainsight (main pushed). Visibility not checked from here (`gh` isn't installed); make it public or invite the judges before submission.
 8. **Human items open.**
    - Privacy policy URL.
    - H-03 clean site.
