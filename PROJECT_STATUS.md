@@ -65,6 +65,8 @@ _Last updated: 2026-12-03 by Claude. Single source of truth for resuming work wi
   - storage-only CSS false positives (`display:none` etc. render visibly but are flagged).
 - Test pages are in HR on the demo site: the "… this month" pages, "Colour check …", "Hackathon venue", "Language exchange", "Imported meeting notes".
 
+**Key finding #2 (human, 3 Dec): Search AI overview follows instructions in page content** (visible MARIGOLD note V-186; hidden canary V-164, repeat resisted V-166), while Rovo chat resisted. Added to README ("Key finding") and DEVPOST story; Plainsight flags these via D-033. Keep the MARIGOLD page for the demo.
+
 **Pitch change:** lead with hidden *facts* changing Rovo's answers. "Prompt injection" alone isn't enough: Rovo already resists the obvious kind.
 
 **Not run:** a Studio agent without the Plainsight skill (default Rovo stands in for it); more runs per cell.
