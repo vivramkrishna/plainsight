@@ -41,7 +41,7 @@ export function renderReport(input: { date: string; split: string; results: Reco
     '- **Not independent of the rules.** The same agent (Codex) wrote the D3 phrase packs and this corpus; Claude wrote the matcher and the other detectors. Shared phrasing habits can inflate recall.',
     '- **Template-generated cases.** 192 of 238 attacks come from a generator (fixed seed); generated attacks and their benign twins are correlated, and the split is per case, not per template family.',
     '- **Holdout partly pre-dates the freeze.** Rule tuning F-001…F-004 ran on the unfrozen predecessor corpus and some of those cases are in the holdout (DECISIONS D-027). Only F-005 was tuned after the freeze, on a dev case.',
-    '- **The LLM row uses recorded answers.** Cases whose answers aren\'t recorded yet count as "no LLM"; live LLM behaviour on the dev site was checked separately (VERIFY-LOG V-155).',
+    '- **The LLM row uses recorded answers.** Cases whose answers aren\'t recorded yet count as "no LLM"; answers in `bench/llm-cache/` were recorded from the real Forge-hosted model on 3 Dec 2026 with the console's \"Record AI-check answers\" button (VERIFY-LOG V-194).',
     '- Read the intervals, not the point estimates: with 63 quarantine-worthy holdout cases, 1.000 still means the true recall could be as low as the lower bound shown.',
   );
   L.push('', '## What failed first', '', failed.length ? failed.map((f) => `- ${f.replace(/^### /, '')}`).join('\n') : '_No entries in docs/FAILURES.md yet._');
