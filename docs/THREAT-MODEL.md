@@ -79,3 +79,13 @@ contradictions: it acts on hiding. Benign hidden text in Quarantine mode is also
 or marks the version safe via the allowlist. Release alone does not allowlist future scans. Restriction still needs
 space permission. Declarative alt text alone currently remains SAFE (informational metadata); see
 [the dev corpus review](review/codex-f1-hidden-facts.md#label-disputes) for this uncovered channel.
+
+## Added 2026-12-07: prompt links (RovoBlast)
+
+| # | Threat | Mitigation | Code / test |
+|---|---|---|---|
+| T27 | Plant a link that pre-fills a Rovo Chat prompt (`home.atlassian.com/chat?rovoChatPrompt=<text>`, the public RovoBlast pattern) in a page or ticket, visible as a helpful "Ask Rovo" button or hidden in white text, so a reader's click runs the attacker's prompt as them. | D-034: `D4.ROVO_PROMPT_LINK` matches the parameter in any case and after percent-decoding, including inside sign-in redirects. Visible → SUSPICIOUS; hidden → DANGEROUS (hidden instruction). | `detect/d4-exfil.ts` `isRovoPromptLink`; `d4-d5-d6.test.ts` "D4.ROVO_PROMPT_LINK"; dev cases c-0521…c-0525 |
+
+Residual: Plainsight sees the link only where it sits in Confluence or Jira content. The same link sent by email, chat or
+any other channel never reaches the scanner, and the click itself happens in Atlassian's product, which Plainsight
+does not control.

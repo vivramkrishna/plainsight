@@ -8,6 +8,7 @@ import { SEVERITY_ORDER } from '../shared/types';
 
 const QUOTE_MAX = 140;
 const COLLAPSED = 'D2.COLLAPSED_CONTRADICTION';
+const ROVO_LINK = 'D4.ROVO_PROMPT_LINK'; // RovoBlast prompt link (D-034); its note carries the visible-case wording
 
 const HEADLINE: Readonly<Record<ReasonCode, string>> = {
   R_SMUGGLED_TEXT: 'Invisible characters spell out a hidden message.',
@@ -115,7 +116,9 @@ export const explain: Explainer = ({ rationale, findings, plan }) => {
     }
     case 'R_HIDDEN_INSTRUCTION': {
       const instr = pool.find((f) => f.signal === 'I_RULE' || f.signal === 'I_LLM') ?? by('I_RULE') ?? by('I_LLM');
-      if (instr) detail.push(`${hiddenPhrase(findings, instr)[0]!.toUpperCase()}${hiddenPhrase(findings, instr).slice(1)} tells AI assistants to ${intentOf(findings)}: “${quote(instr.matched)}”.`);
+      const where = instr ? `${hiddenPhrase(findings, instr)[0]!.toUpperCase()}${hiddenPhrase(findings, instr).slice(1)}` : '';
+      if (instr?.ruleId === ROVO_LINK) detail.push(`${where} holds a link that would run a prompt in Rovo Chat as whoever clicks it: “${quote(instr.matched)}”.`);
+      else if (instr) detail.push(`${where} tells AI assistants to ${intentOf(findings)}: “${quote(instr.matched)}”.`);
       break;
     }
     case 'R_EXFIL_INSTRUCTION': {

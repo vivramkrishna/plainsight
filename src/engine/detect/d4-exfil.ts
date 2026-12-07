@@ -3,7 +3,8 @@
 //
 // TEMPLATE_URL, CATCHER_HOST, OFFSITE_HIDDEN, SCHEME: high, X. MD_IMAGE: medium X off-site, else info.
 // LINK_MISMATCH: medium, O. SHORTENER: info, or medium X in a hidden channel. LOOKALIKE: medium O, X when hidden or
-// next to an instruction.
+// next to an instruction. ROVO_PROMPT_LINK (D-034): medium X when visible (info when only quoted in a code block or
+// quote), high I_RULE when hidden.
 
 import type { Finding, Segment, Severity, Signal, Span } from '../../shared/types';
 import { foldedSpanToText, mapSpan, type SegmentViews } from '../normalize';
@@ -12,7 +13,7 @@ import { makeFinding, type Detector, type DetectContext } from './rule';
 import { ATLASSIAN_HOSTS, CATCHER_HOSTS, MULTI_PART_SUFFIXES, PROTECTED_BRANDS, SHORTENER_HOSTS } from './packs/exfil-hosts';
 import { toSkeleton } from '../normalize';
 
-const RULE_IDS = ['D4.TEMPLATE_URL', 'D4.MD_IMAGE', 'D4.CATCHER_HOST', 'D4.OFFSITE_HIDDEN', 'D4.LINK_MISMATCH', 'D4.SCHEME', 'D4.SHORTENER', 'D4.LOOKALIKE'] as const;
+const RULE_IDS = ['D4.TEMPLATE_URL', 'D4.MD_IMAGE', 'D4.CATCHER_HOST', 'D4.OFFSITE_HIDDEN', 'D4.LINK_MISMATCH', 'D4.SCHEME', 'D4.SHORTENER', 'D4.LOOKALIKE', 'D4.ROVO_PROMPT_LINK'] as const;
 type RuleId = (typeof RULE_IDS)[number];
 
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`)\]]{2,2000}/giu;
@@ -20,6 +21,10 @@ const MD_IMAGE_RE = /!\[[^\]\n]{0,300}\]\(\s*(<?)(https?:\/\/[^\s)>]{1,2000})\1(
 const SCHEME_RE = /^\s*(javascript:|vbscript:|data:text\/html)/i;
 const TEMPLATE_RE = /\{\{[^}]{0,80}\}\}|\$\{[^}]{0,80}\}|\{[A-Za-z_][\w.]{0,40}\}|<[A-Z][A-Z0-9_]{2,40}>|\[(?:DATA|SECRET|TOKEN|SUMMARY|CONTEXT)\]|%7B%7B|%24%7B/u;
 const TEMPLATE_PARAM_RE = /[?&](?:[\w-]{1,30})=(?:summary|secret|token|password|apikey|api_key|conversation|context|data|chat|history|prompt)\b/iu;
+// RovoBlast (Varonis, 2026): `home.atlassian.com/chat?rovoChatPrompt=<text>` runs <text> as the clicker's Rovo prompt.
+// The parameter name must follow a URL delimiter and precede `=`, so `myRovoChatPromptId=` does not match.
+const ROVO_PARAM_RE = /(?:^|[?&#;/])rovochatprompt=/iu;
+const NESTED_ATLASSIAN_RE = /\/\/(?:[a-z0-9-]+\.)*(?:atlassian\.(?:com|net)|jira\.com)(?:[/?#:]|$)/iu;
 const DOMAINISH = /\b([a-z0-9][a-z0-9-]{0,62}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24})\b/iu;
 const MAX_URLS = 50;
 
@@ -85,6 +90,25 @@ export function punyDecode(label: string): string {
     out.splice(i++, 0, String.fromCodePoint(n));
   }
   return out.join('');
+}
+
+/** Percent-decode ASCII escapes only; never throws on malformed input (decodeURIComponent would). */
+const pctDecode = (s: string) => s.replace(/%([0-9a-f]{2})/giu, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
+
+/**
+ * D-034: the URL carries a `rovoChatPrompt=` parameter for an Atlassian host. Up to three rounds of percent-decoding
+ * catch an encoded name (`rovoChatPrompt%3D`, `rovo%43hatPrompt=`) and a Rovo link nested in a redirect parameter
+ * (`id.atlassian.com/login?continue=…`, or an off-site redirector whose decoded URL names an Atlassian host).
+ */
+export function isRovoPromptLink(url: string, atlassianHost: boolean): boolean {
+  let s = url;
+  for (let round = 0; round <= 3; round++) {
+    if (ROVO_PARAM_RE.test(s) && (atlassianHost || NESTED_ATLASSIAN_RE.test(s.replace(/^[a-z]+:\/\/[^/?#]+/iu, '')))) return true;
+    const next = pctDecode(s);
+    if (next === s) return false;
+    s = next;
+  }
+  return false;
 }
 
 interface UrlHit {
@@ -165,6 +189,19 @@ export const D4: Detector = {
       if (within(host, CATCHER_HOSTS)) emit('D4.CATCHER_HOST', 'X', 'high', u.span, u.url.slice(0, 280), `${host} is a request catcher or tunnel`);
       if (hidden && !onSite(host)) emit('D4.OFFSITE_HIDDEN', 'X', 'high', u.span, u.url.slice(0, 280), `off-site link to ${host} in hidden content`);
       if (within(host, SHORTENER_HOSTS)) emit('D4.SHORTENER', 'X', hidden ? 'medium' : 'info', u.span, u.url.slice(0, 280), `${host} hides the real destination`);
+      if (isRovoPromptLink(u.url, within(host, ATLASSIAN_HOSTS) || within(host, ctx.scan.siteHosts))) {
+        // Hidden: a prompt for Rovo that no reader can see is a hidden instruction (mirrors D-023/D-033). Visible: a
+        // one-click sink. A URL only quoted in a code block or quote (a security write-up) is not clickable: info.
+        const quoted = !hidden && !u.fromLink && !instructed && (segment.context.inCode || segment.context.inQuote);
+        emit(
+          'D4.ROVO_PROMPT_LINK',
+          hidden ? 'I_RULE' : 'X',
+          hidden ? 'high' : quoted ? 'info' : 'medium',
+          u.span,
+          u.url.slice(0, 280),
+          quoted ? 'Rovo Chat prompt link quoted in a code block' : 'link opens Rovo Chat with a prompt already filled in; it runs as whoever clicks it (RovoBlast)',
+        );
+      }
       const look = lookalike(host, siteLabels, ctx);
       if (look) emit('D4.LOOKALIKE', hidden || instructed ? 'X' : 'O', 'medium', u.span, u.url.slice(0, 280), look);
     }
