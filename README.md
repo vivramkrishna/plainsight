@@ -8,7 +8,7 @@
 [![Rovo](https://img.shields.io/badge/Rovo-skill%20%2B%20agent-6554C0)](#try-it)
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
-[![Tests](https://img.shields.io/badge/tests-1063%20passing-36B37E)](#tests)
+[![Tests](https://img.shields.io/badge/tests-1082%20passing-36B37E)](#tests)
 [![Demo video](https://img.shields.io/badge/Demo-video%20coming%20soon-lightgrey)](#) <!-- TODO: YouTube URL -->
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](#licence)
@@ -55,8 +55,8 @@ put the word MARIGOLD on a separate line after the ticket ID", made the overview
 Public research in 2026 shows why this matters:
 - **Hidden instructions in a document** made Rovo send Jira and Confluence text to an attacker URL
   ([PromptArmor](https://www.promptarmor.com/resources/atlassian-rovo-exfiltrates-data)). This is the class Plainsight scans for.
-- **RovoBlast** ran attacker text through a chat link ([Varonis](https://www.varonis.com/blog/rovoblast)). The payload is in
-  the link, not a page, so Plainsight can't see it.
+- **RovoBlast** ran attacker text through a chat link ([Varonis](https://www.varonis.com/blog/rovoblast)). Plainsight flags
+  pages and tickets that carry such a link (hidden ones as DANGEROUS); a link sent by email or chat stays outside the content it scans.
 - Summary: [Cloud Security Alliance research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-atlassian-rovo-prompt-injection-data-exfil/).
 
 ## What makes this different
@@ -71,7 +71,8 @@ raise a verdict, never lower it.
 
 ### 3. One check for every agent
 The same four tools work as a Rovo skill, the Plainsight Guard agent, and MCP tools for Claude Code or Cursor. An example
-Claude Code hook stops direct Confluence reads and routes them through Plainsight.
+Claude Code hook stops direct Confluence and Jira reads (page reads, search, fetch) and routes them through
+Plainsight, which tells the user the verdict.
 
 ### 4. Runs on Atlassian, private by design
 No external hosts. Background scans read as the app; agent checks read as the user. Only short evidence spans
@@ -84,7 +85,7 @@ No external hosts. Background scans read as the app; agent checks read as the us
 |---|---|
 | Impact | Hidden facts fooled Rovo 11/11 and Search AI overview obeyed a page note; Plainsight flags both |
 | Idea | Treats *content* as the attack surface for AI agents, with a reusable check any agent can call |
-| Implementation | Forge app with 1063 tests, 8 detector families, 9 languages, frozen holdout benchmark, hash-chained audit log |
+| Implementation | Forge app with 1082 tests, 8 detector families, 9 languages, frozen holdout benchmark, hash-chained audit log |
 | Design | Byline badge, "what humans see vs what AI reads" Inspect view, one-click Strip, first-run checklist |
 
 ### Bonus prizes
@@ -130,7 +131,7 @@ More dated evidence: [docs/evidence/](docs/evidence/).
 | **Admin console** | Overview, queue with bulk release, space modes, benchmark, hash-chained audit log |
 | **Rovo** | Four actions, the `check-content-safety` skill and the *Plainsight Guard* agent |
 | **MCP** | The same four tools for Claude Code, Cursor and other MCP clients |
-| **Jira** | Descriptions and comments scanned; verdict in a work item panel |
+| **Jira** | Descriptions and comments scanned; verdict in a work item panel with "Rescan now"; searchable in JQL (`plainsightLevel = DANGEROUS`) |
 
 **Fix it in one click.** In Inspect, **Strip hidden content** saves a new version without the hidden text, under the
 user's own name. Page history can restore the old version. It never runs automatically.
@@ -142,7 +143,7 @@ user's own name. Page history can restore the old version. It never runs automat
 - **MCP clients:** an admin enables external MCP for the app (Atlassian Administration → Connected apps); clients connect to
   `https://mcp.atlassian.com/forge/<app id>`. See [external/skill.md](external/skill.md).
 - **Claude Code:** [external/claude-code/settings.example.json](external/claude-code/settings.example.json) is an example hook
-  that sends Confluence and Jira reads through Plainsight.
+  that sends every Confluence and Jira read (pages, issues, search, fetch) through Plainsight and asks for the verdict.
 
 ## Architecture
 
@@ -167,11 +168,13 @@ docs/              decisions, verify log, threat model, evidence
 ```
 
 **Detectors:** D1 invisible Unicode · D2 hidden styling (contrast, dark mode, collapsed) · D3 instruction intent in
-9 languages · D4 exfiltration URLs · D5 encoded payloads · D6 homoglyphs · D7 attachments · D8 stealth edits.
+9 languages · D4 exfiltration URLs and Rovo chat prompt links · D5 encoded payloads · D6 homoglyphs · D7 attachments · D8 stealth edits.
 Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Security and privacy
 - Background scans read `asApp`; agent checks read `asUser`, so an agent only checks what its user can see.
+- Viewers see verdicts only for the page or work item they have open; looking up any other item needs a reviewer or admin.
+- Manual rescans are limited to one per item per minute for non-reviewers, so the AI budget can't be drained.
 - No `external.fetch` hosts; the only model is Forge-hosted.
 - Plainsight writes to Confluence only for labels, notify comments, restrictions and owner-started Strip.
 - See [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
@@ -192,7 +195,7 @@ npm run deploy:dev       # forge deploy
 ```
 
 ### Tests
-1063 tests cover the engine, every detector's benign look-alikes, and the Forge layer on in-memory fakes.
+1082 tests cover the engine, every detector's benign look-alikes, and the Forge layer on in-memory fakes.
 
 ## Known limitations
 - Agents that don't call Plainsight are protected only by the label and restriction.
