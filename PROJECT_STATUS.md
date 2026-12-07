@@ -7,7 +7,7 @@ Playgrounds: `learn/try-scan.ts` (verdicts) and `learn/try-extract.ts` (segments
 `node scripts/ts-run.mjs learn/<file>.ts`. `learn/` is outside tsconfig `include`; eslint passes. **Note:** commit
 `c14dd94` held `learn/`, but the amend that became `b5199e6` dropped it from the commit and the disk; restored from
 `c14dd94` as untracked files. Ask the human before committing `learn/`.
-**7 Dec: split hidden text fixed (D-036, ENGINE_VERSION 0.11.0; NOT committed, NOT deployed).** Hidden text split into short
+**7 Dec: split hidden text fixed (D-036, ENGINE_VERSION 0.11.0; committed `821de65` on main, NOT pushed, NOT deployed).** Hidden text split into short
 white paragraphs (each under `MIN_HIDDEN_CHARS` = 8) rated SAFE. `RunBuilder.finish()` (`src/engine/extract/runs.ts`) now
 adds up letters/digits of all short style-hidden runs in the body; ≥ 8 → all `hidden-style` ("split into N short pieces").
 Spacer punctuation and dark-mode-only labels don't count. TDD: 7 new tests in `test/engine/extract/storage-adf-d2.test.ts`
@@ -15,7 +15,7 @@ Spacer punctuation and dark-mode-only labels don't count. TDD: 7 new tests in `t
 1 failure before → 0 after, hard-benign FP 0/60; LLM row 2 failures (pre-existing c-0421/c-0422); holdout unchanged.
 `npm test` 1089, typecheck, lint, check:engine/holdout/dataset/manifest pass. README test count → 1089. D-036 +
 THREAT-MODEL T28. Known limits: split orders rate SUSPICIOUS not DANGEROUS (D3 sees pieces separately); not tested on Rovo.
-**Next:** human's go-ahead to commit (and whether to commit `learn/`); then `npm run deploy:dev` (nightly sweep rescans
+`learn/` stays uncommitted (human's choice). **Next:** push when the human says; then `npm run deploy:dev` (nightly sweep rescans
 results older than 0.11.0); optional live check: split page on one-atlas-xqoh, ask Rovo about it, record in VERIFY-LOG.
 
 **7 Dec (Codex):** Reviewed D1–D8 detector implementations and prepared brief examples for the human. No engine code changed. **Next:** Continue with any detector the human wants to inspect in detail.
