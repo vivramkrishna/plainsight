@@ -2,7 +2,14 @@
 
 _Last updated: 2026-12-07 by Claude. Single source of truth for resuming work without chat history._
 
-**7 Dec: README architecture diagrams (not committed yet).**
+**7 Dec (later): README restructured (committed and pushed).** The human asked for the structure of github.com/yuan05-afk/72hours, keeping the best of both.
+- New order: badges → Codegeist entry line → demo placeholder → Overview (5 steps) → The problem (11/11 table, MARIGOLD, public research) → What makes this different (4 points) → Judging criteria + bonus prizes → Screenshots (5 real from `docs/evidence/`, 2 placeholders) → What it does (with Strip) → Try it → Architecture (image, Layer | Stack, repo layout, detectors, Security and privacy) → Results → Run it locally / Tests → Known limitations → Docs in this repo → What's next → Licence.
+- The human dropped the Build log. We stay MIT; 72hours' "All rights reserved" footer was not copied.
+- **Open placeholders** (HTML `<!-- TODO -->` comments in README.md): YouTube demo URL and thumbnail (currently the Rovo town-hall screenshot), Devpost URL, Marketplace listing link, screenshot 6 (byline badge), screenshot 7 (Inspect), and the judging-criteria names. The Devpost rules page returned 403 to automated fetch, so the rows Impact / Idea / Implementation / Design are unconfirmed. Holdout numbers are still `{{TBD at release}}`.
+- Tests badge says 1063 passing (checked 7 Dec: 44 files, 1063 tests). Update it if the count changes.
+- All `docs/` and `external/` links and image paths were checked and exist.
+
+**7 Dec: README architecture diagrams (committed 3974de2).**
 - Added `docs/architecture.drawio.svg`, a simple 10-box diagram the human exported from draw.io. It has the editable diagram embedded, so open it in draw.io to change it. No scripts and no external links; 19 embedded PNG fallbacks make it about 800 KB.
 - README "How it works" now shows that image and a one-line "Why", in place of the old ASCII block. A Mermaid copy (block-beta, same grid) was built and tested, then removed at the human's request: the image alone is enough.
 - To change the diagram, edit `docs/architecture.drawio.svg` in draw.io and save it as SVG.
