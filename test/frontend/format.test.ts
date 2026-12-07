@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { backfillFraction, clip, errorText, itemKey, ms, parseItemKey, parseList, pct, relativeTime, statusLabel } from '../../src/frontend/shared/format';
+import { backfillFraction, clip, errorText, itemKey, ms, parseItemKey, parseList, pct, relativeTime, statusLabel, wholeIn } from '../../src/frontend/shared/format';
 
 describe('frontend format helpers', () => {
+  it('settings number fields: empty, decimals and out-of-range values are rejected, not defaulted', () => {
+    expect(wholeIn('90', 7, 3650)).toBe(90);
+    expect(wholeIn(' 0 ', 0, 100_000)).toBe(0);
+    for (const bad of ['', '  ', '3', '4000', '1.5', '-1', 'abc', '1e3']) expect(wholeIn(bad, 7, 3650)).toBeUndefined();
+  });
   it('relative time', () => {
     const now = Date.parse('2026-12-03T10:00:00Z');
     expect(relativeTime('2026-12-03T09:59:40Z', now)).toBe('just now');

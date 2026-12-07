@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Heading, Label, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Text, TextArea, Textfield, Toggle, UserPicker } from '@forge/react';
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
-import { errorText, parseList } from '../shared/format';
+import { errorText, parseList, wholeIn } from '../shared/format';
 import type { Fail, SettingsView } from '../../forge/resolvers/contract';
 
 type Ev = { target: { value?: unknown } };
@@ -14,17 +14,29 @@ export function SettingsTab() {
   const [err, setErr] = useState<Fail | undefined>();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | undefined>();
   const [removing, setRemoving] = useState(false);
+  // The number fields are kept as typed, so an empty or wrong value is reported instead of silently saved as a default.
+  const [cap, setCap] = useState('');
+  const [days, setDays] = useState('');
+  const loaded = (v: SettingsView) => {
+    setS(v);
+    setCap(String(v.llmDailyCap));
+    setDays(String(v.retentionDays));
+  };
   useEffect(() => {
-    void call('getSettings', {}).then((r) => (isFail(r) ? setErr(r) : setS(r)));
+    void call('getSettings', {}).then((r) => (isFail(r) ? setErr(r) : loaded(r)));
   }, []);
   if (err) return <ErrorBox e={err} />;
   if (!s) return <Loading />;
   const set = (patch: Partial<SettingsView>) => setS({ ...s, ...patch });
   const save = async () => {
-    const r = await call('saveSettings', s);
+    const llmDailyCap = wholeIn(cap, 0, 100_000);
+    const retentionDays = wholeIn(days, 7, 3650);
+    if (llmDailyCap === undefined) return setMsg({ ok: false, text: 'Daily limit must be a whole number from 0 to 100000.' });
+    if (retentionDays === undefined) return setMsg({ ok: false, text: 'Keep findings for must be a whole number of days from 7 to 3650.' });
+    const r = await call('saveSettings', { ...s, llmDailyCap, retentionDays });
     if (isFail(r)) setMsg({ ok: false, text: errorText(r) });
     else {
-      setS(r.settings);
+      loaded(r.settings);
       setMsg({ ok: true, text: 'Settings saved for this site. Open Spaces to scan existing content with these settings.' });
     }
   };
@@ -43,9 +55,10 @@ export function SettingsTab() {
       <Stack space="space.100">
         <Heading size="small">AI-assisted detection</Heading>
         <Text>Sends short hidden spans (never whole pages) to the Forge-hosted model when the rules are unsure. It can only raise a verdict.</Text>
+        <Label labelFor="llm">Use AI checks</Label>
         <Toggle id="llm" isChecked={s.llmEnabled} onChange={() => set({ llmEnabled: !s.llmEnabled })} />
-        <Label labelFor="cap">Daily limit (calls)</Label>
-        <Textfield id="cap" type="number" value={String(s.llmDailyCap)} onChange={(e: Ev) => set({ llmDailyCap: Number(val(e)) || 0 })} />
+        <Label labelFor="cap">Daily limit (calls, 0 to 100000)</Label>
+        <Textfield id="cap" type="number" value={cap} onChange={(e: Ev) => setCap(val(e))} />
       </Stack>
       <Stack space="space.100">
         <Heading size="small">Allowed link hosts</Heading>
@@ -59,8 +72,8 @@ export function SettingsTab() {
       </Stack>
       <Stack space="space.100">
         <Heading size="small">Retention and Jira</Heading>
-        <Label labelFor="ret">Keep findings and scan history for (days)</Label>
-        <Textfield id="ret" type="number" value={String(s.retentionDays)} onChange={(e: Ev) => set({ retentionDays: Number(val(e)) || 90 })} />
+        <Label labelFor="ret">Keep findings and scan history for (days, 7 to 3650)</Label>
+        <Textfield id="ret" type="number" value={days} onChange={(e: Ev) => setDays(val(e))} />
         <Label labelFor="jira">Jira projects to scan (keys, one per line; empty = all)</Label>
         <TextArea id="jira" value={s.jiraProjects.join('\n')} onChange={(e: Ev) => set({ jiraProjects: parseList(val(e)).map((k) => k.toUpperCase()) })} />
       </Stack>

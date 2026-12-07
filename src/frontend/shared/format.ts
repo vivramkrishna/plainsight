@@ -68,3 +68,10 @@ export function parseItemKey(k: string): { product: 'confluence' | 'jira'; conte
   const m = /^(confluence|jira):([A-Za-z0-9_-]{1,64})$/.exec(k);
   return m ? { product: m[1] as 'confluence' | 'jira', contentId: m[2]! } : undefined;
 }
+
+/** The whole number in `raw`, or undefined if it is empty, not a whole number, or outside min–max (the server's limits). */
+export function wholeIn(raw: string, min: number, max: number): number | undefined {
+  if (!/^\d+$/.test(raw.trim())) return undefined;
+  const n = Number(raw.trim());
+  return n >= min && n <= max ? n : undefined;
+}

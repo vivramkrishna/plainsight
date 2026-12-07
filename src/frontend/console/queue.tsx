@@ -24,8 +24,10 @@ const STATUS_FILTER = [
   { label: 'Reviewed safe', value: 'allowlisted' },
 ];
 
-export function QueueTable({ rows, canReview, onChanged, selectable = false, selected, onToggle }: {
+export function QueueTable({ rows, canReview, onChanged, selectable = false, selected, onToggle, emptyText }: {
   rows: QueueRow[];
+  /** What to say when there are no rows; the default suits the Queue tab and its filters. */
+  emptyText?: string;
   canReview: boolean;
   onChanged: () => void;
   selectable?: boolean;
@@ -33,7 +35,7 @@ export function QueueTable({ rows, canReview, onChanged, selectable = false, sel
   onToggle?: (key: string) => void;
 }) {
   const [open, setOpen] = useState<ItemKey | undefined>();
-  if (!rows.length) return <Text>No items to show in this view. Try different Queue filters, or open Spaces to scan a space.</Text>;
+  if (!rows.length) return <Text>{emptyText ?? 'No items to show in this view. Try different Queue filters, or open Spaces to scan a space.'}</Text>;
   return (
     <Stack space="space.200">
       <DynamicTable
@@ -83,6 +85,10 @@ export function QueueTab() {
   const [selected, setSelected] = useState(new Set<string>());
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<string | undefined>();
+  const [allSpaces, setAllSpaces] = useState<string[]>([]);
+  useEffect(() => {
+    void call('listSpaces', {}).then((r) => { if (!isFail(r)) setAllSpaces(r.rows.map((s) => s.spaceKey)); });
+  }, []);
   const load = async () => {
     const r = await call('listQueue', { ...(level ? { levels: [level as Level] } : {}), ...(status ? { statuses: [status as QueueRow['status']] } : {}), ...(space ? { spaceKey: space } : {}), offset, limit: 50 });
     if (isFail(r)) setErr(r);
@@ -107,7 +113,8 @@ export function QueueTab() {
     setSelected(new Set());
     await load();
   };
-  const spaces = [...new Set((rows ?? []).map((r) => r.spaceKey).filter((s): s is string => !!s))];
+  // All spaces, not only those on the current page of rows (which shrinks to one once a space is picked).
+  const spaces = [...new Set([...allSpaces, ...(rows ?? []).map((r) => r.spaceKey).filter((s): s is string => !!s)])].sort();
   return (
     <Stack space="space.200">
       <Inline space="space.100" shouldWrap>

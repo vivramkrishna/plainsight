@@ -43,7 +43,7 @@ function App() {
         />
         <Button onClick={scan}>Scan this space</Button>
         {msg ? <Text>{msg}</Text> : null}
-        <QueueTable rows={v.rows} canReview={v.canReview} onChanged={load} />
+        <QueueTable rows={v.rows} canReview={v.canReview} onChanged={load} emptyText="Nothing flagged in this space. Choose Scan this space to check existing pages." />
       </Stack>
     </Pad>
   );

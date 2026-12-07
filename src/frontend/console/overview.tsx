@@ -86,7 +86,7 @@ export function OverviewTab() {
         <Tile label="AI checks today" value={o.stats.llmEnabled ? `${o.stats.llmCallsToday} / ${o.stats.llmDailyCap}` : 'off'} />
       </Inline>
       <Heading size="small">Recent detections</Heading>
-      <QueueTable rows={o.recent} canReview onChanged={load} />
+      <QueueTable rows={o.recent} canReview onChanged={load} emptyText="Nothing flagged yet. Plainsight checks pages as they are created or edited; use Spaces to scan existing content." />
     </Stack>
   );
 }
