@@ -46,7 +46,8 @@ export function planActions(rationale: Rationale, mode: Mode, trust: Trust, prev
       if (mode === 'quarantine' && (low || hiddenText)) quarantine(); // same input, different outcome
       else flag();
       add({ type: 'badge', badge });
-      if (low || mode === 'quarantine') add({ type: 'comment' });
+      // Hidden text also notifies in Warn, so the owner learns Rovo may repeat it as fact.
+      if (low || hiddenText || mode === 'quarantine') add({ type: 'comment' });
     } else if (level === 'UNKNOWN') {
       add({ type: 'badge', badge });
     }

@@ -193,3 +193,7 @@ RovoBlast (Varonis, 2026; fixed server-side by Atlassian) showed that a link `ho
 
 Not covered: scheme-less text (`home.atlassian.com/chat?…` with no `https://` or `www.`), other prefill parameters Atlassian may add, and white link text shorter than `MIN_HIDDEN_CHARS` (8), which counts as visible styling, so such a link rates SUSPICIOUS, not DANGEROUS. 5 dev cases c-0521…c-0525 (3 attacks: visible link, white-text link, encoded sign-in redirect in ADF; 2 hard-benign twins: a plain Rovo Chat link plus a Confluence page link, and a security bulletin quoting the link shape in a code block). Dev rules: 0 failures, hard-benign FP 0/58 (was 0/56). Holdout unchanged. ENGINE_VERSION 0.10.0.
 *Affects:* `src/engine/detect/d4-exfil.ts`, `src/engine/explain.ts`, `src/engine/version.ts`, `test/engine/detect/d4-d5-d6.test.ts`, `bench/corpus/dev/c-0521…c-0525`.
+
+### D-035 · 2026-12-07 · human + Claude · Hidden text notifies in Warn mode too
+Under D-030, Warn mode only labelled SUSPICIOUS `R_HIDDEN_TEXT`, so nobody was told while Rovo kept repeating the hidden statement. Now Warn also posts the notify comment (which never quotes the payload, D-018). Level stays SUSPICIOUS: proving a hidden statement false needs the AI check (rejected in D-030). Noise check: no benign corpus case rates `R_HIDDEN_TEXT`. New installs keep Warn as the default; Quarantine stays an admin choice per space.
+*Affects:* `src/engine/policy.ts`, `test/engine/verdict-policy.test.ts`. ENGINE_VERSION not bumped: pages already flagged get the comment only on their next scan.
