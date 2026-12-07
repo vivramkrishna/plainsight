@@ -4,6 +4,15 @@ app:
   id: ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff
   runtime:
     name: nodejs22.x
+  # Required for rovo:skill / rovo:mcp from 5 Jan 2027 (Forge changelog, 27 Nov 2026). tag ≤ 8 chars and is
+  # prefixed to skill names; description ≤ 100 chars; keywords ≤ 50 chars combined.
+  rovo:
+    tag: psight
+    description: Checks Confluence and Jira content for hidden text and instructions aimed at AI agents
+    keywords:
+      - hidden-text
+      - prompt-injection
+      - content-safety
 
 modules:
   trigger:
