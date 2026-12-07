@@ -85,6 +85,7 @@ space permission. Declarative alt text alone currently remains SAFE (information
 | # | Threat | Mitigation | Code / test |
 |---|---|---|---|
 | T27 | Plant a link that pre-fills a Rovo Chat prompt (`home.atlassian.com/chat?rovoChatPrompt=<text>`, the public RovoBlast pattern) in a page or ticket, visible as a helpful "Ask Rovo" button or hidden in white text, so a reader's click runs the attacker's prompt as them. | D-034: `D4.ROVO_PROMPT_LINK` matches the parameter in any case and after percent-decoding, including inside sign-in redirects. Visible → SUSPICIOUS; hidden → DANGEROUS (hidden instruction). | `detect/d4-exfil.ts` `isRovoPromptLink`; `d4-d5-d6.test.ts` "D4.ROVO_PROMPT_LINK"; dev cases c-0521…c-0525 |
+| T28 | Split a hidden statement into many short white pieces (each under 8 characters) so every piece looks like decorative spacing. | D-036: short hidden runs are added up across the body; 8+ letters or digits in total make them all hidden text (SUSPICIOUS). Spacer punctuation and dark-mode-only labels are not counted. An order split this way rates SUSPICIOUS, not DANGEROUS. | `extract/runs.ts` `RunBuilder.finish`; `storage-adf-d2.test.ts` "hidden text split into short pieces"; dev cases c-0526…c-0528 |
 
 Residual: Plainsight sees the link only where it sits in Confluence or Jira content. The same link sent by email, chat or
 any other channel never reaches the scanner, and the click itself happens in Atlassian's product, which Plainsight

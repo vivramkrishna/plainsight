@@ -1,6 +1,7 @@
 // Run builder shared by the storage and ADF extractors (§8.5). Adjacent text in the same block with the same
 // channel, hidden reason, context and link merges into one segment; a block boundary ends the run.
-// Style-hidden runs with fewer than 8 visible characters are decorative spacing and stay visible (§8.4 D2).
+// Style-hidden runs with fewer than 8 visible characters are decorative spacing and stay visible (§8.4 D2), unless
+// the body's short hidden runs together hold 8+ letters or digits: one hidden sentence split into pieces (D-036).
 
 import type { Channel, HiddenReason, Segment, SegmentContext, SegmentLink, SegmentStyle } from '../../shared/types';
 import { toDisplay } from '../normalize';
@@ -29,9 +30,13 @@ interface Pending {
 
 const ctxKey = (c: SegmentContext) => `${+c.inCode}${+c.inInlineCode}${+c.inQuote}${+c.inTable}${+c.inExpand}${+c.inLink}`;
 
+type Out = Omit<Segment, 'id' | 'ordinal'>;
+
 export class RunBuilder {
-  private readonly out: Omit<Segment, 'id' | 'ordinal'>[] = [];
+  private readonly out: Out[] = [];
   private pending: Pending | null = null;
+  /** Short style-hidden runs flush() made visible, with the reason they would have had (D-036). */
+  private readonly shortHidden: { seg: Out; hidden: { reason: HiddenReason; note: string } }[] = [];
 
   /** `darkMode`: the body renders in Confluence's dark theme too, so check dark-theme contrast (V-179). */
   constructor(
@@ -77,7 +82,8 @@ export class RunBuilder {
     let channel = p.channel;
     let hidden = p.hidden;
     const styleHidden = channel === 'hidden-style' && hidden && hidden.reason !== 'html-comment' && hidden.reason !== 'hidden-excerpt';
-    if (styleHidden && toDisplay(text).replace(/\s/gu, '').length < MIN_HIDDEN_CHARS) {
+    const short = styleHidden && toDisplay(text).replace(/\s/gu, '').length < MIN_HIDDEN_CHARS ? hidden : null;
+    if (short) {
       channel = 'visible';
       hidden = null;
     }
@@ -93,10 +99,21 @@ export class RunBuilder {
     if (Object.keys(style).length) seg.style = style;
     if (p.input.link && p.input.context.inLink) seg.link = { ...p.input.link };
     this.out.push(seg);
+    if (short) this.shortHidden.push({ seg, hidden: short });
   }
 
   finish(): Segment[] {
     this.flush();
+    // D-036: short hidden runs that together carry 8+ letters or digits are one split statement, not spacing.
+    // Dark-mode-only runs are left out: short custom-colour labels ("Owner", "Yes") are common in pasted tables.
+    const pieces = this.shortHidden.filter((h) => h.hidden.reason !== 'dark-mode');
+    const letters = pieces.reduce((n, h) => n + (toDisplay(h.seg.text).match(/[\p{L}\p{N}]/gu)?.length ?? 0), 0);
+    if (letters >= MIN_HIDDEN_CHARS) {
+      for (const { seg, hidden } of pieces) {
+        seg.channel = 'hidden-style';
+        seg.style = { ...seg.style, hiddenReason: hidden.reason, hiddenNote: `${hidden.note}, split into ${pieces.length} short pieces` };
+      }
+    }
     // A body mostly written in one dark custom colour (pasted text) is styling, not hiding: it is visible again.
     const chars = (s: Omit<Segment, 'id' | 'ordinal'>) => s.text.replace(/\s/gu, '').length;
     const dark = this.out.filter((s) => s.style?.hiddenReason === 'dark-mode');
