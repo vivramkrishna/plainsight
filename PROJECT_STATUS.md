@@ -2,6 +2,36 @@
 
 _Last updated: 2026-12-07 by Claude. Single source of truth for resuming work without chat history._
 
+**7 Dec (Codex):** Reviewed D1–D8 detector implementations and prepared brief examples for the human. No engine code changed. **Next:** Continue with any detector the human wants to inspect in detail.
+
+**7 Dec (Codex):** Reviewed both files in `scripts/` for a learning overview: `checks.mjs` repository gates and `ts-run.mjs` TypeScript entry runner. No scripts were run or application code changed. **Next:** Continue the file tour or inspect one check in depth as the human chooses.
+
+**7 Dec (Codex):** Reviewed `docs/` for a learning overview and summarized key architecture, security, quarantine, benchmark, and content-removal decisions from `DECISIONS.md` and related docs. No application code changed. **Next:** Read one decision in depth or continue the file tour as the human chooses.
+
+**7 Dec (Codex):** Reviewed `bench/` for a learning overview of corpus cases, dev/holdout split, runner strategies, recorded LLM answers, metrics, thresholds, and reports. No benchmark was run or application code changed. **Next:** Walk through `bench/run.ts` or a sample corpus case if the human wants code-level detail.
+
+**7 Dec (Codex):** Reviewed `external/` for a learning overview. Current `external/skill.md` tells external MCP clients to warn and answer from `safeContent` on DANGEROUS, while the project Rovo skill still says stop; the older status note below describes an earlier version of the external file. No application code changed. **Next:** Align the Rovo skill and action advice if the human chooses that behavior, then continue the file tour.
+
+**7 Dec: one DANGEROUS rule for agents (not committed, not deployed).** The Guard prompt (since `a78dfc8`) said "warn, then answer from safe content", but SKILL.md, `external/skill.md` and the action `ADVICE` said "stop". Now all four say: warn + quote + "did not follow it"; then answer only from `get-safe-content` text; with only a verdict (`check-content-safety`), stop. Code: new `SAFE_CONTENT_ADVICE` in `src/forge/actions/core.ts`, used only by get-safe-content. Forge tests 213 pass, typecheck, lint, check:manifest pass; `forge lint` timed out (network), rerun before deploy. Next: deploy and recheck Guard on a DANGEROUS page.
+
+**7 Dec (Claude): explained the DANGEROUS conflict to the human.** "Stop" is said by `skills/check-content-safety/SKILL.md:25`, `ADVICE.DANGEROUS` in `src/forge/actions/core.ts:23` (sent in every tool result) and, as "do not use it", `external/skill.md:18`. "Warn, then answer from the safe view" is said by the agent prompt (`manifest.yml:228`) and expected by `docs/MANUAL-TESTS.md` 33 (test 35 records the same for a skill-only agent). Recommended: align all three on warn-then-summarise. No code changed. **Next:** the human chooses the behaviour.
+
+**7 Dec (Codex):** Reviewed the sole project Rovo skill at `skills/check-content-safety/SKILL.md` for a learning overview. Noted that its DANGEROUS instruction says stop, while the Rovo agent prompt in `manifest.yml` says answer from safe content. No application code changed. **Next:** Decide whether those instructions should be aligned, then continue with the next file the human selects.
+
+**7 Dec (Codex):** Reviewed `src/shared/` for a learning overview of shared types, hashes, branding, secret masking, time helpers, and shipped benchmark data. No application code changed. **Next:** Walk through `src/shared/types.ts` or another file the human selects.
+
+**7 Dec (Codex):** Reviewed `src/frontend/` for a learning overview, including UI Kit screens, shared components, typed Forge bridge calls, and server resolver boundaries. No application code changed. **Next:** Walk through a specific frontend screen the human selects.
+
+**7 Dec (Codex):** Reviewed `src/forge/` for a learning overview, tracing events through queue workers, engine scan, policy execution, persistence, and audit. No application code changed. **Next:** Walk through a specific Forge file the human selects.
+
+**7 Dec (Codex):** Reviewed `src/engine/` for a learning overview, tracing `index.ts` through extraction, detection, optional LLM, verdict, and explanation. No engine code changed. **Next:** Walk through `src/engine/index.ts` in depth, or another engine file the human selects.
+
+**7 Dec (Codex):** Explained `manifest.yml` as the Forge wiring map, including modules, handlers, resources, Rovo, and scopes, using `src/forge/index.ts` to trace entry points. No application code changed. **Next:** Continue with the next file or learning lesson the human chooses.
+
+**7 Dec (Codex):** Read `src/engine/policy.ts` and its shared types for a short, function-by-function explanation requested by the human. No engine code changed. **Next:** Continue the guided learning series with the next file the human chooses.
+
+**7 Dec: two open findings from a manifest review.** (1) `forge lint` warns that `app.rovo` becomes required for `rovo:skill`/`rovo:mcp` by **5 Jan 2027**, after submission but during judging, so a later deploy would fail; fix before submission. (2) Five scopes serve only the demo seeder (`write:confluence-space`, `write:attachment`, `read:content-details`, `delete:page`, part of `write:jira-work`); every customer approves them. Keep for judges, or ship a seeder-free version later (major version).
+
 **7 Dec: codebase review: fixes, small product fixes and safe cleanup (committed and pushed to main; deployed to development as **v5.14.0**, engine 0.10.0).** Commits: `773d592` fix (A), `04cddfc` RovoBlast rule, `df79ad1` Jira, `71700a9` UI (C), `fce26c1` cleanup (D), then a docs commit (README + this file). The fixes commit was typechecked and tested on its own tree before committing; the only failure there needed a gitignored `bench/results` file. The human asked for a review of improvements, cleanup, and features worth taking from rival Codegeist entries, with value only. Plan: `~/.claude/plans/can-you-go-through-synthetic-firefly-of-37a8770b-954e-4625-a412-e9b2bd563f4b.md`. The two features chosen (RovoBlast link rule, Jira Rescan + JQL) were built by two parallel sessions; see the next two notes. This session did:
 - **A. Fixes** (tests in `test/forge/actions-resolvers.test.ts`, `llm-forge.test.ts`, `backfill.test.ts`):
   - **Access leak closed** (`src/forge/resolvers/handlers.ts`, `guardForeign`/`inContext`). `getVerdict`, `getInspect`, `rescan` and `getIssueContext` accepted any `contentId`/`issueKey` in the payload, so any viewer could read another (restricted) page's title, URL and hidden-text quote. Now an item other than the one open in the module (or a comment under it) needs admin, reviewer, or space-admin of that space (`canReviewItem`), else 403. Inspect's stored-findings fallback, used when the viewer's own read fails, is limited to the same people, unless the item is the one open in the module. Jira panel: comment quotes are shown only to reviewers (`verdictView(..., { snippet })`), and comments come from SQL `parent_id` (new `ListFilter.parentId` in `store/content-state.ts`) instead of 200 project rows filtered in JS.
