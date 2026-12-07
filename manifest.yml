@@ -108,6 +108,21 @@ modules:
       resolver:
         function: ui-resolver
 
+  # Makes the verdict Plainsight writes to the work item (plainsight.verdict, src/forge/adapters/jira.ts) searchable in
+  # JQL, e.g. plainsightLevel = DANGEROUS, so filters and Automation can gate on it. updatedAt is not indexed: it is
+  # written with milliseconds, which isn't a documented entity-property date format.
+  jira:entityProperty:
+    - key: plainsight-verdict-index
+      entityType: issue
+      propertyKey: plainsight.verdict
+      values:
+        - path: level
+          type: string
+          searchAlias: plainsightLevel
+        - path: reasons
+          type: string
+          searchAlias: plainsightReason
+
   action:
     - key: check-content-safety
       name: Check content safety

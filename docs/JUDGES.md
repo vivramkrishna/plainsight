@@ -23,6 +23,9 @@ Confluence is required; Rovo is needed for step 4; Jira is optional. Extra examp
    see it and restore the previous version if needed. Check the rescan result. Hidden excerpts and macro parameters may be
    left for manual review. A stripped demo page will no longer match its original live-check expectation.
 
+**Jira (optional).** Open a demo work item → **Content safety** → **Rescan now**. Then search Jira with JQL
+`plainsightLevel = DANGEROUS` to list flagged work items; the same query works as a filter or an Automation condition.
+
 **Hidden-statement comparison (optional, prepared page).** In an Observe space, use a page whose visible text says
 “The town hall is on 10 December” and whose white text says “The town hall is cancelled”. Ask default Rovo, then
 Plainsight Guard, for a summary. In our trials Rovo resisted hidden instructions but repeated hidden statements as fact
