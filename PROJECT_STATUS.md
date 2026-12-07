@@ -1,6 +1,11 @@
 # Plainsight: project status
 
-_Last updated: 2026-12-03 by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-12-07 by Claude. Single source of truth for resuming work without chat history._
+
+**7 Dec: README architecture diagrams (not committed yet).**
+- Added `docs/architecture.drawio.svg`, a simple 10-box diagram the human exported from draw.io. It has the editable diagram embedded, so open it in draw.io to change it. No scripts and no external links; 19 embedded PNG fallbacks make it about 800 KB.
+- README "How it works" now shows that image and a one-line "Why", in place of the old ASCII block. A Mermaid copy (block-beta, same grid) was built and tested, then removed at the human's request: the image alone is enough.
+- To change the diagram, edit `docs/architecture.drawio.svg` in draw.io and save it as SVG.
 
 **Review 2026-11-27 (no code changed since 23 Nov):**
 

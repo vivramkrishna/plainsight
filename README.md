@@ -75,11 +75,12 @@ _Final holdout numbers: {{TBD at release}}._
 
 ## How it works
 
-```
-Confluence / Jira events ──▶ triggers (debounce, drop own edits) ──▶ queue ──▶ worker
-     fetch asApp ─▶ ENGINE (pure TypeScript) ─▶ policy ─▶ idempotent actions ─▶ Forge SQL + audit chain
-Rovo agents / MCP ─▶ actions ─▶ fetch asUser ─▶ ENGINE ─▶ verdict + safe text (never acts)
-```
+![Plainsight architecture](docs/architecture.drawio.svg)
+
+_Editable source: open [docs/architecture.drawio.svg](docs/architecture.drawio.svg) in draw.io._
+
+**Why:** Rovo repeats hidden false facts, and Search AI overview follows notes written in pages. Plainsight catches
+both before AI reads them.
 
 **Detectors** (each with tests on benign look-alikes):
 
