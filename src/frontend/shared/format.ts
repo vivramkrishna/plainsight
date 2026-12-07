@@ -2,7 +2,7 @@
 
 import type { Level, Mode, Trust } from '../../shared/types';
 
-export const LEVEL_LABEL: Readonly<Record<Level, string>> = { SAFE: 'Safe', SUSPICIOUS: 'Needs a look', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
+export { LEVEL_LABEL } from '../../shared/brand';
 export const LEVEL_APPEARANCE: Readonly<Record<Level, 'success' | 'moved' | 'removed' | 'default'>> = { SAFE: 'success', SUSPICIOUS: 'moved', DANGEROUS: 'removed', UNKNOWN: 'default' };
 
 export const STATUS_LABEL: Readonly<Record<string, string>> = {

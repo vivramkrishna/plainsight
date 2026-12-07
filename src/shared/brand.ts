@@ -1,8 +1,13 @@
 // Every user-visible product string lives here so a rename touches one file (§2.2). CONTRACT (owner: Claude).
 
+import type { Level } from './types';
+
 export const PRODUCT_NAME = 'Plainsight';
 export const AGENT_NAME = 'Plainsight Guard';
 export const LABEL_PREFIX = 'plainsight';
+
+/** The one name for each verdict, wherever it shows (byline title, popup, console, Inspect). */
+export const LEVEL_LABEL: Readonly<Record<Level, string>> = { SAFE: 'Safe', SUSPICIOUS: 'Needs a look', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
 
 export const LABELS = {
   flagged: `${LABEL_PREFIX}-flagged`,

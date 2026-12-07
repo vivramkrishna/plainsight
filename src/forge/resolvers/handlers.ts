@@ -1,8 +1,8 @@
 // Resolver implementations for every name in contract.ts. Pure over Deps + ResolverContext so they are testable
 // without the Forge runtime; resolvers/index.ts wires them into @forge/resolver.
 
-import type { ContentRef, Finding, Level, Mode, Segment } from '../../shared/types';
-import { DEMO_SPACE, LABELS } from '../../shared/brand';
+import type { ContentRef, Finding, Mode, Segment } from '../../shared/types';
+import { DEMO_SPACE, LABELS, LEVEL_LABEL } from '../../shared/brand';
 import { SHIPPED_BENCHMARK } from '../../shared/benchmark-shipped';
 import { escapeCodePoints } from '../../engine/detect/rule';
 import { HIDDEN_CHANNELS } from '../../engine/verdict';
@@ -19,7 +19,7 @@ import { appendAudit, listAudit, verifyAudit } from '../store/audit';
 import { ensureSchema, type ContentStatus } from '../store/migrations';
 import { listSpaces } from '../adapters/confluence';
 import { buildScanContext, fetchFor, runScan, siteBaseUrl, withDeadline } from '../scan-service';
-import { startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
+import { effectiveStatus, startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
 import { scanNow } from '../queue/scan-now';
 import { reachFor } from '../reach';
 import { release, confirm, markSafe, stripHidden, refOf, ReviewError } from '../review';
@@ -31,8 +31,8 @@ import type {
   AuditRowView, BackfillView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
 } from './contract';
 
-const HEADLINE: Readonly<Record<Level, string>> = { SAFE: 'Safe', SUSPICIOUS: 'Needs a look', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
 const DAY = 86_400_000;
+const RESCAN_LIMIT = { value: 60, unit: 'SECONDS' } as const;
 const iso = (ms?: number) => (ms !== undefined ? new Date(ms).toISOString() : undefined);
 
 type Handler<N extends ResolverName> = (deps: Deps, ctx: ResolverContext, payload: Req<N>) => Promise<Res<N>>;
@@ -50,6 +50,24 @@ function itemFrom(ctx: ResolverContext, p: { product?: Product; contentId?: stri
   return undefined;
 }
 
+/** Is this the item the module is showing, or a comment on it? The platform has already let the viewer open that. */
+function inContext(ctx: ResolverContext, item: { product: Product; contentId: string }, state?: ContentState): boolean {
+  const here = itemFrom(ctx, {});
+  if (!here || here.product !== item.product) return false;
+  return here.contentId === item.contentId || state?.parentId === here.contentId;
+}
+
+/**
+ * A payload can name any id, so an item other than the one in the module context is only shown to people who could
+ * review it (admins, reviewers, the space's admins, the project's admins). Without this, a viewer could read the title
+ * and hidden text of a page they cannot open.
+ */
+async function guardForeign(deps: Deps, ctx: ResolverContext, settings: Settings, item: { product: Product; contentId: string }, state?: ContentState): Promise<void> {
+  if (inContext(ctx, item, state)) return;
+  if (await canReviewItem(deps, ctx, settings, { product: item.product, ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) })) return;
+  throw new Forbidden('You can only check the page or work item you have open.');
+}
+
 function queueRow(s: ContentState): QueueRow {
   return {
     product: s.product as Product, contentId: s.contentId, kind: s.kind, level: s.level, status: s.status,
@@ -59,7 +77,8 @@ function queueRow(s: ContentState): QueueRow {
   };
 }
 
-async function verdictView(deps: Deps, ctx: ResolverContext, settings: Settings, item: { product: Product; contentId: string; kind: string }, state?: ContentState): Promise<VerdictView> {
+/** `snippet: false` leaves out the quoted finding, for items the viewer may not be able to read. */
+async function verdictView(deps: Deps, ctx: ResolverContext, settings: Settings, item: { product: Product; contentId: string; kind: string }, state?: ContentState, opts: { snippet?: boolean } = {}): Promise<VerdictView> {
   const s = state ?? (await getState(deps.db, item.product, item.contentId));
   const canReview = await canReviewItem(deps, ctx, settings, { product: item.product, ...(s?.spaceKey ? { spaceKey: s.spaceKey } : {}) });
   if (!s) {
@@ -67,10 +86,10 @@ async function verdictView(deps: Deps, ctx: ResolverContext, settings: Settings,
   }
   const allow = s.contentHash ? await isAllowlisted(deps.db, s.product, s.contentId, s.contentHash, s.engineVersion ?? ENGINE_VERSION) : undefined;
   const top = (await listFindings(deps.db, s.product, s.contentId)).find((f) => f.severity !== 'info');
-  const detail = s.status === 'allowlisted' && allow ? [`Reviewed safe by ${allow.by} on ${allow.at.slice(0, 10)}.`] : top ? [`${top.channel === 'visible' ? 'Found' : 'Hidden'}: “${Array.from(top.matched).slice(0, 140).join('')}”`] : [];
+  const detail = s.status === 'allowlisted' && allow ? [`Reviewed safe by ${allow.by} on ${allow.at.slice(0, 10)}.`] : top && opts.snippet !== false ? [`${top.channel === 'visible' ? 'Found' : 'Hidden'}: “${Array.from(top.matched).slice(0, 140).join('')}”`] : [];
   return {
     item: { product: s.product as Product, contentId: s.contentId, kind: s.kind, ...(s.title ? { title: s.title } : {}), ...(s.url ? { url: s.url } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}), ...(s.version !== undefined ? { version: s.version } : {}) },
-    scanned: true, level: s.level, status: s.status, headline: s.headline ?? HEADLINE[s.level], detail, reasons: s.reasons, scannedAt: iso(s.updatedAt)!,
+    scanned: true, level: s.level, status: s.status, headline: s.headline ?? LEVEL_LABEL[s.level], detail, reasons: s.reasons, scannedAt: iso(s.updatedAt)!,
     ...(allow ? { allowlisted: allow } : {}), canReview,
   };
 }
@@ -97,8 +116,8 @@ function settingsView(s: Settings): SettingsView {
   return { ...s, modes: { ...s.modes }, reviewers: [...s.reviewers], allowHosts: [...s.allowHosts], benignLabels: [...s.benignLabels], jiraProjects: [...s.jiraProjects], features: { ...s.features } };
 }
 
-function backfillView(p: BackfillProgress): BackfillView {
-  return { runId: p.runId, spaces: p.spaces, queued: p.queued, done: p.done, status: p.status, startedAt: iso(p.startedAt)!, ...(p.error ? { error: p.error } : {}) };
+function backfillView(p: BackfillProgress, now: number): BackfillView {
+  return { runId: p.runId, spaces: p.spaces, queued: p.queued, done: p.done, status: effectiveStatus(p, now), startedAt: iso(p.startedAt)!, ...(p.error ? { error: p.error } : {}) };
 }
 
 async function reviewWrite(deps: Deps, ctx: ResolverContext, item: ItemKey, fn: (actor: string) => Promise<ContentStatus>): Promise<Res<'release'>> {
@@ -115,7 +134,10 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async getVerdict(deps, ctx, p) {
     const item = itemFrom(ctx, p);
     if (!item) return { ok: false, error: 'No page or work item in context.' };
-    return verdictView(deps, ctx, await loadSettings(deps.kv), item);
+    const settings = await loadSettings(deps.kv);
+    const state = await getState(deps.db, item.product, item.contentId);
+    await guardForeign(deps, ctx, settings, item, state);
+    return verdictView(deps, ctx, settings, item, state);
   },
 
   async getInspect(deps, ctx, p) {
@@ -123,6 +145,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     if (!item) return { ok: false, error: 'No page or work item in context.' };
     const settings = await loadSettings(deps.kv);
     const state = await getState(deps.db, item.product, item.contentId);
+    await guardForeign(deps, ctx, settings, item, state);
     const base = await verdictView(deps, ctx, settings, item, state);
     const ref: ContentRef = state ? { product: item.product, kind: state.kind as ContentRef['kind'], id: item.contentId, ...(state.parentId ? { parentId: state.parentId } : {}), ...(state.spaceKey ? { spaceKey: state.spaceKey } : {}) } : { product: item.product, kind: item.kind, id: item.contentId };
     // Live read with the viewer's identity so Inspect never shows more than the viewer could read.
@@ -138,6 +161,13 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
         if (!base.scanned || base.level === 'UNKNOWN') Object.assign(base, { level: d.result.rationale.level, headline: d.result.explanation.headline, detail: d.result.explanation.detail, reasons: d.result.rationale.reasons });
         else base.detail = d.result.explanation.detail.length ? d.result.explanation.detail : base.detail;
       }
+    }
+    // The viewer's own read failed (restricted, quarantined or deleted): stored findings hold the hidden text, so only
+    // reviewers, or a viewer who has this very item open, see them. A comment the viewer can't read (a quarantined Jira
+    // comment, say) stays hidden even when its work item is open.
+    const isModuleItem = itemFrom(ctx, {})?.contentId === item.contentId;
+    if (fetched.raw.readError && !base.canReview && !isModuleItem) {
+      return { ok: false, error: "You can't open this item, so Plainsight can't show its details.", status: 403 };
     }
     if (!rows.length && state) {
       rows = (await listFindings(deps.db, item.product, item.contentId)).filter((f) => f.severity !== 'info').map((f) => ({
@@ -161,7 +191,16 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async rescan(deps, ctx, p) {
     const item = itemFrom(ctx, p);
     if (!item) return { ok: false, error: 'No page or work item in context.' };
+    const settings = await loadSettings(deps.kv);
     const state = await getState(deps.db, item.product, item.contentId);
+    await guardForeign(deps, ctx, settings, item, state);
+    // A rescan can spend AI budget, and any viewer can press the button: one per item per minute, reviewers exempt.
+    const reviewer = await canReviewItem(deps, ctx, settings, { product: item.product, ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) });
+    const limitKey = `rescan:${item.product}:${item.contentId}`;
+    if (!reviewer) {
+      if (await deps.kv.get<number>(limitKey)) return { ok: false, error: 'This was rescanned less than a minute ago. Try again shortly.', status: 429 };
+      await deps.kv.set(limitKey, deps.clock.now(), RESCAN_LIMIT);
+    }
     const ref: ContentRef = { product: item.product, kind: (state?.kind as ContentRef['kind']) ?? item.kind, id: item.contentId, ...(state?.parentId ? { parentId: state.parentId } : {}), ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) };
     await scanNow(deps, ref, { reason: 'manual' });
     return { queued: true };
@@ -184,7 +223,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
         llmCallsToday: (await deps.kv.get<number>(budgetKey(new Date(now).toISOString().slice(0, 10)))) ?? 0, llmDailyCap: settings.llmDailyCap, llmEnabled: settings.llmEnabled,
       },
       recent: recent.map(queueRow), defaultMode: settings.defaultMode,
-      ...(progress ? { latestBackfill: backfillView(progress) } : {}),
+      ...(progress ? { latestBackfill: backfillView(progress, now) } : {}),
       ...(seedProgress ? { seed: { status: seedProgress.status, created: seedProgress.created, total: seedProgress.total, ...(seedProgress.error ? { error: seedProgress.error } : {}) } } : {}),
     };
     return view;
@@ -248,7 +287,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async getBackfill(deps, _ctx, p) {
     const runId = p.runId ?? (await deps.kv.get<string>('backfill:latest'));
     const prog = runId ? await deps.kv.get<BackfillProgress>(progressKey(runId)) : undefined;
-    return prog ? backfillView(prog) : null;
+    return prog ? backfillView(prog, deps.clock.now()) : null;
   },
 
   async getBenchmark(deps) {
@@ -260,10 +299,14 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     const key = p.issueKey ?? ctx.extension?.issue?.key;
     if (!key || !/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) return { ok: false, error: 'No work item in context.' };
     const settings = await loadSettings(deps.kv);
+    const project = key.split('-')[0]!;
+    const canReview = await canReviewItem(deps, ctx, settings, { product: 'jira', spaceKey: project });
+    if (key !== ctx.extension?.issue?.key && !canReview) throw new Forbidden('You can only check the work item you have open.');
     const desc = await verdictView(deps, ctx, settings, { product: 'jira', contentId: key, kind: 'jira-description' });
-    const comments = (await listStates(deps.db, { spaceKey: key.split('-')[0]!, limit: 200 })).filter((s) => s.kind === 'jira-comment' && s.parentId === key);
-    const items = [desc, ...(await Promise.all(comments.map((c) => verdictView(deps, ctx, settings, { product: 'jira', contentId: c.contentId, kind: c.kind }, c))))];
-    return { issueKey: key, items, canReview: await canReviewItem(deps, ctx, settings, { product: 'jira', spaceKey: key.split('-')[0]! }) };
+    const comments = (await listStates(deps.db, { parentId: key, limit: 200 })).filter((s) => s.product === 'jira' && s.kind === 'jira-comment');
+    // A quarantined comment is hidden from most viewers by Jira's comment visibility, so only reviewers see its quote.
+    const items = [desc, ...(await Promise.all(comments.map((c) => verdictView(deps, ctx, settings, { product: 'jira', contentId: c.contentId, kind: c.kind }, c, { snippet: canReview }))))];
+    return { issueKey: key, items, canReview };
   },
 
   release: (deps, ctx, p) => reviewWrite(deps, ctx, p, (actor) => release(deps, p.product, p.contentId, actor)),
@@ -324,7 +367,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async startBackfill(deps, ctx, p) {
     requireAdmin(ctx, await loadSettings(deps.kv));
     const keys = Array.isArray(p.spaceKeys) ? p.spaceKeys.filter((k) => typeof k === 'string' && /^[A-Za-z0-9_~-]{1,255}$/.test(k)).slice(0, 500) : undefined;
-    return { ok: true, progress: backfillView(await startBackfill(deps, actorOf(ctx), keys)) };
+    return { ok: true, progress: backfillView(await startBackfill(deps, actorOf(ctx), keys), deps.clock.now()) };
   },
 
   async seedDemo(deps, ctx, p) {

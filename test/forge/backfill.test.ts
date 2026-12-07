@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nightlySweep, processBackfillJob, startBackfill } from '../../src/forge/queue/backfill';
+import { BACKFILL_IDLE_MS, effectiveStatus, nightlySweep, processBackfillJob, startBackfill, type BackfillProgress } from '../../src/forge/queue/backfill';
 import { makeTestDeps, type TestDeps } from './fakes';
 import { toSqlTime } from '../../src/forge/store/sql-util';
 import { ENGINE_VERSION } from '../../src/engine/version';
@@ -69,5 +69,12 @@ describe('backfill and nightly sweep through the v2 API (no search scope needed)
     await nightlySweep(d);
     expect(ids(d).sort()).toEqual(['page:old-f', 'page:old-q']);
   });
-});
 
+  it('a run stuck on "running" counts as done after 15 idle minutes, so the console stops polling', () => {
+    const p: BackfillProgress = { runId: 'r', spaces: ['ENG', 'OPS'], queued: 3, done: 1, startedAt: NOW, updatedAt: NOW, status: 'running' };
+    expect(effectiveStatus(p, NOW + BACKFILL_IDLE_MS - 1)).toBe('running');
+    expect(effectiveStatus(p, NOW + BACKFILL_IDLE_MS + 1)).toBe('done');
+    expect(effectiveStatus({ ...p, updatedAt: undefined }, NOW + BACKFILL_IDLE_MS + 1)).toBe('done');
+    expect(effectiveStatus({ ...p, status: 'failed' }, NOW)).toBe('failed');
+  });
+});

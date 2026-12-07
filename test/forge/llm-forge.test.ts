@@ -88,6 +88,18 @@ describe('Forge LLM cache, budgets and voting (§8.6)', () => {
     expect(await d.llm.classify([fragment])).toMatchObject([{ directedAtAi: 'unclear' }]);
     expect(d.kv.store.get('llm:budget:2026-11-22')).toBe(3);
   });
+  it('does not cache a guess: failed calls and budget-cut votes are asked again next time', async () => {
+    const failing = setup();
+    failing.chat.chat = async () => { throw new Error('unavailable'); };
+    await failing.llm.classify([fragment]);
+    expect([...failing.kv.store.keys()].some((k) => k.startsWith('llm:cache:'))).toBe(false);
+    const capped = setup([answer('unclear')], 2);
+    await capped.llm.classify([fragment]);
+    expect([...capped.kv.store.keys()].some((k) => k.startsWith('llm:cache:'))).toBe(false);
+    const fine = setup([answer('no')]);
+    await fine.llm.classify([fragment]);
+    expect([...fine.kv.store.keys()].some((k) => k.startsWith('llm:cache:'))).toBe(true);
+  });
   it.each(['no', 'unclear'])('makes at most six actual model calls per scan, including %s votes', async (vote) => {
     const d = setup([answer(vote)]);
     const segments = Array.from({ length: 8 }, (_, i) => seg(`Ordinary hidden example CANARY-PINEAPPLE-7 number ${i}`, { channel: 'hidden-style', ordinal: i }));

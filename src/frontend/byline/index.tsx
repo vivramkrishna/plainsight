@@ -9,6 +9,7 @@ function App() {
   const [v, setV] = useState<VerdictView | undefined>();
   const [err, setErr] = useState<Fail | undefined>();
   const [scanning, setScanning] = useState(false);
+  const [note, setNote] = useState<string | undefined>();
   const load = async () => {
     const r = await call('getVerdict', {});
     if (isFail(r)) setErr(r);
@@ -21,18 +22,23 @@ function App() {
   useEffect(() => void load(), []);
   const rescan = async () => {
     setScanning(true);
+    setNote(undefined);
     const before = v?.scannedAt;
     const q = await call('rescan', {});
     if (isFail(q)) {
-      setErr(q);
+      // A refusal (rescanned a moment ago) is a note under the verdict; anything else replaces the view.
+      if (q.status === 429) setNote(q.error);
+      else setErr(q);
       setScanning(false);
       return;
     }
-    for (let i = 0; i < 10; i++) {
+    let changed = false;
+    for (let i = 0; i < 10 && !changed; i++) {
       await new Promise((res) => setTimeout(res, 2000));
       const r = await load();
-      if (!isFail(r) && r.scannedAt && r.scannedAt !== before) break;
+      changed = !isFail(r) && !!r.scannedAt && r.scannedAt !== before;
     }
+    if (!changed) setNote('Still checking. The result will be here the next time you open this badge.');
     setScanning(false);
   };
   if (err) return <Pad><ErrorBox e={err} /></Pad>;
@@ -41,8 +47,9 @@ function App() {
     <Pad>
       <Stack space="space.150">
         <VerdictHeader v={v} />
-        {!v.scanned ? <Text>This page has not been checked yet. Choose Rescan now, then reopen this view to check the result.</Text> : null}
+        {!v.scanned ? <Text>This page has not been checked yet. Choose Rescan now to check it.</Text> : null}
         <Button isDisabled={scanning} onClick={rescan}>{scanning ? 'Scanning…' : 'Rescan now'}</Button>
+        {note ? <Text size="small">{note}</Text> : null}
         {v.level !== 'SAFE' && v.scanned ? <Text size="small">To see exactly what was found, open ••• → Inspect hidden content.</Text> : null}
       </Stack>
     </Pad>

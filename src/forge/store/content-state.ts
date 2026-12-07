@@ -141,6 +141,8 @@ export interface ListFilter {
   levels?: Level[];
   statuses?: ContentStatus[];
   spaceKey?: string;
+  /** Children of one item (Jira comments of a work item, Confluence comments of a page). */
+  parentId?: string;
   limit?: number;
   offset?: number;
 }
@@ -159,6 +161,10 @@ export async function listStates(db: SqlPort, f: ListFilter = {}): Promise<Conte
   if (f.spaceKey) {
     where.push('space_key = ?');
     params.push(f.spaceKey);
+  }
+  if (f.parentId) {
+    where.push('parent_id = ?');
+    params.push(f.parentId);
   }
   const limit = Math.min(Math.max(f.limit ?? 50, 1), 200);
   const offset = Math.max(f.offset ?? 0, 0);

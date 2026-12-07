@@ -21,11 +21,26 @@ export interface BackfillProgress {
   queued: number;
   done: number;
   startedAt: number;
+  /** Last time a space job reported in. */
+  updatedAt?: number;
   status: 'running' | 'done' | 'failed';
   error?: string;
 }
 
 export const progressKey = (runId: string) => `backfill:${runId}`;
+
+/** A run with no job reporting in for this long has finished, even if its counter says otherwise. */
+export const BACKFILL_IDLE_MS = 15 * 60_000;
+
+/**
+ * Space jobs run in parallel and update one KVS record without a lock, so a lost update can leave `done` short and the
+ * status stuck on "running" (the console would poll forever). After BACKFILL_IDLE_MS without news, call it done.
+ */
+export function effectiveStatus(p: BackfillProgress, now: number): BackfillProgress['status'] {
+  if (p.status !== 'running') return p.status;
+  return now - (p.updatedAt ?? p.startedAt) > BACKFILL_IDLE_MS ? 'done' : 'running';
+}
+
 export const DEFAULT_MAX_PER_SPACE = 2000;
 const NIGHTLY_MAX = 500;
 const OPEN_RECHECK_MAX = 50;
@@ -60,7 +75,7 @@ export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<
   const p = await deps.kv.get<BackfillProgress>(progressKey(job.runId));
   if (p) {
     const done = p.done + 1;
-    await deps.kv.set(progressKey(job.runId), { ...p, queued: p.queued + jobs.length, done, status: done >= p.spaces.length ? 'done' : 'running' }, { value: 7, unit: 'DAYS' });
+    await deps.kv.set(progressKey(job.runId), { ...p, queued: p.queued + jobs.length, done, updatedAt: deps.clock.now(), status: done >= p.spaces.length ? 'done' : 'running' }, { value: 7, unit: 'DAYS' });
   }
   return jobs.length;
 }

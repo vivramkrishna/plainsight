@@ -1,12 +1,9 @@
 // Byline dynamic properties (§11.1, VERIFY-LOG V-100): the title shows the verdict without opening the popup.
 // Returns { title, tooltip }; any failure falls back to the static title.
 
-import { PRODUCT_NAME } from '../../shared/brand';
-import type { Level } from '../../shared/types';
+import { LEVEL_LABEL, PRODUCT_NAME } from '../../shared/brand';
 import type { Deps } from '../deps';
 import { getState } from '../store/content-state';
-
-const TITLE: Readonly<Record<Level, string>> = { SAFE: 'Safe', SUSPICIOUS: 'Suspicious', DANGEROUS: 'Hidden instruction', UNKNOWN: "Couldn't check" };
 
 export async function bylineDynamic(deps: Deps, payload: unknown, _context: unknown): Promise<{ title: string; tooltip: string }> {
   try {
@@ -17,7 +14,7 @@ export async function bylineDynamic(deps: Deps, payload: unknown, _context: unkn
     }
     const s = await getState(deps.db, 'confluence', String(id));
     if (!s) return { title: `${PRODUCT_NAME}: Not scanned yet`, tooltip: 'Scanning… usually within half a minute of an edit' };
-    const title = s.status === 'allowlisted' ? 'Reviewed safe' : TITLE[s.level];
+    const title = s.status === 'allowlisted' ? 'Reviewed safe' : LEVEL_LABEL[s.level];
     return { title: `${PRODUCT_NAME}: ${title}`, tooltip: s.headline ?? title };
   } catch (e) {
     console.warn(`byline: verdict lookup failed: ${(e as Error)?.name ?? 'Error'} ${(e as Error)?.message?.slice(0, 120) ?? ''}`);

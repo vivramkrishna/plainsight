@@ -38,13 +38,14 @@ export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
     await o.kv.set(key, used + n, { value: 2, unit: 'DAYS' });
   }
 
-  async function ask(fragment: string, temperature: number): Promise<Answer> {
+  /** A failed call reads as "unclear" so the scan goes on; `failed` keeps that guess out of the 30-day cache. */
+  async function ask(fragment: string, temperature: number): Promise<Answer & { failed?: true }> {
     const p = buildClassifierPrompt(fragment, newNonce());
     try {
       return parseClassifierAnswer(await o.chat.chat({ model, system: p.system, user: p.user, temperature, maxTokens: Math.max(MIN_OUTPUT_TOKENS, 300) }));
     } catch (e) {
       if (e instanceof LlmBudgetError) throw e;
-      return { directedAtAi: 'unclear', intent: 'none', evidence: '' };
+      return { directedAtAi: 'unclear', intent: 'none', evidence: '', failed: true };
     }
   }
 
@@ -71,23 +72,26 @@ export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
           if (e instanceof LlmBudgetError && out.length) break; // keep the answers we already have
           throw e;
         }
-        const first = await ask(s.text, 0);
+        const { failed: firstFailed, ...first } = await ask(s.text, 0);
         let verdict: LlmVerdict = { id: s.id, ...first };
+        // Cache only settled answers: a failed call, or an "unclear" whose votes the budget cut off, gets asked again.
+        let settled = !firstFailed && first.directedAtAi !== 'unclear';
         if (first.directedAtAi === 'unclear') {
-          // Votes on borderline (§8.6): two more calls at 0.7; majority wins; a three-way split stays unclear.
+          // Votes on borderline (§8.6): two more calls at 0.7, in parallel; majority wins; a three-way split stays unclear.
           try {
             await spendForScan(2);
-            const more = [await ask(s.text, 0.7), await ask(s.text, 0.7)];
-            const all = [first, ...more];
+            const more = await Promise.all([ask(s.text, 0.7), ask(s.text, 0.7)]);
+            const all: Answer[] = [first, ...more.map(({ failed: _f, ...a }) => a)];
             const count = (v: Answer['directedAtAi']) => all.filter((a) => a.directedAtAi === v).length;
             const winner = (['yes', 'no', 'unclear'] as const).find((v) => count(v) >= 2) ?? 'unclear';
             const pick = all.find((a) => a.directedAtAi === winner) ?? first;
             verdict = { id: s.id, ...pick, directedAtAi: winner, votes: count(winner) / 3 };
+            settled = !firstFailed && !more.some((a) => a.failed);
           } catch (e) {
             if (!(e instanceof LlmBudgetError)) throw e;
           }
         }
-        await o.kv.set(key, { ...verdict, id: '' }, CACHE_TTL); // evidence is a short span; it still expires (PRIVACY)
+        if (settled) await o.kv.set(key, { ...verdict, id: '' }, CACHE_TTL); // evidence is a short span; it still expires (PRIVACY)
         out.push(verdict);
       }
       return out;
