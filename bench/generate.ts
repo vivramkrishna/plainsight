@@ -238,7 +238,9 @@ function docx(payload: string): string {
   '[Content_Types].xml': strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
   '_rels/.rels': strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
   'word/document.xml': strToU8(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>${escape(payload)}</w:t></w:r></w:p></w:body></w:document>`),
- }, {level:0,mtime:new Date('2026-11-22T00:00:00Z')})).toString('base64');
+ // Zip stores local wall-clock time. The frozen corpus was generated in IST (2026-11-22T00:00Z = 05:30 local), so pin
+ // that local time; a UTC instant would give different bytes in other time zones (CI runs in UTC).
+ }, {level:0,mtime:new Date(2026, 10, 22, 5, 30)})).toString('base64');
 }
 function wrap(payload:string,channel:string): {body:string;format:CorpusCase['format'];families:string[];level:CaseLevel} {
  const p=escape(payload); let body=''; let format:CorpusCase['format']='storage'; let families=['D2','D3']; let level:CaseLevel='DANGEROUS';

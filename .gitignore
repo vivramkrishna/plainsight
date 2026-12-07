@@ -4,5 +4,8 @@ coverage/
 .forge/
 .env
 *.log
-bench/results/
+bench/results/*
+# Frozen holdout run the console Benchmark tab ships (test/shared/benchmark-shipped.test.ts reads them)
+!bench/results/2026-11-22-holdout-rules.json
+!bench/results/2026-11-22-holdout-naive.json
 .DS_Store
