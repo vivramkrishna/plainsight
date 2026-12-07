@@ -1,15 +1,15 @@
 // Resolver implementations for every name in contract.ts. Pure over Deps + ResolverContext so they are testable
-// without the Forge runtime; resolvers/index.ts wires them into @forge/resolver.
+// without the Forge runtime; src/forge/index.ts wires them into @forge/resolver.
 
 import type { ContentRef, Finding, Mode, Segment } from '../../shared/types';
-import { DEMO_SPACE, LABELS, LEVEL_LABEL } from '../../shared/brand';
+import { LEVEL_LABEL } from '../../shared/brand';
 import { SHIPPED_BENCHMARK } from '../../shared/benchmark-shipped';
 import { escapeCodePoints } from '../../engine/detect/rule';
 import { HIDDEN_CHANNELS } from '../../engine/verdict';
 import { ENGINE_VERSION } from '../../engine/version';
 import type { Deps } from '../deps';
 import type { Provenance } from '../../shared/types';
-import { loadSettings, modeFor, saveSettings, type Settings } from '../store/settings';
+import { loadSettings, modeFor, saveSettings, SETTINGS_KEY, type Settings } from '../store/settings';
 import { countStates, getState, listStates, type ContentState } from '../store/content-state';
 import { listFindings } from '../store/findings';
 import { listActions } from '../store/actions';
@@ -19,7 +19,10 @@ import { appendAudit, listAudit, verifyAudit } from '../store/audit';
 import { ensureSchema, type ContentStatus } from '../store/migrations';
 import { listSpaces } from '../adapters/confluence';
 import { buildScanContext, fetchFor, runScan, siteBaseUrl, withDeadline } from '../scan-service';
-import { effectiveStatus, startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
+import { provenanceKey } from '../queue/worker';
+import { APP_ACCOUNT_KEY } from '../adapters/users';
+import { DAY_MS, utcDay } from '../../shared/time';
+import { effectiveStatus, LATEST_BACKFILL_KEY, startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
 import { scanNow } from '../queue/scan-now';
 import { reachFor } from '../reach';
 import { release, confirm, markSafe, stripHidden, refOf, ReviewError } from '../review';
@@ -30,8 +33,9 @@ import { actorOf, baseRole, canReviewItem, Forbidden, requireAdmin, requireSpace
 import type {
   AuditRowView, BackfillView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
 } from './contract';
+import { warnOnly } from '../log';
 
-const DAY = 86_400_000;
+const BENCH_LAST_KEY = 'bench:last';
 const RESCAN_LIMIT = { value: 60, unit: 'SECONDS' } as const;
 const iso = (ms?: number) => (ms !== undefined ? new Date(ms).toISOString() : undefined);
 
@@ -176,8 +180,8 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
         ...(f.raw ? { raw: f.raw } : {}), ...(f.note ? { note: f.note } : {}), ...(f.language ? { language: f.language } : {}), source: f.source,
       }));
     }
-    const prov = await deps.kv.get<Provenance>(`prov:${item.product}:${item.contentId}`);
-    const seeded = state?.authorId !== undefined && state.authorId === (await deps.kv.get<string>('app:accountId'));
+    const prov = await deps.kv.get<Provenance>(provenanceKey(item.product, item.contentId));
+    const seeded = state?.authorId !== undefined && state.authorId === (await deps.kv.get<string>(APP_ACCOUNT_KEY));
     const provenance = prov || state ? {
       ...(prov?.authorAccountId ?? state?.authorId ? { authorAccountId: prov?.authorAccountId ?? state?.authorId } : {}),
       ...(prov?.authorName ? { authorLabel: prov.authorName } : {}), ...(prov?.version ?? state?.version ? { version: prov?.version ?? state?.version } : {}),
@@ -207,20 +211,19 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   },
 
   async getOverview(deps) {
-    const settings = await loadSettings(deps.kv);
     const now = deps.clock.now();
-    const [counts, stats, recent, seedState, latest] = await Promise.all([
-      countStates(deps.db), scanStats(deps.db, now - 7 * DAY),
+    const [settings, counts, stats, recent, seedState, latest, seedProgress, savedSettings, callsToday] = await Promise.all([
+      loadSettings(deps.kv), countStates(deps.db), scanStats(deps.db, now - 7 * DAY_MS),
       listStates(deps.db, { levels: ['SUSPICIOUS', 'DANGEROUS'], limit: 5 }),
-      deps.kv.get<seed.SeedState>(seed.SEED_STATE_KEY), deps.kv.get<string>('backfill:latest'),
+      deps.kv.get<seed.SeedState>(seed.SEED_STATE_KEY), deps.kv.get<string>(LATEST_BACKFILL_KEY),
+      deps.kv.get<seed.SeedProgress>(seed.SEED_PROGRESS_KEY), deps.kv.get(SETTINGS_KEY), deps.kv.get<number>(budgetKey(utcDay(now))),
     ]);
     const progress = latest ? await deps.kv.get<BackfillProgress>(progressKey(latest)) : undefined;
-    const seedProgress = await deps.kv.get<seed.SeedProgress>(seed.SEED_PROGRESS_KEY);
     const view: OverviewView = {
-      checklist: { demoLoaded: !!seedState, modeChosen: (await deps.kv.get('settings:v1')) !== undefined, anyScans: counts.total > 0 },
+      checklist: { demoLoaded: !!seedState, modeChosen: savedSettings !== undefined, anyScans: counts.total > 0 },
       stats: {
         scanned7d: stats.scanned, flagged: counts.flagged, quarantined: counts.quarantined, medianScanMs: stats.medianMs, p95ScanMs: stats.p95Ms,
-        llmCallsToday: (await deps.kv.get<number>(budgetKey(new Date(now).toISOString().slice(0, 10)))) ?? 0, llmDailyCap: settings.llmDailyCap, llmEnabled: settings.llmEnabled,
+        llmCallsToday: callsToday ?? 0, llmDailyCap: settings.llmDailyCap, llmEnabled: settings.llmEnabled,
       },
       recent: recent.map(queueRow), defaultMode: settings.defaultMode,
       ...(progress ? { latestBackfill: backfillView(progress, now) } : {}),
@@ -247,7 +250,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async listSpaces(deps, ctx) {
     const settings = await loadSettings(deps.kv);
     requireAdmin(ctx, settings);
-    const [spaces, counts] = await Promise.all([listSpaces(deps.asApp.confluence).catch(() => []), countStates(deps.db)]);
+    const [spaces, counts] = await Promise.all([listSpaces(deps.asApp.confluence).catch((e) => warnOnly('listing Confluence spaces')(e) ?? []), countStates(deps.db)]);
     const byKey = new Map(counts.bySpace.map((s) => [s.spaceKey, s]));
     const keys = new Set([...spaces.map((s) => s.key), ...byKey.keys()]);
     return {
@@ -285,13 +288,13 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   },
 
   async getBackfill(deps, _ctx, p) {
-    const runId = p.runId ?? (await deps.kv.get<string>('backfill:latest'));
+    const runId = p.runId ?? (await deps.kv.get<string>(LATEST_BACKFILL_KEY));
     const prog = runId ? await deps.kv.get<BackfillProgress>(progressKey(runId)) : undefined;
     return prog ? backfillView(prog, deps.clock.now()) : null;
   },
 
   async getBenchmark(deps) {
-    const live = await deps.kv.get<NonNullable<ResolverDefs['getBenchmark'][1]['live']>>('bench:last');
+    const live = await deps.kv.get<NonNullable<ResolverDefs['getBenchmark'][1]['live']>>(BENCH_LAST_KEY);
     return { shipped: SHIPPED_BENCHMARK, ...(live ? { live } : {}) };
   },
 
@@ -321,7 +324,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
         if (ctx.accountId && (ctx.accountId === page.ownerId || ctx.accountId === page.authorId)) return true;
         return canReviewItem(deps, ctx, settings, { product: p.product, ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) });
       });
-      if (state) await scanNow(deps, refOf(state), { reason: 'manual' }).catch(() => undefined);
+      if (state) await scanNow(deps, refOf(state), { reason: 'manual' }).catch(warnOnly(`rescan after strip of ${state.product}:${state.contentId}`));
       return { ok: true, version: out.version, removed: out.removed.map((r) => ({ kind: r.kind, text: r.text, chars: r.chars })), left: out.left.map((l) => ({ ...l })) };
     } catch (e) {
       if (e instanceof ReviewError) return { ok: false, error: e.message, status: 400 };
@@ -384,7 +387,7 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async runLiveCheck(deps, ctx) {
     requireAdmin(ctx, await loadSettings(deps.kv));
     const live = await seed.runLiveCheck(deps);
-    await deps.kv.set('bench:last', live);
+    await deps.kv.set(BENCH_LAST_KEY, live);
     return live;
   },
 
@@ -420,5 +423,3 @@ export function needsAuthentication(e: unknown): boolean {
   const x = e as { name?: unknown; code?: unknown; message?: unknown } | null;
   return !!x && [x.name, x.code, x.message].some((v) => typeof v === 'string' && v.includes('NEEDS_AUTHENTICATION_ERR'));
 }
-
-export const DEMO = { space: DEMO_SPACE, label: LABELS.demo };

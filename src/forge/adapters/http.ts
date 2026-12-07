@@ -19,8 +19,6 @@ export class HttpError extends Error {
 
 export const isNotFound = (e: unknown): e is HttpError => e instanceof HttpError && e.kind === 'NotFound';
 export const isForbidden = (e: unknown): e is HttpError => e instanceof HttpError && e.kind === 'Forbidden';
-export const isRateLimited = (e: unknown): e is HttpError => e instanceof HttpError && e.kind === 'RateLimited';
-export const isRetryable = (e: unknown): boolean => e instanceof HttpError && (e.kind === 'RateLimited' || e.kind === 'Server');
 
 const MAX_INLINE_RETRIES = 2;
 const MAX_INLINE_WAIT_S = 5;

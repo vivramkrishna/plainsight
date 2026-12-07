@@ -5,7 +5,7 @@
 // signals, so the level is monotone in the finding set (I-1) and LLM findings can only raise it (I-2).
 
 import type { Channel, Finding, Level, Provenance, Rationale, ReasonCode, Segment, Signal } from '../shared/types';
-import { ALL_SIGNALS, LEVEL_ORDER, SEVERITY_ORDER } from '../shared/types';
+import { ALL_SIGNALS, SEVERITY_ORDER } from '../shared/types';
 
 /** Channels a human reader doesn't see. An instruction found in one is a hidden instruction (§8.7 rule 2). */
 export const HIDDEN_CHANNELS: ReadonlySet<Channel> = new Set<Channel>([
@@ -107,6 +107,3 @@ function fromVisibleCode(seg: Segment, byId: ReadonlyMap<string, Segment>): bool
 function isHiddenSegment(seg: Segment | undefined): boolean {
   return seg !== undefined && (HIDDEN_CHANNELS.has(seg.channel) || seg.context.inExpand);
 }
-
-/** `a` ranks at least as high as `b` (SAFE < UNKNOWN < SUSPICIOUS < DANGEROUS). */
-export const atLeast = (a: Level, b: Level) => LEVEL_ORDER[a] >= LEVEL_ORDER[b];

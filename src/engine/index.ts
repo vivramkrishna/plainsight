@@ -13,7 +13,6 @@ import type {
   Explainer,
   Extracted,
   Finding,
-  Level,
   RawContent,
   ScanContext,
   ScanResult,
@@ -90,6 +89,7 @@ export async function scanDetailed(raw: RawContent, ctx: ScanContext, deps: Scan
   const detectors = deps.detectors ?? DETECTORS;
   const documentDetectors = deps.documentDetectors ?? DOCUMENT_DETECTORS;
   let derivedCount = 0;
+  const segmentIds = new Set(segments.map((s) => s.id));
   for (const family of PIPELINE_ORDER) {
     for (const det of detectors.filter((d) => d.family === family)) {
       for (const seg of [...segments]) {
@@ -109,7 +109,8 @@ export async function scanDetailed(raw: RawContent, ctx: ScanContext, deps: Scan
               if (!warnings.includes('derived-cap')) warnings.push('derived-cap');
               break;
             }
-            if (segments.some((s) => s.id === d.id)) continue;
+            if (segmentIds.has(d.id)) continue;
+            segmentIds.add(d.id);
             segments.push(d);
             derivedCount++;
           }
@@ -122,7 +123,11 @@ export async function scanDetailed(raw: RawContent, ctx: ScanContext, deps: Scan
       try {
         const out = det.runDocument({ raw, extracted, ctx: dctx, hashes, findings });
         findings.push(...out.findings);
-        for (const d of out.derived ?? []) if (!segments.some((s) => s.id === d.id)) segments.push(d);
+        for (const d of out.derived ?? []) {
+          if (segmentIds.has(d.id)) continue;
+          segmentIds.add(d.id);
+          segments.push(d);
+        }
       } catch (e) {
         warnings.push(`${det.id} failed: ${(e as Error).message}`);
       }
@@ -217,17 +222,3 @@ function sortFindings(findings: readonly Finding[], segments: readonly Segment[]
       a.id.localeCompare(b.id),
   );
 }
-
-const HEADLINES: Readonly<Record<Level, string>> = {
-  SAFE: 'Safe',
-  SUSPICIOUS: 'Needs a look',
-  DANGEROUS: 'Hidden instruction',
-  UNKNOWN: "Couldn't check",
-};
-
-/** Minimal grounded explanation until explain.ts (Codex B4) lands: headline by level, quoted key finding. */
-export const fallbackExplain: Explainer = ({ rationale, findings }) => {
-  const key = findings.find((f) => rationale.keyFindings.includes(f.id));
-  const detail = key ? [`${key.ruleId}: “${Array.from(key.matched).slice(0, 140).join('')}”`] : [];
-  return { headline: HEADLINES[rationale.level], detail };
-};

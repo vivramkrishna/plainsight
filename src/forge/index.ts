@@ -9,7 +9,7 @@ import { processScanJob } from './queue/worker';
 import { maintenance, nightlySweep, processBackfillJob } from './queue/backfill';
 import type { BackfillJob, ScanJob } from './queue/jobs';
 import { ensureSchema } from './store/migrations';
-import { loadSettings, saveSettings } from './store/settings';
+import { loadSettings, saveSettings, SETTINGS_KEY } from './store/settings';
 import { checkContentSafety, checkTextSafety, getSafeContent, listFlaggedContent, type ActionInput } from './actions/core';
 import { dispatch, HANDLERS } from './resolvers/handlers';
 import type { ResolverContext } from './resolvers/authz';
@@ -29,7 +29,7 @@ export async function onJira(event: JiraEvent): Promise<void> {
 export async function onLifecycle(event: { eventType?: string }): Promise<void> {
   const deps = makeDeps();
   const applied = await ensureSchema(deps.migrations, deps.kv, true);
-  if (event.eventType === 'avi:forge:installed:app' && (await deps.kv.get('settings:v1')) === undefined) await saveSettings(deps.kv, await loadSettings(deps.kv));
+  if (event.eventType === 'avi:forge:installed:app' && (await deps.kv.get(SETTINGS_KEY)) === undefined) await saveSettings(deps.kv, await loadSettings(deps.kv));
   console.log(`plainsight lifecycle ${event.eventType ?? '?'}: migrations ${applied.join(', ') || 'none'}`);
 }
 

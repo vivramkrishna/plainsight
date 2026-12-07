@@ -16,6 +16,7 @@ import { actionKey, recordAction, wasDone } from './store/actions';
 import { appendAuditBestEffort } from './store/audit';
 import * as cf from './adapters/confluence';
 import * as jira from './adapters/jira';
+import { warnOnly } from './log';
 
 export interface ExecDeps {
   db: SqlPort;
@@ -71,7 +72,7 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
         // Fall back to label + badge + notify (§9.4 step 3); the console shows the reason.
         out.status = 'flagged';
         await appendAuditBestEffort(deps.db, { at: deps.now(), actor: 'app', event: 'restrict_failed', product: ref.product, contentId: ref.id, payload: { detail } });
-        if (isConfluence(ref)) await cf.addLabel(deps.asApp.confluence, input.containerId, LABELS.flagged).catch(() => undefined);
+        if (isConfluence(ref)) await cf.addLabel(deps.asApp.confluence, input.containerId, LABELS.flagged).catch(warnOnly(`flag label on ${input.containerId}`));
       }
     }
   }

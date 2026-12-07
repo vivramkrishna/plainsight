@@ -1,6 +1,5 @@
 // Detector registry used by the pipeline (engine/index.ts). Export shape is a CONTRACT (Claude).
-// Codex: add D7 to DOCUMENT_DETECTORS when it lands (B6). Order inside a family
-// doesn't matter; the pipeline runs families in PIPELINE_ORDER.
+// Order inside a family doesn't matter; the pipeline runs families in PIPELINE_ORDER.
 
 import type { Detector, DocumentDetector } from './rule';
 import { D1 } from './d1-invisible-unicode';

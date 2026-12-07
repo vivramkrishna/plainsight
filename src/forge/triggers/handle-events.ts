@@ -2,7 +2,7 @@
 // again here (selfGenerated, or the app's own account id).
 
 import type { Deps } from '../deps';
-import { appAccountId } from '../adapters/users';
+import { APP_ACCOUNT_KEY, appAccountId } from '../adapters/users';
 import { loadSettings } from '../store/settings';
 import { enqueueDebounced } from '../queue/jobs';
 import { forgetWithChildren } from '../store/content-state';
@@ -18,7 +18,7 @@ export async function onConfluenceEvent(deps: Deps, e: ConfluenceEvent): Promise
   if (e.selfGenerated) return false;
   const ref = mapConfluenceEvent(e);
   if (!ref) return false;
-  if (e.atlassianId && e.atlassianId === (await deps.kv.get<string>('app:accountId'))) return false;
+  if (e.atlassianId && e.atlassianId === (await deps.kv.get<string>(APP_ACCOUNT_KEY))) return false;
   const now = deps.clock.now();
   return enqueueDebounced(deps.kv, deps.scanQueue, { ref, reason: 'event', eventAt: eventTime(e, now) }, now);
 }

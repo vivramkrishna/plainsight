@@ -214,7 +214,7 @@ export interface ResolverDefs {
   saveSettings: [Partial<SettingsView>, Ok & { settings: SettingsView }];
   setSpaceMode: [{ spaceKey: string; mode: Mode | 'default' }, Ok];
   startBackfill: [{ spaceKeys?: string[] }, Ok & { progress: BackfillView }];
-  // Demo data (Codex C3 implements the seeder behind these; Claude wires the handlers)
+  // Demo data: seed and remove the demo space and work items; run the shipped live check.
   seedDemo: [{ jiraProjectKey?: string }, Ok & { spaceKey: string; pages: number }];
   removeDemo: [Record<string, never>, Ok & { removed: number }];
   runLiveCheck: [Record<string, never>, NonNullable<BenchmarkView['live']>];
@@ -225,8 +225,6 @@ export interface ResolverDefs {
 export type ResolverName = keyof ResolverDefs;
 export type Req<N extends ResolverName> = ResolverDefs[N][0];
 export type Res<N extends ResolverName> = ResolverDefs[N][1] | Fail;
-
-export const WRITE_RESOLVERS: readonly ResolverName[] = ['release', 'confirm', 'markSafe', 'stripHidden', 'bulkRelease', 'saveSettings', 'setSpaceMode', 'startBackfill', 'seedDemo', 'removeDemo', 'runLiveCheck', 'recordProbe'];
 
 /** Module keys from manifest.yml; the resolver context's moduleKey decides the viewer's powers (§8.9). */
 export const MODULE_KEYS = {

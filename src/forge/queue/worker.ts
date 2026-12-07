@@ -19,6 +19,10 @@ import { executePlan } from '../policy-exec';
 import { buildScanContext, fetchFor, runScan, siteBaseUrl } from '../scan-service';
 import { attribute } from '../attribution';
 import { MAX_RETRIES, retryDelay, type ScanJob } from './jobs';
+import { warnOnly } from '../log';
+
+/** KVS key for the provenance of an item's latest edit (author, trust, stealth edit), read by Inspect. */
+export const provenanceKey = (product: string, contentId: string) => `prov:${product}:${contentId}`;
 
 export type WorkerOutcome =
   | { kind: 'skipped'; reason: 'unchanged' | 'own-content' | 'trashed' }
@@ -63,8 +67,8 @@ export async function processScanJob(deps: Deps, job: ScanJob): Promise<WorkerOu
 
   // Version attribution (§9.5): who introduced the top finding. Best effort, 20 s budget.
   if (ref.product === 'confluence' && ref.kind === 'page' && result.findings.length && result.rationale.level !== 'SAFE') {
-    const prov = await attribute(deps, ref, result, detailed.segments).catch(() => undefined);
-    if (prov) await deps.kv.set(`prov:${ref.product}:${ref.id}`, { stealthEdit: false, trust, ...prov });
+    const prov = await attribute(deps, ref, result, detailed.segments).catch(warnOnly(`provenance for ${ref.product}:${ref.id}`));
+    if (prov) await deps.kv.set(provenanceKey(ref.product, ref.id), { stealthEdit: false, trust, ...prov });
     if (prov) result.rationale.provenance = { stealthEdit: false, ...result.rationale.provenance, ...prov, trust: result.rationale.provenance?.trust ?? trust };
   }
 

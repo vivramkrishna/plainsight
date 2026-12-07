@@ -129,14 +129,6 @@ export async function touchState(db: SqlPort, product: string, contentId: string
   await db.execute('UPDATE content_state SET updated_at = ? WHERE product = ? AND content_id = ?', [toSqlTime(now), product, contentId]);
 }
 
-export async function setSnapshot(db: SqlPort, product: string, contentId: string, snapshot: unknown): Promise<void> {
-  await db.execute('UPDATE content_state SET restriction_snapshot = ? WHERE product = ? AND content_id = ?', [JSON.stringify(snapshot), product, contentId]);
-}
-
-export async function setNotifyComment(db: SqlPort, product: string, contentId: string, commentId: string): Promise<void> {
-  await db.execute('UPDATE content_state SET notify_comment_id = ? WHERE product = ? AND content_id = ?', [commentId, product, contentId]);
-}
-
 export interface ListFilter {
   levels?: Level[];
   statuses?: ContentStatus[];

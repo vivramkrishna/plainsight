@@ -2,6 +2,7 @@
 
 import type { ContentRef } from '../../shared/types';
 import { ENGINE_VERSION } from '../../engine/version';
+import { DAY_MS, utcDay } from '../../shared/time';
 import type { Deps } from '../deps';
 import { listSpaceContent, listSpaces } from '../adapters/confluence';
 import { findSpace } from '../adapters/confluence-write';
@@ -31,6 +32,8 @@ export const progressKey = (runId: string) => `backfill:${runId}`;
 
 /** A run with no job reporting in for this long has finished, even if its counter says otherwise. */
 export const BACKFILL_IDLE_MS = 15 * 60_000;
+/** KVS key holding the id of the most recent backfill run (Overview progress). */
+export const LATEST_BACKFILL_KEY = 'backfill:latest';
 
 /**
  * Space jobs run in parallel and update one KVS record without a lock, so a lost update can leave `done` short and the
@@ -45,15 +48,13 @@ export const DEFAULT_MAX_PER_SPACE = 2000;
 const NIGHTLY_MAX = 500;
 const OPEN_RECHECK_MAX = 50;
 
-const DAY = 86_400_000;
-
 /** Console button: one backfill job per space (default: every space the app can see). */
 export async function startBackfill(deps: Deps, actor: string, spaceKeys?: string[], maxPerSpace = DEFAULT_MAX_PER_SPACE): Promise<BackfillProgress> {
   const spaces = spaceKeys?.length ? spaceKeys : (await listSpaces(deps.asApp.confluence)).map((s) => s.key);
   const runId = `${deps.clock.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   const progress: BackfillProgress = { runId, spaces, queued: 0, done: 0, startedAt: deps.clock.now(), status: spaces.length ? 'running' : 'done' };
   await deps.kv.set(progressKey(runId), progress, { value: 7, unit: 'DAYS' });
-  await deps.kv.set('backfill:latest', runId);
+  await deps.kv.set(LATEST_BACKFILL_KEY, runId);
   for (let i = 0; i < spaces.length; i += 50) {
     await deps.backfillQueue.push(spaces.slice(i, i + 50).map((spaceKey) => ({ body: { runId, spaceKey, maxItems: maxPerSpace, reason: 'backfill' as const } })));
   }
@@ -83,9 +84,9 @@ export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<
 /** Nightly: anything modified in the last day (missed events) + items scanned by an older engine (§9.2). */
 export async function nightlySweep(deps: Deps): Promise<number> {
   await ensureSchema(deps.migrations, deps.kv);
-  const runId = `nightly-${new Date(deps.clock.now()).toISOString().slice(0, 10)}`;
+  const runId = `nightly-${utcDay(deps.clock.now())}`;
   const spaces = (await listSpaces(deps.asApp.confluence)).map((sp) => sp.key);
-  const sinceMs = deps.clock.now() - DAY;
+  const sinceMs = deps.clock.now() - DAY_MS;
   await deps.kv.set(progressKey(runId), { runId, spaces, queued: 0, done: 0, startedAt: deps.clock.now(), status: spaces.length ? 'running' : 'done' } satisfies BackfillProgress, { value: 7, unit: 'DAYS' });
   for (let i = 0; i < spaces.length; i += 50) {
     await deps.backfillQueue.push(spaces.slice(i, i + 50).map((spaceKey) => ({ body: { runId, spaceKey, sinceMs, maxItems: NIGHTLY_MAX, reason: 'nightly' as const } })));
@@ -94,7 +95,7 @@ export async function nightlySweep(deps: Deps): Promise<number> {
   // event is forgotten there; changed restrictions or content are picked up).
   const stale = await listStale(deps.db, ENGINE_VERSION, NIGHTLY_MAX);
   const seen = new Set(stale.map((s) => `${s.product}:${s.contentId}`));
-  const open = (await listOpenUntouched(deps.db, deps.clock.now() - DAY, OPEN_RECHECK_MAX)).filter((s) => !seen.has(`${s.product}:${s.contentId}`));
+  const open = (await listOpenUntouched(deps.db, deps.clock.now() - DAY_MS, OPEN_RECHECK_MAX)).filter((s) => !seen.has(`${s.product}:${s.contentId}`));
   await enqueueNow(
     deps.scanQueue,
     [...stale, ...open].map((s) => ({ ref: { product: s.product, kind: s.kind, id: s.contentId, ...(s.parentId ? { parentId: s.parentId } : {}), ...(s.spaceKey ? { spaceKey: s.spaceKey } : {}) } as ContentRef, reason: 'nightly' })),
@@ -106,6 +107,6 @@ export async function nightlySweep(deps: Deps): Promise<number> {
 export async function maintenance(deps: Deps): Promise<{ findings: number; scans: number; actions: number }> {
   await ensureSchema(deps.migrations, deps.kv);
   const settings = await loadSettings(deps.kv);
-  const cutoff = deps.clock.now() - settings.retentionDays * DAY;
+  const cutoff = deps.clock.now() - settings.retentionDays * DAY_MS;
   return { findings: await purgeFindings(deps.db, cutoff), scans: await purgeScans(deps.db, cutoff), actions: await purgeActions(deps.db, cutoff) };
 }

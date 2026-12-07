@@ -17,7 +17,7 @@ export interface Deps {
   backfillQueue: QueuePort<BackfillJob>;
   llmChat?: LlmChatPort;
   clock: Clock;
-  /** Optional engine plug-ins (Codex B4 explain.ts, B6 file extractors) wired in forge-runtime.ts when present. */
+  /** Engine plug-ins: the file extractor comes from engine-plugins.ts; explain overrides engine/explain.ts (tests only). */
   explain?: Explainer;
   extractFile?: FileExtractor;
   /** Test hook: replaces the Forge LLM adapter. */

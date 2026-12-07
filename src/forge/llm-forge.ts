@@ -3,6 +3,7 @@
 
 import type { LlmPort, LlmVerdict } from '../shared/types';
 import { sha256Hex } from '../shared/hash';
+import { utcDay } from '../shared/time';
 import { LlmBudgetError, MAX_CALLS_PER_SCAN } from '../engine/llm/classifier';
 import { buildClassifierPrompt, MIN_OUTPUT_TOKENS, parseClassifierAnswer, PROMPT_VERSION } from '../engine/llm/prompt';
 import { newNonce } from '../engine/llm/fence';
@@ -29,7 +30,7 @@ export const budgetKey = (day: string) => `llm:budget:${day}`;
 
 export function createForgeLlm(o: ForgeLlmOptions): LlmPort {
   const model = o.model ?? DEFAULT_MODEL;
-  const today = o.today ?? (() => new Date().toISOString().slice(0, 10));
+  const today = o.today ?? (() => utcDay(Date.now()));
 
   async function spend(n: number): Promise<void> {
     const key = budgetKey(today());

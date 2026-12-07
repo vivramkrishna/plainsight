@@ -6,7 +6,7 @@ import type { Kv, ProductClient } from '../platform/ports';
 import { currentUser, getUser } from './confluence';
 import { getJiraUser } from './jira';
 
-const APP_ACCOUNT_KEY = 'app:accountId';
+export const APP_ACCOUNT_KEY = 'app:accountId';
 
 /** Our app's own account id (loop prevention §9.3), fetched once and cached in KVS. */
 export async function appAccountId(kv: Kv, asApp: ProductClient): Promise<string | undefined> {

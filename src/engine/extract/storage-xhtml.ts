@@ -1,4 +1,4 @@
-// Storage-format (XHTML) extractor (§8.5). Owner: Claude. Signature is a CONTRACT (Codex's files/html.ts calls it).
+// Storage-format (XHTML) extractor (§8.5). Owner: Claude. Signature is a CONTRACT (extract/files/index.ts calls it for HTML attachments).
 //
 // Walks the parsed tree with a style stack (colour, background, tiny font, hiding CSS) and a context stack
 // (code, quote, table, expand, link) and emits one segment per run of text that looks the same (runs.ts).
