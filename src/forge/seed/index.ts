@@ -73,7 +73,10 @@ export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string
     if (!space) throw new Error('no free demo space key (PSDEMO … PSDEMO10)');
 
     const settings = await loadSettings(deps.kv);
-    await saveSettings(deps.kv, { modes: { ...settings.modes, [space.key]: 'quarantine' } });
+    // The demo space runs in Quarantine, which restricts flagged pages to the app, their author and the reviewers. The
+    // admin who loaded the demo becomes a reviewer, or they could not open the very pages the demo is for (D-046).
+    const reviewers = actor === 'unknown' || settings.reviewers.includes(actor) ? settings.reviewers : [...settings.reviewers, actor];
+    await saveSettings(deps.kv, { modes: { ...settings.modes, [space.key]: 'quarantine' }, reviewers });
 
     const state: SeedState = { spaceKey: space.key, spaceId: space.id, pages: [], issueKeys: [], seededAt: deps.clock.now() };
     let attachmentsSkipped = 0;

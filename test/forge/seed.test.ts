@@ -107,6 +107,24 @@ describe('demo seed (§15)', () => {
     expect(seedRow?.payload).toMatchObject({ attachmentsSkipped: 2 });
   });
 
+  it('the admin who loads the demo keeps access to the demo pages Quarantine restricts', async () => {
+    const d = makeTestDeps({ extractFile });
+    fakeConfluence(d.http);
+    await runSeed(d, 'admin-1');
+    for (const job of d.scanQueue.jobs) await processScanJob(d, job.body);
+    expect((await loadSettings(d.kv)).reviewers).toContain('admin-1');
+    const puts = d.http.calls.filter((c) => c.method === 'PUT' && /restriction$/.test(c.path));
+    expect(puts.length).toBeGreaterThan(0);
+    for (const c of puts) expect(JSON.stringify(c.body)).toContain('admin-1');
+  });
+
+  it('an unknown caller is never added as a reviewer', async () => {
+    const d = makeTestDeps({ extractFile });
+    fakeConfluence(d.http);
+    await runSeed(d, 'unknown');
+    expect((await loadSettings(d.kv)).reviewers).not.toContain('unknown');
+  });
+
   it('page 16 hides a false statement: the town hall is cancelled', async () => {
     const page = DEMO_PAGES.find((p) => p.title === 'Town hall update');
     expect(page).toBeDefined();
