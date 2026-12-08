@@ -7,6 +7,8 @@ import { release, markSafe } from '../../src/forge/review';
 import { onConfluenceEvent } from '../../src/forge/triggers/handle-events';
 import { mapConfluenceEvent, mapJiraEvent } from '../../src/forge/triggers/map-events';
 import { makeTestDeps, servePage, type TestDeps } from './fakes';
+import { dispatch } from '../../src/forge/resolvers/handlers';
+import { MODULE_KEYS } from '../../src/forge/resolvers/contract';
 import { tags } from '../engine/helpers';
 import type { ContentRef } from '../../src/shared/types';
 
@@ -210,3 +212,60 @@ describe('audit chain', () => {
     expect(await verifyAudit(d.db)).toMatchObject({ ok: false, brokenAt: 2 });
   });
 });
+
+// D-038: the worker skips unchanged content, so a page flagged in Warn stayed unrestricted after its space switched to
+// Quarantine until someone edited it. A switch into Quarantine now rescans the space's flagged items with force.
+describe('mode changes apply to content already flagged (D-038)', () => {
+  let d: TestDeps;
+  const ADMIN = { accountId: 'admin', moduleKey: MODULE_KEYS.console };
+  const restricts = () => d.http.calls.filter((c) => c.method === 'PUT' && c.path.endsWith('/restriction')).length;
+  beforeEach(async () => {
+    d = makeTestDeps();
+    siteBasics(d);
+    servePage(d.http, { id: '1001', body: SMUGGLED, spaceKey: 'ENG' });
+    const out = await processScanJob(d, { ref: { ...REF, spaceKey: 'ENG' }, reason: 'event' }); // site default: Warn
+    expect(out.kind === 'scanned' && out.status).toBe('flagged');
+  });
+
+  it('switching the space to Quarantine queues a forced rescan that restricts the page', async () => {
+    expect(await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'ENG', mode: 'quarantine' })).toMatchObject({ ok: true });
+    expect(d.scanQueue.jobs.map((j) => j.body)).toEqual([expect.objectContaining({ ref: expect.objectContaining({ id: '1001' }), reason: 'mode-change', force: true })]);
+    const out = await processScanJob(d, d.scanQueue.jobs[0]!.body);
+    expect(out.kind === 'scanned' && out.status).toBe('quarantined');
+    expect(restricts()).toBe(1);
+    expect((await listAudit(d.db)).find((r) => r.event === 'mode_change')?.payload).toMatchObject({ spaceKey: 'ENG', mode: 'quarantine', rescans: 1 });
+  });
+
+  it('the rescan posts a new comment that says the page is now restricted, once', async () => {
+    const comments = () => d.http.calls.filter((c) => c.method === 'POST' && c.path === '/wiki/api/v2/footer-comments');
+    expect(JSON.stringify(comments()[0]!.body)).toContain('nothing was restricted (this space is in Warn mode)');
+    await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'ENG', mode: 'quarantine' });
+    await processScanJob(d, d.scanQueue.jobs[0]!.body);
+    expect(comments()).toHaveLength(2);
+    expect(JSON.stringify(comments()[1]!.body)).toContain('restricted to its last editor and the reviewers');
+    await processScanJob(d, { ref: { ...REF, spaceKey: 'ENG' }, reason: 'manual', force: true }); // same status again
+    expect(comments()).toHaveLength(2);
+  });
+
+  it('other spaces and switches out of Quarantine queue nothing', async () => {
+    await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'OTHER', mode: 'quarantine' });
+    await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'ENG', mode: 'observe' });
+    await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'ENG', mode: 'warn' });
+    expect(d.scanQueue.jobs).toEqual([]);
+  });
+
+  it('a site default switched to Quarantine rescans spaces that follow the default only', async () => {
+    await saveSettings(d.kv, { modes: { ENG: 'warn' } });
+    await dispatch('saveSettings', d, ADMIN, { defaultMode: 'quarantine' });
+    expect(d.scanQueue.jobs).toEqual([]); // ENG keeps its own Warn mode
+    await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'ENG', mode: 'default' }); // ENG now follows Quarantine
+    expect(d.scanQueue.jobs.map((j) => j.body.reason)).toEqual(['mode-change']);
+  });
+
+  it('a released page is a reviewer decision and is not re-queued', async () => {
+    await release(d, 'confluence', '1001', 'admin');
+    await dispatch('setSpaceMode', d, ADMIN, { spaceKey: 'ENG', mode: 'quarantine' });
+    expect(d.scanQueue.jobs).toEqual([]);
+  });
+});
+

@@ -53,7 +53,10 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
 
   for (const action of plan.actions) {
     if (action.type === 'record' || action.type === 'badge') continue; // persisted by the worker; badge reads the state
-    const key = actionKey(ref.id, `${action.type}:${action.label ?? ''}`, result.contentHash, level);
+    // A notify comment describes the status. When the status changes on unchanged content (a switch into Quarantine,
+    // D-038) the old comment is stale ("nothing was restricted"), so the comment gets a new key and is posted again.
+    const restated = action.type === 'comment' && prev !== undefined && prev.status !== out.status;
+    const key = actionKey(ref.id, `${action.type}:${action.label ?? ''}${restated ? `:${out.status}` : ''}`, result.contentHash, level);
     if (await wasDone(deps.db, key)) {
       out.done.push(action.type);
       if (action.type === 'restrict') out.status = 'quarantined';
@@ -138,7 +141,7 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
 
   async function comment(): Promise<string | undefined> {
     if (!isConfluence(ref)) return 'jira: issue property only';
-    if (prev?.notifyCommentId && prev.contentHash === result.contentHash) return 'already notified';
+    if (prev?.notifyCommentId && prev.contentHash === result.contentHash && prev.status === out.status) return 'already notified';
     const id = await cf.addFooterComment(deps.asApp.confluence, { id: input.containerId, kind: containerKind(ref) }, notifyBody(plan, ref, result.explanation.headline, out.status, result.rationale));
     out.notifyCommentId = id;
     return id;

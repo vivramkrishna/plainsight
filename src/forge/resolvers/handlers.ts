@@ -24,6 +24,7 @@ import { APP_ACCOUNT_KEY } from '../adapters/users';
 import { DAY_MS, utcDay } from '../../shared/time';
 import { effectiveStatus, LATEST_BACKFILL_KEY, startBackfill, progressKey, type BackfillProgress } from '../queue/backfill';
 import { scanNow } from '../queue/scan-now';
+import { rescanForModeChange } from '../queue/mode-change';
 import { reachFor } from '../reach';
 import { release, confirm, markSafe, stripHidden, refOf, ReviewError } from '../review';
 import { budgetKey } from '../llm-forge';
@@ -350,7 +351,9 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     const patch = { ...p } as Partial<Settings>;
     const after = await saveSettings(deps.kv, patch);
     const changed = (Object.keys(after) as (keyof Settings)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
-    if (changed.length) await appendAudit(deps.db, { at: deps.clock.now(), actor: actorOf(ctx), event: 'settings_change', payload: { changed } });
+    // D-038: a stricter mode applies to content already flagged, not only to the next edit.
+    const rescans = changed.includes('defaultMode') || changed.includes('modes') ? await rescanForModeChange(deps, before, after) : 0;
+    if (changed.length) await appendAudit(deps.db, { at: deps.clock.now(), actor: actorOf(ctx), event: 'settings_change', payload: { changed, ...(rescans ? { rescans } : {}) } });
     return { ok: true, settings: settingsView(after) };
   },
 
@@ -362,8 +365,9 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     if (p.mode === 'default') delete modes[p.spaceKey];
     else if ((['observe', 'warn', 'quarantine'] as Mode[]).includes(p.mode)) modes[p.spaceKey] = p.mode;
     else return { ok: false, error: 'Mode must be observe, warn, quarantine or default.' };
-    await saveSettings(deps.kv, { modes });
-    await appendAudit(deps.db, { at: deps.clock.now(), actor: actorOf(ctx), event: 'mode_change', payload: { spaceKey: p.spaceKey, mode: p.mode } });
+    const after = await saveSettings(deps.kv, { modes });
+    const rescans = await rescanForModeChange(deps, settings, after, p.spaceKey); // D-038
+    await appendAudit(deps.db, { at: deps.clock.now(), actor: actorOf(ctx), event: 'mode_change', payload: { spaceKey: p.spaceKey, mode: p.mode, rescans } });
     return { ok: true };
   },
 

@@ -8,7 +8,7 @@
 [![Rovo](https://img.shields.io/badge/Rovo-skill%20%2B%20agent-6554C0)](#try-it)
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
-[![Tests](https://img.shields.io/badge/tests-1098%20passing-36B37E)](#tests)
+[![Tests](https://img.shields.io/badge/tests-1103%20passing-36B37E)](#tests)
 [![Demo video](https://img.shields.io/badge/Demo-video%20coming%20soon-lightgrey)](#) <!-- TODO: YouTube URL -->
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](#licence)
@@ -85,7 +85,7 @@ No external hosts. Background scans read as the app; agent checks read as the us
 |---|---|
 | Impact | Hidden facts fooled Rovo 11/11 and Search AI overview obeyed a page note; Plainsight flags both |
 | Idea | Treats *content* as the attack surface for AI agents, with a reusable check any agent can call |
-| Implementation | Forge app with 1098 tests, 8 detector families, 9 languages, frozen holdout benchmark, hash-chained audit log |
+| Implementation | Forge app with 1103 tests, 8 detector families, 9 languages, frozen holdout benchmark, hash-chained audit log |
 | Design | Byline badge, "what humans see vs what AI reads" Inspect view, one-click Strip, first-run checklist |
 
 ### Bonus prizes
@@ -195,7 +195,7 @@ npm run deploy:dev       # forge deploy
 ```
 
 ### Tests
-1098 tests cover the engine, every detector's benign look-alikes, and the Forge layer on in-memory fakes.
+1103 tests cover the engine, every detector's benign look-alikes, and the Forge layer on in-memory fakes.
 
 ## Known limitations
 - Agents that don't call Plainsight are protected only by the label and restriction.

@@ -4,7 +4,7 @@ import type { ContentRef, ScanResult } from '../../shared/types';
 import type { SqlPort } from '../platform/ports';
 import { toSqlTime, ulid } from './sql-util';
 
-export type TriggerKind = 'event' | 'backfill' | 'nightly' | 'action' | 'manual' | 'seed' | 'bench';
+export type TriggerKind = 'event' | 'backfill' | 'nightly' | 'action' | 'manual' | 'seed' | 'bench' | 'mode-change';
 
 export async function recordScan(db: SqlPort, ref: ContentRef, result: ScanResult, trigger: TriggerKind, now: number, eventAt?: number): Promise<string> {
   const id = ulid(now);
