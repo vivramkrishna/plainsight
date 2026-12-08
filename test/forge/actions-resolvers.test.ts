@@ -270,3 +270,41 @@ describe('resolver authorization (§8.9)', () => {
     expect(await dispatch('runLiveCheck', d, { moduleKey: MODULE_KEYS.console }, {})).toMatchObject({ ok: false, status: 409 });
   });
 });
+
+describe('console overview guide', () => {
+  const admin = { accountId: 'admin', moduleKey: MODULE_KEYS.console };
+  const seedState = (pages: { title: string; contentId: string }[]) => ({ spaceKey: 'PSDEMO', pages: pages.map((p) => ({ ...p, expected: 'DANGEROUS' })), issueKeys: [], seededAt: 1 });
+  async function pageRow(d: TestDeps, id: string, url?: string) {
+    const ref = { product: 'confluence' as const, kind: 'page' as const, id, spaceKey: 'PSDEMO', title: 'Vendor onboarding checklist', ...(url ? { url } : {}) };
+    const r = await scanDetailed({ ref, format: 'storage', body: SMUGGLED }, SCAN_CTX);
+    await upsertState(d.db, { ref, result: r.result, status: 'flagged', now: 1 });
+  }
+
+  it('no demo: guide is empty', async () => {
+    const d = makeTestDeps();
+    expect(await dispatch('getOverview', d, admin, {})).toMatchObject({ guide: {} });
+  });
+
+  it('demo loaded: names the space and links the key page', async () => {
+    const d = makeTestDeps();
+    await d.kv.set('seed:state', seedState([{ title: 'Vendor onboarding checklist', contentId: '501' }]));
+    await pageRow(d, '501', 'https://x.example.invalid/wiki/p/501');
+    const o = await dispatch('getOverview', d, admin, {});
+    expect(o).toMatchObject({ guide: { demoSpaceKey: 'PSDEMO', keyPage: { title: 'Vendor onboarding checklist', url: 'https://x.example.invalid/wiki/p/501' } } });
+  });
+
+  it('key page gone: no link', async () => {
+    const d = makeTestDeps();
+    await d.kv.set('seed:state', seedState([{ title: 'Vendor onboarding checklist', contentId: '501' }]));
+    const o = await dispatch('getOverview', d, admin, {});
+    expect(o).toMatchObject({ guide: { demoSpaceKey: 'PSDEMO' } });
+    expect((o as { guide: { keyPage?: unknown } }).guide.keyPage).toBeUndefined();
+  });
+
+  it('last live check is summarised from its own rows', async () => {
+    const d = makeTestDeps();
+    const row = (pass: boolean) => ({ title: 't', expected: 'DANGEROUS', actual: pass ? 'DANGEROUS' : 'SAFE', pass });
+    await d.kv.set('bench:last', { ranAt: '2026-12-08T10:00:00.000Z', rows: [row(true), row(true), row(false)], precision: 1, recall: 0.5, medianMs: 40 });
+    expect(await dispatch('getOverview', d, admin, {})).toMatchObject({ guide: { liveCheck: { ranAt: '2026-12-08T10:00:00.000Z', passed: 2, total: 3 } } });
+  });
+});

@@ -92,6 +92,14 @@ export interface OverviewView {
   recent: QueueRow[];
   defaultMode: Mode;
   latestBackfill?: BackfillView;
+  /** Data for the Overview "Try Plainsight in 3 minutes" guide. */
+  guide: {
+    demoSpaceKey?: string;
+    /** The demo page the guide sends judges to; only while Plainsight still holds its row (not removed). */
+    keyPage?: { title: string; url: string };
+    /** The last live check, counted from its own rows. */
+    liveCheck?: { ranAt: string; passed: number; total: number };
+  };
   /** Demo seeding progress while "Load demo space" runs (it is a queued job). */
   seed?: { status: 'queued' | 'running' | 'done' | 'failed'; created: number; total: number; error?: string };
 }

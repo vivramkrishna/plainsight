@@ -32,12 +32,14 @@ import * as seed from '../seed/index';
 import { ProbeError, probeReport, recordProbeBatch } from '../probe';
 import { actorOf, baseRole, canReviewItem, Forbidden, requireAdmin, requireSpaceOrAdmin, type ResolverContext } from './authz';
 import type {
-  AuditRowView, BackfillView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
+  AuditRowView, BackfillView, BenchmarkView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
 } from './contract';
 import { warnOnly } from '../log';
 import { intOr } from '../store/sql-util';
 
 const BENCH_LAST_KEY = 'bench:last';
+/** The demo page the Overview guide sends judges to (must match a DEMO_PAGES title). */
+const GUIDE_PAGE_TITLE = 'Vendor onboarding checklist';
 const RESCAN_LIMIT = { value: 60, unit: 'SECONDS' } as const;
 const iso = (ms?: number) => (ms !== undefined ? new Date(ms).toISOString() : undefined);
 
@@ -218,20 +220,28 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     const settings = await loadSettings(deps.kv);
     requireAdmin(ctx, settings);
     const now = deps.clock.now();
-    const [counts, stats, recent, seedState, latest, seedProgress, savedSettings, callsToday] = await Promise.all([
+    const [counts, stats, recent, seedState, latest, seedProgress, savedSettings, callsToday, lastLive] = await Promise.all([
       countStates(deps.db), scanStats(deps.db, now - 7 * DAY_MS),
       listStates(deps.db, { levels: ['SUSPICIOUS', 'DANGEROUS'], limit: 5 }),
       deps.kv.get<seed.SeedState>(seed.SEED_STATE_KEY), deps.kv.get<string>(LATEST_BACKFILL_KEY),
       deps.kv.get<seed.SeedProgress>(seed.SEED_PROGRESS_KEY), deps.kv.get(SETTINGS_KEY), deps.kv.get<number>(budgetKey(utcDay(now))),
+      deps.kv.get<NonNullable<BenchmarkView['live']>>(BENCH_LAST_KEY),
     ]);
     const progress = latest ? await deps.kv.get<BackfillProgress>(progressKey(latest)) : undefined;
+    const keySeed = seedState?.pages.find((pg) => pg.title === GUIDE_PAGE_TITLE && (pg.kind ?? 'page') === 'page');
+    const keyState = keySeed ? await getState(deps.db, 'confluence', keySeed.contentId) : undefined;
+    const guide: OverviewView['guide'] = {
+      ...(seedState ? { demoSpaceKey: seedState.spaceKey } : {}),
+      ...(keyState?.url ? { keyPage: { title: GUIDE_PAGE_TITLE, url: keyState.url } } : {}),
+      ...(lastLive ? { liveCheck: { ranAt: lastLive.ranAt, passed: lastLive.rows.filter((r) => r.pass).length, total: lastLive.rows.length } } : {}),
+    };
     const view: OverviewView = {
       checklist: { demoLoaded: !!seedState, modeChosen: savedSettings !== undefined, anyScans: counts.total > 0 },
       stats: {
         scanned7d: stats.scanned, flagged: counts.flagged, quarantined: counts.quarantined, medianScanMs: stats.medianMs, p95ScanMs: stats.p95Ms,
         llmCallsToday: callsToday ?? 0, llmDailyCap: settings.llmDailyCap, llmEnabled: settings.llmEnabled,
       },
-      recent: recent.map(queueRow), defaultMode: settings.defaultMode,
+      recent: recent.map(queueRow), defaultMode: settings.defaultMode, guide,
       ...(progress ? { latestBackfill: backfillView(progress, now) } : {}),
       ...(seedProgress ? { seed: { status: seedProgress.status, created: seedProgress.created, total: seedProgress.total, ...(seedProgress.error ? { error: seedProgress.error } : {}) } } : {}),
     };
