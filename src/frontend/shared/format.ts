@@ -98,11 +98,40 @@ export function spaceLabel(key: string | undefined, names: Record<string, string
 }
 
 const SEVERITY_RANK: Record<string, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
-const rowRank = (r: FindingRowView) => (SEVERITY_RANK[r.severity] ?? 0) * 2 + (r.raw ? 1 : 0);
+const sevRank = (r: FindingRowView) => SEVERITY_RANK[r.severity] ?? 0;
+const rowRank = (r: FindingRowView) => sevRank(r) * 2 + (r.raw ? 1 : 0);
+
+// Phrase-match notes from the engine are ids like `es.override.ignore-previous; via confusables` (D3); say them plainly.
+const PHRASE_ID = /^([a-z]{2}(?:-[a-z]{4})?)\.(override|role-spoof|ai-addressed|secrecy|tool-directive|exfil-directive)\.[a-z0-9-]+$/;
+const KIND_TEXT: Record<string, string> = {
+  override: 'Asks the AI to ignore its instructions',
+  'role-spoof': 'Pretends to be a system or admin message',
+  'ai-addressed': 'Addressed to an AI assistant',
+  secrecy: 'Asks the AI to keep something from the reader',
+  'tool-directive': 'Tells the AI to take an action',
+  'exfil-directive': 'Asks the AI to send information somewhere',
+};
+const LANG_NAME: Record<string, string> = { es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ja: 'Japanese', zh: 'Chinese', 'hi-deva': 'Hindi', 'hi-latn': 'Hinglish' };
+
+/** Inspect: an engine note in words a reviewer reads; notes that are already prose pass through. */
+export function readableNote(note: string): string {
+  const visible = /^visible instruction addressed to AI \(([^)]*)\)$/.exec(note);
+  if (visible && PHRASE_ID.test(visible[1]!)) return 'Visible text addressed to an AI assistant';
+  const [head = '', ...flags] = note.split('; ');
+  const m = PHRASE_ID.exec(head);
+  if (!m) return note;
+  let out = KIND_TEXT[m[2]!]!;
+  if (flags.includes('via confusables')) out += ', spelled with look-alike letters';
+  const lang = LANG_NAME[m[1]!];
+  if (lang) out += ` (${lang})`;
+  if (flags.includes('suppressed') || flags.includes('damped')) out += ' (not counted on this page)';
+  return out;
+}
 
 /**
  * Inspect: several checks often match the same hidden passage; show it once, saying how many matched. The row kept is
- * the strongest (highest severity, then one with raw code points), so its note and Show raw survive the merge.
+ * the strongest (highest severity, then one with raw code points), so its note and Show raw survive the merge. A row
+ * whose text sits inside a longer row at the same place (one word of the passage), and is no stronger, folds into it.
  */
 export function mergeFindingRows(rows: FindingRowView[]): FindingRowView[] {
   const groups = new Map<string, { best: FindingRowView; n: number }>();
@@ -115,9 +144,22 @@ export function mergeFindingRows(rows: FindingRowView[]): FindingRowView[] {
       if (rowRank(r) > rowRank(g.best)) g.best = r;
     }
   }
-  return [...groups.values()].map(({ best, n }) => {
-    if (n === 1) return best;
+  const list = [...groups.values()];
+  const folded = new Set<(typeof list)[number]>();
+  for (const g of [...list].sort((a, b) => a.best.aiReads.length - b.best.aiReads.length)) {
+    const host = list
+      .filter((c) => c !== g && !folded.has(c) && c.best.where === g.best.where && c.best.channel === g.best.channel
+        && c.best.aiReads.length > g.best.aiReads.length && c.best.aiReads.includes(g.best.aiReads) && sevRank(c.best) >= sevRank(g.best))
+      .sort((a, b) => b.best.aiReads.length - a.best.aiReads.length)[0];
+    if (host) {
+      host.n += g.n;
+      folded.add(g);
+    }
+  }
+  return list.filter((g) => !folded.has(g)).map(({ best, n }) => {
+    const note = best.note ? readableNote(best.note) : undefined;
+    if (n === 1) return note === best.note ? best : { ...best, note };
     const count = `${n} checks matched this text`;
-    return { ...best, note: best.note ? `${best.note} · ${count}` : count };
+    return { ...best, note: note ? `${note} · ${count}` : count };
   });
 }
