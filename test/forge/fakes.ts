@@ -118,6 +118,7 @@ export class FakeSql implements SqlPort {
   private cond(c: string, p: unknown[]): (r: Row) => boolean {
     let m: RegExpExecArray | null;
     if ((m = /^(\w+) IS NULL$/i.exec(c))) return (r) => r[m![1]!] === null || r[m![1]!] === undefined;
+    if ((m = /^(\w+) IS NOT NULL$/i.exec(c))) return (r) => r[m![1]!] !== null && r[m![1]!] !== undefined;
     if ((m = /^(\w+) IN \(([^)]+)\)$/i.exec(c))) {
       const n = m[2]!.split(',').length;
       const vals = p.splice(0, n);

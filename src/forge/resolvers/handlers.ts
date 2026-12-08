@@ -211,10 +211,14 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     return { queued: true };
   },
 
-  async getOverview(deps) {
+  async getOverview(deps, ctx) {
+    // Site-wide titles, links and authors of flagged items: console only, so a viewer can't read titles of pages they
+    // can't open by calling this from the byline with devtools.
+    const settings = await loadSettings(deps.kv);
+    requireAdmin(ctx, settings);
     const now = deps.clock.now();
-    const [settings, counts, stats, recent, seedState, latest, seedProgress, savedSettings, callsToday] = await Promise.all([
-      loadSettings(deps.kv), countStates(deps.db), scanStats(deps.db, now - 7 * DAY_MS),
+    const [counts, stats, recent, seedState, latest, seedProgress, savedSettings, callsToday] = await Promise.all([
+      countStates(deps.db), scanStats(deps.db, now - 7 * DAY_MS),
       listStates(deps.db, { levels: ['SUSPICIOUS', 'DANGEROUS'], limit: 5 }),
       deps.kv.get<seed.SeedState>(seed.SEED_STATE_KEY), deps.kv.get<string>(LATEST_BACKFILL_KEY),
       deps.kv.get<seed.SeedProgress>(seed.SEED_PROGRESS_KEY), deps.kv.get(SETTINGS_KEY), deps.kv.get<number>(budgetKey(utcDay(now))),
@@ -288,12 +292,14 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     return settingsView(settings);
   },
 
-  async getBackfill(deps, _ctx, p) {
+  async getBackfill(deps, ctx, p) {
+    requireAdmin(ctx, await loadSettings(deps.kv)); // site-wide scan progress and space keys: console only
     const runId = p.runId ?? (await deps.kv.get<string>(LATEST_BACKFILL_KEY));
     const prog = runId ? await deps.kv.get<BackfillProgress>(progressKey(runId)) : undefined;
     return prog ? backfillView(prog, deps.clock.now()) : null;
   },
 
+  /** Public on purpose: the shipped benchmark numbers are in the README too. */
   async getBenchmark(deps) {
     const live = await deps.kv.get<NonNullable<ResolverDefs['getBenchmark'][1]['live']>>(BENCH_LAST_KEY);
     return { shipped: SHIPPED_BENCHMARK, ...(live ? { live } : {}) };

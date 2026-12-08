@@ -125,6 +125,20 @@ describe('resolver authorization (§8.9)', () => {
     expect(await dispatch('markSafe', d, { accountId: 'sa', moduleKey: MODULE_KEYS.spaceSettings, extension: { space: { key: 'ENG' } } }, item)).toMatchObject({ ok: true, status: 'allowlisted' });
   });
 
+  it('the console overview and backfill progress are console-only; the benchmark is public', async () => {
+    const d = await flagged();
+    // getOverview lists the latest flagged items site-wide (title, link, space, headline, author): a viewer calling it from
+    // the byline with devtools must not learn titles of pages they can't open.
+    for (const ctx of [{ accountId: 'x', moduleKey: MODULE_KEYS.byline }, { accountId: 'sa', moduleKey: MODULE_KEYS.spaceSettings, extension: { space: { key: 'ENG' } } }]) {
+      expect(await dispatch('getOverview', d, ctx, {}), ctx.moduleKey).toMatchObject({ ok: false, status: 403 });
+      expect(await dispatch('getBackfill', d, ctx, {}), ctx.moduleKey).toMatchObject({ ok: false, status: 403 });
+    }
+    const admin = { accountId: 'admin', moduleKey: MODULE_KEYS.console };
+    expect(await dispatch('getOverview', d, admin, {})).toMatchObject({ recent: [expect.objectContaining({ contentId: '1001' })] });
+    expect(await dispatch('getBackfill', d, admin, {})).toBeNull();
+    expect(await dispatch('getBenchmark', d, { accountId: 'x', moduleKey: MODULE_KEYS.byline }, {})).toHaveProperty('shipped');
+  });
+
   it('settings, audit and backfill are console-only and audited', async () => {
     const d = await flagged();
     expect(await dispatch('saveSettings', d, { accountId: 'x', moduleKey: MODULE_KEYS.inspect }, { defaultMode: 'quarantine' })).toMatchObject({ ok: false, status: 403 });
