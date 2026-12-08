@@ -368,7 +368,9 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   async saveSettings(deps, ctx, p) {
     const before = await loadSettings(deps.kv);
     requireAdmin(ctx, before);
-    const patch = { ...p } as Partial<Settings>;
+    // Per-space modes change only through setSpaceMode: a form loaded earlier must not write back stale modes (8 Dec).
+    const { modes: _ignored, ...patch } = { ...p } as Partial<Settings>;
+    void _ignored;
     const after = await saveSettings(deps.kv, patch);
     const changed = (Object.keys(after) as (keyof Settings)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
     // D-038: a stricter mode applies to content already flagged, not only to the next edit.

@@ -199,6 +199,15 @@ describe('resolver authorization (§8.9)', () => {
     expect(await dispatch('verifyAudit', d, { moduleKey: MODULE_KEYS.console }, {})).toMatchObject({ ok: true });
   });
 
+  it('saving the Settings tab never undoes a space mode set on the Spaces tab since it loaded (8 Dec)', async () => {
+    const d = await flagged();
+    const admin = { accountId: 'admin', moduleKey: MODULE_KEYS.console };
+    const stale = await dispatch('getSettings', d, admin, {});
+    await dispatch('setSpaceMode', d, admin, { spaceKey: 'HANDBOOK', mode: 'observe' });
+    const r = await dispatch('saveSettings', d, admin, { ...(stale as object), jiraProjects: ['MOBL'] } as never);
+    expect(r).toMatchObject({ ok: true, settings: { jiraProjects: ['MOBL'], modes: { HANDBOOK: 'observe' } } });
+  });
+
   it('getVerdict and getInspect read the item from the module context', async () => {
     const d = await flagged();
     servePage(d.userHttp, { id: '1001', body: SMUGGLED, spaceKey: 'ENG' });

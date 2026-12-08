@@ -4,6 +4,7 @@ import { Button, Heading, Inline, Label, Modal, ModalBody, ModalFooter, ModalHea
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
 import { errorText, parseList, wholeIn } from '../shared/format';
+import { settingsPatch } from './settings-form';
 import type { Fail, SettingsView } from '../../forge/resolvers/contract';
 
 type Ev = { target: { value?: unknown } };
@@ -33,7 +34,7 @@ export function SettingsTab() {
     const retentionDays = wholeIn(days, 7, 3650);
     if (llmDailyCap === undefined) return setMsg({ ok: false, text: 'Daily limit must be a whole number from 0 to 100000.' });
     if (retentionDays === undefined) return setMsg({ ok: false, text: 'Keep findings for must be a whole number of days from 7 to 3650.' });
-    const r = await call('saveSettings', { ...s, llmDailyCap, retentionDays });
+    const r = await call('saveSettings', settingsPatch(s, llmDailyCap, retentionDays));
     if (isFail(r)) setMsg({ ok: false, text: errorText(r) });
     else {
       loaded(r.settings);
