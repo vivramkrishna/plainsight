@@ -167,6 +167,7 @@ Known limits:
 - Contradictions without a listed change word (e.g. a changed number or date) are missed.
 - One shared word can catch unrelated "closed/withdrawn" details on the same subject.
 - An LLM contradiction check would be more precise but costs budget.
+- The change words are English only. A collapsed contradiction in another language (French visible "La réunion est vendredi", collapsed "La réunion est annulée") rates SAFE. Left as a documented limit on 8 Dec (human + Claude): no live evidence yet, and guessed word lists in other languages risk false alarms.
 
 Dev/holdout benchmarks unchanged (0/52 hard-benign FP). ENGINE_VERSION 0.8.0.
 

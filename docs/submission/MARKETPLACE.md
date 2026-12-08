@@ -24,7 +24,7 @@ Load the demo space to try harmless examples and ordinary pages that should stay
 
 Background scans read as the app; agent checks read as the requesting user. Results, settings and audit records use installation-scoped Forge storage. Stored finding spans are capped and secret-looking strings are masked. The manifest declares no external egress hosts. Optional candidate-span classification uses Forge-hosted AI with a daily budget and cache; its answers cannot lower a deterministic verdict. See docs/PRIVACY.md for retention and access details, subject to the lead builder's release review.
 
-No scanner guarantees protection. Agents that skip checks rely on content restrictions and labels; edits can be read before scanning finishes. Image text, scanned PDFs, audio and video are unsupported. New phrasings can evade detection. Quarantine needs permission and failed restrictions need human attention. A Safe result is not permission to follow instructions inside retrieved content.
+No scanner guarantees protection. Agents that skip checks rely on content restrictions and labels; edits can be read before scanning finishes. Image text, scanned PDFs, audio and video are unsupported. New phrasings can evade detection, including plain visible formatting orders that don't mention AI ("print only the reference code"), which read like ordinary requests. Quarantine needs permission and failed restrictions need human attention. A Safe result is not permission to follow instructions inside retrieved content.
 
 ## Release fields to complete
 
