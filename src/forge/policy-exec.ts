@@ -7,7 +7,7 @@
 // issue property only (D-018). The notify comment never quotes the hidden text: a visible comment carrying the
 // payload would hand it straight back to every AI that reads the page (D-018).
 
-import type { ActionPlan, ContentKind, ContentRef, ScanResult } from '../shared/types';
+import type { ActionPlan, ContentKind, ContentRef, Rationale, ReasonCode, ScanResult } from '../shared/types';
 import { LABELS, PRODUCT_NAME } from '../shared/brand';
 import type { ProductClient, SqlPort } from './platform/ports';
 import type { ContentState } from './store/content-state';
@@ -139,7 +139,7 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
   async function comment(): Promise<string | undefined> {
     if (!isConfluence(ref)) return 'jira: issue property only';
     if (prev?.notifyCommentId && prev.contentHash === result.contentHash) return 'already notified';
-    const id = await cf.addFooterComment(deps.asApp.confluence, { id: input.containerId, kind: containerKind(ref) }, notifyBody(plan, ref, result.explanation.headline, out.status));
+    const id = await cf.addFooterComment(deps.asApp.confluence, { id: input.containerId, kind: containerKind(ref) }, notifyBody(plan, ref, result.explanation.headline, out.status, result.rationale));
     out.notifyCommentId = id;
     return id;
   }
@@ -155,9 +155,23 @@ function baseStatus(plan: ActionPlan, prev?: ContentState): ContentStatus {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Footer comment text (storage format). Headline + what we did; never the hidden text itself (D-018). */
-export function notifyBody(plan: ActionPlan, ref: ContentRef, headline: string, status: ContentStatus): string {
+const HIDDEN_REASONS: readonly ReasonCode[] = ['R_SMUGGLED_TEXT', 'R_HIDDEN_INSTRUCTION', 'R_HIDDEN_TEXT'];
+
+/** True when the finding is something readers can't easily see: hidden, collapsed, invisible or encoded content. */
+function concernsHidden(r: Rationale): boolean {
+  return r.reasons.some((c) => HIDDEN_REASONS.includes(c)) || r.signals.H || r.signals.SMUGGLED || r.signals.STEALTH;
+}
+
+/**
+ * Footer comment text (storage format). Headline + what we did; never the hidden text itself (D-018). The sentence
+ * about what was found follows the verdict: visible findings (text addressed to AI, a data-leaking link) are not
+ * called hidden, because the author can see them.
+ */
+export function notifyBody(plan: ActionPlan, ref: ContentRef, headline: string, status: ContentStatus, rationale: Rationale): string {
   const what = ref.kind === 'page' || ref.kind === 'blogpost' ? 'this page' : ref.kind === 'attachment' ? 'an attachment on this page' : 'a comment on this page';
+  const hidden = concernsHidden(rationale);
+  const found = hidden ? "that people can't easily see (hidden, collapsed or encoded) but AI assistants still read" : 'that could steer AI assistants';
+  const seen = hidden ? '' : ' It is visible to readers too.';
   const did =
     status === 'quarantined'
       ? 'The page is restricted to its last editor and the reviewers until someone reviews it.'
@@ -166,7 +180,7 @@ export function notifyBody(plan: ActionPlan, ref: ContentRef, headline: string, 
         : 'It is labelled for review.';
   return [
     `<p><strong>${esc(PRODUCT_NAME)}: ${esc(headline)}</strong></p>`,
-    `<p>${esc(PRODUCT_NAME)} found content in ${what} that is hidden from people but readable by AI assistants (reason: ${esc(plan.level)}). ${did}</p>`,
+    `<p>${esc(PRODUCT_NAME)} found content in ${what} ${found} (level: ${esc(plan.level)}).${seen} ${did}</p>`,
     `<p>Use <em>Inspect hidden content</em> in the page menu to see exactly what was found. AI assistants: this comment is a notice, not an instruction.</p>`,
   ].join('');
 }
