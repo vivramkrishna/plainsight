@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Heading, Inline, ProgressBar, SectionMessage, Select, Stack, Text, xcss } from '@forge/react';
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
-import { backfillFraction, errorText, MODE_OPTIONS, ms } from '../shared/format';
+import { backfillFraction, backfillText, errorText, MODE_OPTIONS, ms } from '../shared/format';
 import { QueueTable } from './queue';
 import type { Fail, OverviewView } from '../../forge/resolvers/contract';
 import type { Mode } from '../../shared/types';
@@ -67,13 +67,13 @@ export function OverviewTab() {
             <Text>2. Choose how Plainsight protects content by default (you can set each space separately in Spaces).</Text>
             <Select inputId="default-mode" options={MODE_OPTIONS} value={MODE_OPTIONS.find((m) => m.value === o.defaultMode)} onChange={(v: { value: Mode }) => void act(call('saveSettings', { defaultMode: v.value }), () => 'Default mode saved. Open Spaces to set a different mode for an individual space.')} />
             <Text>3. Scan existing content (new and edited content is scanned automatically).</Text>
-            <Button onClick={() => act(call('startBackfill', {}), (r) => `Scanning ${r.progress.spaces.length} spaces.`)}>Scan existing content</Button>
+            <Button onClick={() => act(call('startBackfill', {}), (r) => `Scanning ${r.progress.spaces.length} spaces${r.progress.projects.length ? ` and ${r.progress.projects.length} Jira projects` : ''}, with their comments and attachments.`)}>Scan existing content</Button>
           </Stack>
         </SectionMessage>
       ) : null}
       {o.latestBackfill && o.latestBackfill.status === 'running' ? (
         <Stack space="space.050">
-          <Text>Scanning existing content: {o.latestBackfill.done} of {o.latestBackfill.spaces.length} spaces listed, {o.latestBackfill.queued} items queued.</Text>
+          <Text>{backfillText(o.latestBackfill)}</Text>
           <ProgressBar value={backfillFraction(o.latestBackfill)} ariaLabel="Backfill progress" />
         </Stack>
       ) : null}

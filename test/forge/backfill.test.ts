@@ -78,3 +78,125 @@ describe('backfill and nightly sweep through the v2 API (no search scope needed)
     expect(effectiveStatus({ ...p, status: 'failed' }, NOW)).toBe('failed');
   });
 });
+
+// Installed on a site that already has content: "Scan existing content" must reach what hangs off old pages
+// (comments, attachments) and old Jira work items, not only pages and blog posts. These were never scanned
+// unless someone edited them.
+describe('backfill reaches comments, attachments and Jira work items that existed before install', () => {
+  const kids = (d: TestDeps) => {
+    d.http.on('GET', /^\/wiki\/api\/v2\/(pages|blogposts)\/\d+\/(footer-comments|inline-comments|attachments)/, { json: { results: [] } });
+    d.http.on('GET', /^\/wiki\/api\/v2\/pages\/1\/footer-comments/, { json: { results: [{ id: 'c1' }] } });
+    d.http.on('GET', /^\/wiki\/api\/v2\/pages\/1\/inline-comments/, { json: { results: [{ id: 'c2' }] } });
+    d.http.on('GET', /^\/wiki\/api\/v2\/pages\/1\/attachments/, { json: { results: [{ id: 'att5', title: 'spec.docx' }] } });
+    d.http.on('GET', /^\/wiki\/api\/v2\/blogposts\/9\/footer-comments/, { json: { results: [{ id: 'c3' }] } });
+  };
+  const drain = async (d: TestDeps) => {
+    for (let i = 0; i < d.backfillQueue.jobs.length; i++) await processBackfillJob(d, d.backfillQueue.jobs[i]!.body);
+  };
+
+  it('Scan existing content also queues the comments and attachments of every page and blog post', async () => {
+    const d = makeTestDeps();
+    site(d);
+    kids(d);
+    const p = await startBackfill(d, 'admin', ['ENG']);
+    await drain(d);
+    expect(ids(d)).toEqual(expect.arrayContaining(['footer-comment:c1', 'inline-comment:c2', 'attachment:att5', 'footer-comment:c3']));
+    const byId = (id: string) => d.scanQueue.jobs.find((j) => j.body.ref.id === id)!.body.ref;
+    expect(byId('c1')).toMatchObject({ product: 'confluence', kind: 'footer-comment', parentId: '1', spaceKey: 'ENG' });
+    expect(byId('att5')).toMatchObject({ kind: 'attachment', parentId: '1', spaceKey: 'ENG', title: 'spec.docx' });
+    expect(byId('c3')).toMatchObject({ parentId: '9' });
+    expect((await d.kv.get<{ queued: number }>(`backfill:${p.runId}`))!.queued).toBe(8);
+  });
+
+  it('a page whose comments cannot be listed is skipped, the rest still queue', async () => {
+    const d = makeTestDeps();
+    site(d);
+    kids(d);
+    d.http.on('GET', /^\/wiki\/api\/v2\/pages\/2\/footer-comments/, { status: 403, json: { message: 'no' } });
+    await startBackfill(d, 'admin', ['ENG']);
+    await drain(d);
+    expect(ids(d)).toEqual(expect.arrayContaining(['footer-comment:c1', 'footer-comment:c3']));
+  });
+
+  it('children are listed in jobs of at most 25 pages each', async () => {
+    const d = makeTestDeps();
+    site(d);
+    kids(d);
+    const many = Array.from({ length: 30 }, (_, i) => ({ id: 100 + i, title: `P${i}`, version: { createdAt: iso(1) } }));
+    d.http.on('GET', /^\/wiki\/api\/v2\/spaces\/100\/pages\?sort=-modified-date/, { json: { results: many } });
+    await processBackfillJob(d, { runId: 'r', spaceKey: 'ENG', maxItems: 2000, reason: 'backfill' });
+    const child = d.backfillQueue.jobs.filter((j) => j.body.kind === 'children');
+    expect(child.map((j) => j.body.parents!.length)).toEqual([25, 6]);
+  });
+
+  it('the nightly sweep does not list children (new comments arrive as events)', async () => {
+    const d = makeTestDeps();
+    site(d);
+    kids(d);
+    await nightlySweep(d);
+    await drain(d);
+    expect(d.backfillQueue.jobs.some((j) => j.body.kind === 'children')).toBe(false);
+  });
+
+  const jira = (d: TestDeps) => {
+    d.http.on('GET', /^\/rest\/api\/3\/project\/search/, { json: { values: [{ key: 'PLAT' }, { key: 'HR' }], isLast: true } });
+    d.http.on('GET', /^\/rest\/api\/3\/search\/jql\?/, (c) =>
+      !c.path.includes('PLAT') ? { json: { issues: [] } }
+      : c.path.includes('nextPageToken=t2') ? { json: { issues: [{ id: '3', key: 'PLAT-1', fields: { summary: 'Oldest' } }], isLast: true } }
+      : { json: { issues: [{ id: '1', key: 'PLAT-3', fields: { summary: 'Newest' } }, { id: '2', key: 'PLAT-2', fields: { summary: 'Middle' } }], nextPageToken: 't2' } });
+    d.http.on('GET', /^\/rest\/api\/3\/issue\/[A-Z]+-\d+\/comment\?/, { json: { comments: [] } });
+    d.http.on('GET', /^\/rest\/api\/3\/issue\/PLAT-3\/comment\?/, { json: { comments: [{ id: '10001' }, { id: '10002' }] } });
+  };
+
+  it('Scan existing content also scans every Jira work item description and its comments', async () => {
+    const d = makeTestDeps();
+    site(d);
+    kids(d);
+    jira(d);
+    const p = await startBackfill(d, 'admin');
+    expect(p.projects).toEqual(['PLAT', 'HR']);
+    await drain(d);
+    expect(ids(d)).toEqual(expect.arrayContaining(['jira-description:PLAT-3', 'jira-description:PLAT-2', 'jira-description:PLAT-1', 'jira-comment:10001', 'jira-comment:10002']));
+    const desc = d.scanQueue.jobs.find((j) => j.body.ref.id === 'PLAT-3')!.body.ref;
+    expect(desc).toMatchObject({ product: 'jira', kind: 'jira-description', spaceKey: 'PLAT', title: 'Newest' });
+    const com = d.scanQueue.jobs.find((j) => j.body.ref.id === '10001')!.body.ref;
+    expect(com).toMatchObject({ product: 'jira', kind: 'jira-comment', parentId: 'PLAT-3', spaceKey: 'PLAT' });
+    const prog = (await d.kv.get<{ status: string; done: number }>(`backfill:${p.runId}`))!;
+    expect(prog).toMatchObject({ status: 'done', done: 4 }); // 2 spaces + 2 projects
+  });
+
+  it('only the Jira projects chosen in Settings are scanned', async () => {
+    const d = makeTestDeps();
+    site(d);
+    jira(d);
+    await d.kv.set('settings:v1', { jiraProjects: ['PLAT'] });
+    const p = await startBackfill(d, 'admin');
+    expect(p.projects).toEqual(['PLAT']);
+    expect(d.http.calls.some((c) => c.path.startsWith('/rest/api/3/project/search'))).toBe(false);
+  });
+
+  it('Scan now for one space does not scan Jira', async () => {
+    const d = makeTestDeps();
+    site(d);
+    jira(d);
+    const p = await startBackfill(d, 'admin', ['ENG']);
+    expect(p.projects ?? []).toEqual([]);
+    expect(d.backfillQueue.jobs.every((j) => j.body.kind !== 'jira-project')).toBe(true);
+  });
+
+  it('a site without Jira still scans Confluence', async () => {
+    const d = makeTestDeps();
+    site(d);
+    d.http.on('GET', /^\/rest\/api\/3\/project\/search/, { status: 404, json: { message: 'no jira' } });
+    const p = await startBackfill(d, 'admin');
+    expect(p.spaces).toEqual(['ENG', 'OPS']);
+    expect(p.projects).toEqual([]);
+  });
+
+  it('the per-project cap limits the work items listed', async () => {
+    const d = makeTestDeps();
+    jira(d);
+    await processBackfillJob(d, { kind: 'jira-project', runId: 'r', projectKey: 'PLAT', maxItems: 2, reason: 'backfill' });
+    expect(ids(d)).toEqual(['jira-description:PLAT-3', 'jira-description:PLAT-2']);
+  });
+});

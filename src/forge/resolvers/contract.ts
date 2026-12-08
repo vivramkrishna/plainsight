@@ -108,6 +108,8 @@ export interface SpaceRow {
 export interface BackfillView {
   runId: string;
   spaces: string[];
+  /** Jira projects in the same run ("Scan existing content"). */
+  projects: string[];
   queued: number;
   done: number;
   status: 'running' | 'done' | 'failed';

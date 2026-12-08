@@ -123,7 +123,7 @@ function settingsView(s: Settings): SettingsView {
 }
 
 function backfillView(p: BackfillProgress, now: number): BackfillView {
-  return { runId: p.runId, spaces: p.spaces, queued: p.queued, done: p.done, status: effectiveStatus(p, now), startedAt: iso(p.startedAt)!, ...(p.error ? { error: p.error } : {}) };
+  return { runId: p.runId, spaces: p.spaces, projects: p.projects ?? [], queued: p.queued, done: p.done, status: effectiveStatus(p, now), startedAt: iso(p.startedAt)!, ...(p.error ? { error: p.error } : {}) };
 }
 
 async function reviewWrite(deps: Deps, ctx: ResolverContext, item: ItemKey, fn: (actor: string) => Promise<ContentStatus>): Promise<Res<'release'>> {

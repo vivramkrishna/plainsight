@@ -15,13 +15,29 @@ export interface ScanJob extends Record<string, unknown> {
   runId?: string;
 }
 
+/** A page, blog post or Jira work item whose comments (and, in Confluence, attachments) a 'children' job lists. */
+export interface BackfillParent extends Record<string, unknown> {
+  product: 'confluence' | 'jira';
+  kind: 'page' | 'blogpost' | 'jira-description';
+  id: string;
+  title?: string;
+}
+
 export interface BackfillJob extends Record<string, unknown> {
-  /** 'seed' runs the demo seeder (§15) on this queue for its 600 s budget. */
-  kind?: 'space' | 'seed';
+  /**
+   * 'seed' runs the demo seeder (§15) on this queue for its 600 s budget. 'space' (default) lists a space's pages and
+   * blog posts; 'jira-project' lists a project's work items; both then queue 'children' jobs that list comments and
+   * attachments, so content that existed before install is scanned too.
+   */
+  kind?: 'space' | 'seed' | 'children' | 'jira-project';
   actor?: string;
   jiraProjectKey?: string;
   runId: string;
   spaceKey?: string;
+  /** 'jira-project': the project to list. */
+  projectKey?: string;
+  /** 'children': at most CHILD_BATCH parents. */
+  parents?: BackfillParent[];
   /** Nightly sweep: only content modified at or after this time. */
   sinceMs?: number;
   maxItems: number;

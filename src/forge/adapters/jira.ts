@@ -78,6 +78,38 @@ export async function listCommentIds(req: Requester, issueKey: string, max = 50)
   return (r.comments ?? []).map((c) => c.id);
 }
 
+/** Project keys the app can see (for "Scan existing content"), up to `max`. */
+export async function listProjectKeys(req: Requester, max = 250): Promise<string[]> {
+  const out: string[] = [];
+  for (let startAt = 0; out.length < max; ) {
+    const r = await getJson<{ values?: { key: string }[]; isLast?: boolean }>(req, route`/rest/api/3/project/search?maxResults=50&startAt=${startAt}&orderBy=key`);
+    const vals = r.values ?? [];
+    out.push(...vals.map((v) => v.key));
+    if (r.isLast !== false || !vals.length) break;
+    startAt += vals.length;
+  }
+  return out.slice(0, max);
+}
+
+/** Work items of one project, most recently updated first, through the enhanced JQL search (read:jira-work). */
+export async function listProjectIssues(req: Requester, projectKey: string, max: number): Promise<{ key: string; summary?: string }[]> {
+  const jql = `project = "${projectKey.replace(/["\\]/g, '')}" ORDER BY updated DESC`;
+  const out: { key: string; summary?: string }[] = [];
+  let token: string | undefined;
+  while (out.length < max) {
+    const r = await getJson<{ issues?: JiraIssue[]; nextPageToken?: string; isLast?: boolean }>(
+      req,
+      token
+        ? route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=100&nextPageToken=${token}`
+        : route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=100`,
+    );
+    for (const i of r.issues ?? []) out.push({ key: i.key, ...(i.fields?.summary ? { summary: i.fields.summary } : {}) });
+    token = r.nextPageToken;
+    if (!token || r.isLast === true || !(r.issues ?? []).length) break;
+  }
+  return out.slice(0, max);
+}
+
 export async function setVerdictProperty(req: Requester, issueKey: string, value: { level: string; reasons: string[]; updatedAt: string }): Promise<void> {
   await sendJson(req, 'PUT', route`/rest/api/3/issue/${issueKey}/properties/${VERDICT_PROPERTY}`, value);
 }

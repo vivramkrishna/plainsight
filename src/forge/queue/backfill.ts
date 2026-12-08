@@ -4,7 +4,9 @@ import type { ContentRef } from '../../shared/types';
 import { ENGINE_VERSION } from '../../engine/version';
 import { DAY_MS, utcDay } from '../../shared/time';
 import type { Deps } from '../deps';
-import { listSpaceContent, listSpaces } from '../adapters/confluence';
+import { listContentChildren, listSpaceContent, listSpaces } from '../adapters/confluence';
+import { listCommentIds, listProjectIssues, listProjectKeys } from '../adapters/jira';
+import { warnOnly } from '../log';
 import { findSpace } from '../adapters/confluence-write';
 import { listOpenUntouched, listStale } from '../store/content-state';
 import { purgeFindings } from '../store/findings';
@@ -13,12 +15,14 @@ import { purgeActions } from '../store/actions';
 import { loadSettings } from '../store/settings';
 import { appendAudit } from '../store/audit';
 import { ensureSchema } from '../store/migrations';
-import { enqueueNow, type BackfillJob, type ScanJob } from './jobs';
+import { enqueueNow, type BackfillJob, type BackfillParent, type ScanJob } from './jobs';
 import { runSeed } from '../seed/index';
 
 export interface BackfillProgress {
   runId: string;
   spaces: string[];
+  /** Jira projects in the same run ("Scan existing content" only). */
+  projects?: string[];
   queued: number;
   done: number;
   startedAt: number;
@@ -45,26 +49,91 @@ export function effectiveStatus(p: BackfillProgress, now: number): BackfillProgr
 }
 
 export const DEFAULT_MAX_PER_SPACE = 2000;
+/** Parents per 'children' job: each needs up to 3 list calls, well inside the 600 s budget. */
+export const CHILD_BATCH = 25;
+/** Latest Jira comments listed per work item. */
+const JIRA_COMMENTS_PER_ITEM = 50;
 const NIGHTLY_MAX = 500;
 const OPEN_RECHECK_MAX = 50;
 
-/** Console button: one backfill job per space (default: every space the app can see). */
+/**
+ * Console button: one backfill job per space (default: every space the app can see). With no space named ("Scan existing
+ * content"), Jira projects are scanned too: the ones chosen in Settings, else every project the app can see. A site
+ * without Jira just has none.
+ */
 export async function startBackfill(deps: Deps, actor: string, spaceKeys?: string[], maxPerSpace = DEFAULT_MAX_PER_SPACE): Promise<BackfillProgress> {
   const spaces = spaceKeys?.length ? spaceKeys : (await listSpaces(deps.asApp.confluence)).map((s) => s.key);
+  let projects: string[] = [];
+  if (!spaceKeys?.length) {
+    const chosen = (await loadSettings(deps.kv)).jiraProjects;
+    projects = chosen.length ? chosen : ((await listProjectKeys(deps.asApp.jira).catch(warnOnly('backfill: list Jira projects'))) ?? []);
+  }
   const runId = `${deps.clock.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
-  const progress: BackfillProgress = { runId, spaces, queued: 0, done: 0, startedAt: deps.clock.now(), status: spaces.length ? 'running' : 'done' };
+  const progress: BackfillProgress = { runId, spaces, projects, queued: 0, done: 0, startedAt: deps.clock.now(), status: spaces.length + projects.length ? 'running' : 'done' };
   await deps.kv.set(progressKey(runId), progress, { value: 7, unit: 'DAYS' });
   await deps.kv.set(LATEST_BACKFILL_KEY, runId);
-  for (let i = 0; i < spaces.length; i += 50) {
-    await deps.backfillQueue.push(spaces.slice(i, i + 50).map((spaceKey) => ({ body: { runId, spaceKey, maxItems: maxPerSpace, reason: 'backfill' as const } })));
-  }
-  await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'backfill', payload: { runId, spaces: spaces.slice(0, 50), count: spaces.length } });
+  const jobs: BackfillJob[] = [
+    ...spaces.map((spaceKey) => ({ runId, spaceKey, maxItems: maxPerSpace, reason: 'backfill' as const })),
+    ...projects.map((projectKey) => ({ kind: 'jira-project' as const, runId, projectKey, maxItems: maxPerSpace, reason: 'backfill' as const })),
+  ];
+  for (let i = 0; i < jobs.length; i += 50) await deps.backfillQueue.push(jobs.slice(i, i + 50).map((body) => ({ body })));
+  await appendAudit(deps.db, { at: deps.clock.now(), actor, event: 'backfill', payload: { runId, spaces: spaces.slice(0, 50), count: spaces.length, ...(projects.length ? { projects: projects.slice(0, 50) } : {}) } });
   return progress;
+}
+
+/** Add to a run's progress. `listed` marks one space or project job finished; children jobs only add queued items. */
+async function bump(deps: Deps, runId: string, queued: number, listed: boolean): Promise<void> {
+  const p = await deps.kv.get<BackfillProgress>(progressKey(runId));
+  if (!p) return;
+  const done = p.done + (listed ? 1 : 0);
+  const total = p.spaces.length + (p.projects?.length ?? 0);
+  await deps.kv.set(progressKey(runId), { ...p, queued: p.queued + queued, done, updatedAt: deps.clock.now(), status: done >= total ? 'done' : 'running' }, { value: 7, unit: 'DAYS' });
+}
+
+/** Queue 'children' jobs for these parents, CHILD_BATCH per job. */
+async function pushChildren(deps: Deps, job: BackfillJob, parents: BackfillParent[], spaceKey: string): Promise<void> {
+  const bodies: BackfillJob[] = [];
+  for (let i = 0; i < parents.length; i += CHILD_BATCH) bodies.push({ kind: 'children', runId: job.runId, spaceKey, parents: parents.slice(i, i + CHILD_BATCH), maxItems: 0, reason: job.reason });
+  for (let i = 0; i < bodies.length; i += 50) await deps.backfillQueue.push(bodies.slice(i, i + 50).map((body) => ({ body })));
+}
+
+/** Comments and attachments of a batch of parents. A parent that can't be listed is skipped, not the batch. */
+async function processChildren(deps: Deps, job: BackfillJob): Promise<number> {
+  const spaceKey = job.spaceKey!;
+  const jobs: ScanJob[] = [];
+  for (const parent of job.parents ?? []) {
+    if (parent.product === 'jira') {
+      const ids = (await listCommentIds(deps.asApp.jira, parent.id, JIRA_COMMENTS_PER_ITEM).catch(warnOnly(`backfill: comments of ${parent.id}`))) ?? [];
+      for (const id of ids) jobs.push({ ref: { product: 'jira', kind: 'jira-comment', id, parentId: parent.id, spaceKey, title: `Comment on ${parent.id}` }, reason: job.reason, runId: job.runId });
+      continue;
+    }
+    const kids = (await listContentChildren(deps.asApp.confluence, { kind: parent.kind === 'blogpost' ? 'blogpost' : 'page', id: parent.id }).catch(warnOnly(`backfill: children of ${parent.id}`))) ?? [];
+    for (const k of kids) {
+      const title = k.title ?? (parent.title ? `Comment on ${parent.title}` : undefined);
+      jobs.push({ ref: { product: 'confluence', kind: k.kind, id: k.id, parentId: parent.id, spaceKey, ...(title ? { title } : {}) }, reason: job.reason, runId: job.runId });
+    }
+  }
+  await enqueueNow(deps.scanQueue, jobs);
+  await bump(deps, job.runId, jobs.length, false);
+  return jobs.length;
+}
+
+/** One Jira project: every work item description now, its comments through 'children' jobs. */
+async function processJiraProject(deps: Deps, job: BackfillJob): Promise<number> {
+  const key = job.projectKey!;
+  const issues = (await listProjectIssues(deps.asApp.jira, key, job.maxItems).catch(warnOnly(`backfill: work items of ${key}`))) ?? [];
+  const jobs: ScanJob[] = issues.map((i) => ({ ref: { product: 'jira', kind: 'jira-description', id: i.key, spaceKey: key, ...(i.summary ? { title: i.summary } : {}) }, reason: job.reason, runId: job.runId }));
+  await enqueueNow(deps.scanQueue, jobs);
+  await pushChildren(deps, job, issues.map((i) => ({ product: 'jira', kind: 'jira-description', id: i.key })), key);
+  await bump(deps, job.runId, jobs.length, true);
+  return jobs.length;
 }
 
 export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<number> {
   await ensureSchema(deps.migrations, deps.kv);
   if (job.kind === 'seed') return (await runSeed(deps, job.actor ?? 'app', job.jiraProjectKey)).pages.length;
+  if (job.kind === 'children') return processChildren(deps, job);
+  if (job.kind === 'jira-project') return processJiraProject(deps, job);
   const space = job.spaceKey ? await findSpace(deps.asApp.confluence, job.spaceKey) : undefined;
   const items = space ? await listSpaceContent(deps.asApp.confluence, space.id, { max: job.maxItems, ...(job.sinceMs !== undefined ? { sinceMs: job.sinceMs } : {}) }) : [];
   const jobs: ScanJob[] = items.map((h) => ({
@@ -73,11 +142,11 @@ export async function processBackfillJob(deps: Deps, job: BackfillJob): Promise<
     runId: job.runId,
   }));
   await enqueueNow(deps.scanQueue, jobs);
-  const p = await deps.kv.get<BackfillProgress>(progressKey(job.runId));
-  if (p) {
-    const done = p.done + 1;
-    await deps.kv.set(progressKey(job.runId), { ...p, queued: p.queued + jobs.length, done, updatedAt: deps.clock.now(), status: done >= p.spaces.length ? 'done' : 'running' }, { value: 7, unit: 'DAYS' });
+  // Comments and attachments made before install have no event to come; the nightly sweep skips them (new ones are events).
+  if (job.reason === 'backfill' && space) {
+    await pushChildren(deps, job, items.map((h) => ({ product: 'confluence', kind: h.kind, id: h.id, ...(h.title ? { title: h.title } : {}) })), space.key);
   }
+  await bump(deps, job.runId, jobs.length, true);
   return jobs.length;
 }
 

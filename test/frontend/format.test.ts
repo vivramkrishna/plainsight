@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backfillFraction, clip, errorText, itemKey, ms, parseItemKey, parseList, pct, relativeTime, statusLabel, wholeIn } from '../../src/frontend/shared/format';
+import { backfillFraction, backfillText, clip, errorText, itemKey, ms, parseItemKey, parseList, pct, relativeTime, statusLabel, wholeIn } from '../../src/frontend/shared/format';
 
 describe('frontend format helpers', () => {
   it('settings number fields: empty, decimals and out-of-range values are rejected, not defaulted', () => {
@@ -31,5 +31,11 @@ describe('frontend format helpers', () => {
     expect(parseItemKey(itemKey({ product: 'jira', contentId: 'KAN-1' }))).toEqual({ product: 'jira', contentId: 'KAN-1' });
     expect(parseItemKey('x:1')).toBeUndefined();
     expect(backfillFraction({ done: 1, spaces: ['A', 'B'], status: 'running' })).toBe(0.5);
+  });
+  it('backfill progress counts Jira projects with the spaces', () => {
+    expect(backfillFraction({ done: 2, spaces: ['A', 'B'], projects: ['P', 'Q'], status: 'running' })).toBe(0.5);
+    expect(backfillText({ done: 1, spaces: ['A', 'B'], projects: ['P'], queued: 40 })).toBe('Scanning existing content: 1 of 2 spaces and 1 Jira project listed, 40 items queued.');
+    expect(backfillText({ done: 0, spaces: ['A'], projects: [], queued: 0 })).toBe('Scanning existing content: 0 of 1 space listed, 0 items queued.');
+    expect(backfillText({ done: 0, spaces: [], projects: ['P', 'Q'], queued: 1 })).toBe('Scanning existing content: 0 of 2 Jira projects listed, 1 item queued.');
   });
 });

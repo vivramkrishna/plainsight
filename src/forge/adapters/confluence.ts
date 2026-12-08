@@ -314,6 +314,37 @@ export async function listSpaceContent(req: Requester, spaceId: string, opts: { 
   return out;
 }
 
+export interface ContentChild {
+  id: string;
+  kind: 'footer-comment' | 'inline-comment' | 'attachment';
+  title?: string;
+}
+
+/**
+ * Top-level footer comments, inline comments and attachments of a page or blog post (v2 API, no search scope), for
+ * "Scan existing content" on a site that already had content before install. Replies to comments are not listed.
+ */
+export async function listContentChildren(req: Requester, parent: { kind: 'page' | 'blogpost'; id: string }, max = 250): Promise<ContentChild[]> {
+  const toRoute = (next: string) => assumeTrustedRoute(`/wiki${relNext(next)}`);
+  const lists = parent.kind === 'page'
+    ? [
+        { kind: 'footer-comment' as const, first: route`/wiki/api/v2/pages/${parent.id}/footer-comments?limit=100` },
+        { kind: 'inline-comment' as const, first: route`/wiki/api/v2/pages/${parent.id}/inline-comments?limit=100` },
+        { kind: 'attachment' as const, first: route`/wiki/api/v2/pages/${parent.id}/attachments?limit=100` },
+      ]
+    : [
+        { kind: 'footer-comment' as const, first: route`/wiki/api/v2/blogposts/${parent.id}/footer-comments?limit=100` },
+        { kind: 'inline-comment' as const, first: route`/wiki/api/v2/blogposts/${parent.id}/inline-comments?limit=100` },
+        { kind: 'attachment' as const, first: route`/wiki/api/v2/blogposts/${parent.id}/attachments?limit=100` },
+      ];
+  const out: ContentChild[] = [];
+  for (const { kind, first } of lists) {
+    const items = await paginate<{ id: string | number; title?: string }>(req, first, toRoute, max);
+    for (const it of items) out.push({ id: String(it.id), kind, ...(it.title ? { title: it.title } : {}) });
+  }
+  return out;
+}
+
 function relNext(next: string): string {
   const path = next.replace(/^https?:\/\/[^/]+/, '').replace(/^\/wiki(?=\/)/, '');
   if (!path.startsWith('/') || path.startsWith('//') || path.includes('..')) throw new HttpError(400, 'BadRequest', 'unexpected next link');

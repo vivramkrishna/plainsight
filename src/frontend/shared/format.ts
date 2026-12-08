@@ -60,7 +60,21 @@ export function errorText(e: { error: string; status?: number }): string {
 }
 
 /** Progress 0..1 for a backfill run. */
-export const backfillFraction = (p: { done: number; spaces: string[]; status: string }) => (p.status === 'done' ? 1 : p.spaces.length ? Math.min(1, p.done / p.spaces.length) : 0);
+type BackfillCounts = { done: number; spaces: string[]; projects?: string[] };
+const listTotal = (p: BackfillCounts) => p.spaces.length + (p.projects?.length ?? 0);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Share of space and Jira project listings finished ("Scan existing content"). */
+export const backfillFraction = (p: BackfillCounts & { status: string }) => (p.status === 'done' ? 1 : listTotal(p) ? Math.min(1, p.done / listTotal(p)) : 0);
+
+/** Overview progress line, e.g. "1 of 2 spaces and 1 Jira project listed, 40 items queued." */
+export function backfillText(p: BackfillCounts & { queued: number }): string {
+  const nP = p.projects?.length ?? 0;
+  const what = p.spaces.length && nP
+    ? `${plural(p.spaces.length, 'space', 'spaces')} and ${plural(nP, 'Jira project', 'Jira projects')}`
+    : nP ? plural(nP, 'Jira project', 'Jira projects') : plural(p.spaces.length, 'space', 'spaces');
+  return `Scanning existing content: ${p.done} of ${what} listed, ${plural(p.queued, 'item', 'items')} queued.`;
+}
 
 /** Keys for the queue's multi-select. */
 export const itemKey = (i: { product: string; contentId: string }) => `${i.product}:${i.contentId}`;

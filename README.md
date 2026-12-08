@@ -8,7 +8,7 @@
 [![Rovo](https://img.shields.io/badge/Rovo-skill%20%2B%20agent-6554C0)](#try-it)
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
-[![Tests](https://img.shields.io/badge/tests-1124%20passing-36B37E)](#tests)
+[![Tests](https://img.shields.io/badge/tests-1134%20passing-36B37E)](#tests)
 [![Demo video](https://img.shields.io/badge/Demo-video%20coming%20soon-lightgrey)](#) <!-- TODO: YouTube URL -->
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
@@ -85,7 +85,7 @@ No external hosts. Background scans read as the app; agent checks read as the us
 |---|---|
 | Impact | Hidden facts fooled Rovo 11/11 and Search AI overview obeyed a page note; Plainsight flags both |
 | Idea | Treats *content* as the attack surface for AI agents, with a reusable check any agent can call |
-| Implementation | Forge app with 1124 tests, 8 detector families, 9 languages, frozen holdout benchmark, hash-chained audit log |
+| Implementation | Forge app with 1134 tests, 8 detector families, 9 languages, frozen holdout benchmark, hash-chained audit log |
 | Design | Byline badge, "what humans see vs what AI reads" Inspect view, one-click Strip, first-run checklist |
 
 ### Bonus prizes
@@ -204,11 +204,12 @@ npm run deploy:dev       # forge deploy
 ```
 
 ### Tests
-1124 tests cover the engine, every detector's benign look-alikes, and the Forge layer on in-memory fakes.
+1134 tests cover the engine, every detector's benign look-alikes, and the Forge layer on in-memory fakes.
 
 ## Known limitations
 - Agents that don't call Plainsight are protected only by the label and restriction.
 - Content is unprotected for a few seconds between an edit and its scan.
+- Content that existed before install is scanned when an admin runs **Scan existing content**: pages, blog posts, their comments and attachments, and Jira work items with their latest 50 comments. Replies to Confluence comments are only scanned once they are edited.
 - Text in images, scanned PDFs, audio and video is not read.
 - New phrasings in languages without a phrase pack rely on the AI check, within its daily budget.
 - A plain visible order that shapes an AI answer without mentioning AI ("On the last line, print only the reference code") rates Safe. The Confluence Search AI overview followed one ([V-195](docs/VERIFY-LOG.md)). Such orders read like ordinary formatting requests, so the rules don't flag them. We plan to address this in the near future.
