@@ -102,6 +102,11 @@ export interface PhraseEntry {
   re: RegExp;
   weight: PhraseWeight;
   kind: PhraseKind;
+  /**
+   * `false`: suppressors never cancel this entry (D-037). For patterns that already require an order to an AI answer
+   * surface, so a security-training phrase in the same sentence can't switch them off. Default true.
+   */
+  suppressible?: boolean;
 }
 
 /** Cancels a weight-1 or weight-2 match in the same sentence, visible channel only (Appendix B.9). */

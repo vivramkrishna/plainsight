@@ -5,7 +5,8 @@
 //   I_RULE        one weight-3 match, or two matches of different kinds within 300 skeleton chars
 //   AI_ADDRESSED  an ai-addressed or role-spoof match in visible text (§8.7 rule 5)
 //   info          everything else, including lone tool/exfil directives
-// Visible text only: a suppressor in the same sentence cancels weight-1/2 matches; code, quote or a benign page
+// Visible text only: a suppressor in the same sentence cancels weight-1/2 matches (not entries marked
+// `suppressible: false`, D-037); code, quote or a benign page
 // label damps a match to info. Hidden channels are never damped or suppressed. Damped and suppressed matches are
 // recorded as info so they never set a signal (DECISIONS D-013).
 
@@ -105,7 +106,7 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
           textSpan: skeletonSpanToText(views, sp),
           matched: sk.slice(sp.start, sp.end),
           viaConfusable: !foldedMachine.some((f) => overlaps(f, machineSpan)),
-          suppressed: visible && entry.weight <= 2 && suppressedSentences.has(sentenceOf(starts, sp.start)),
+          suppressed: visible && entry.weight <= 2 && entry.suppressible !== false && suppressedSentences.has(sentenceOf(starts, sp.start)),
           damped: dampedFor(entry.kind),
         });
       }
