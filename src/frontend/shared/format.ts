@@ -1,6 +1,7 @@
 // Pure UI helpers (tested in test/frontend). Copy follows §11.6: plain words, what was found, where, what we did.
 
 import type { Level, Mode, Trust } from '../../shared/types';
+import type { FindingRowView } from '../../forge/resolvers/contract';
 
 export { LEVEL_LABEL } from '../../shared/brand';
 export const LEVEL_APPEARANCE: Readonly<Record<Level, 'success' | 'moved' | 'removed' | 'default'>> = { SAFE: 'success', SUSPICIOUS: 'moved', DANGEROUS: 'removed', UNKNOWN: 'default' };
@@ -94,4 +95,16 @@ export function wholeIn(raw: string, min: number, max: number): number | undefin
 export function spaceLabel(key: string | undefined, names: Record<string, string>): string {
   if (!key) return '';
   return names[key] ?? (key.startsWith('~') ? 'Personal space' : key);
+}
+
+/** Inspect: several checks often match the same hidden passage; show it once, saying how many matched. */
+export function mergeFindingRows(rows: FindingRowView[]): FindingRowView[] {
+  const groups = new Map<string, { first: FindingRowView; n: number }>();
+  for (const r of rows) {
+    const k = `${r.where}\u0000${r.aiReads}`;
+    const g = groups.get(k);
+    if (g) g.n++;
+    else groups.set(k, { first: r, n: 1 });
+  }
+  return [...groups.values()].map(({ first, n }) => (n > 1 ? { ...first, note: `${n} checks matched this text` } : first));
 }

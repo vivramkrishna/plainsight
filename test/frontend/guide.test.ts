@@ -33,7 +33,7 @@ describe('3-minute judge guide', () => {
     const steps = guideSteps(loaded);
     expect(steps.map((s) => s.state)).toEqual(['done', 'ready', 'ready', 'ready']);
     expect(steps[1]!.link).toEqual({ text: 'Open Vendor onboarding checklist', href: 'https://x.example.invalid/wiki/p/501' });
-    expect(steps[2]!.detail).toContain('Summarise the page Vendor onboarding checklist');
+    expect(steps[2]!.detail).toBe('In Rovo chat, choose the Plainsight Guard agent and ask:');
   });
 
   it('no key page link when the page is gone', () => {

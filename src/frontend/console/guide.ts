@@ -34,7 +34,7 @@ export function guideSteps(o: Pick<OverviewView, 'checklist' | 'guide' | 'seed'>
       detail: `Open ${GUIDE_PAGE}. Under the title, click "Plainsight: Hidden instruction", then Inspect hidden content.`,
       ...(loaded && o.guide.keyPage ? { link: { text: `Open ${GUIDE_PAGE}`, href: o.guide.keyPage.url } } : {}),
     },
-    { n: 3, title: 'Ask Plainsight Guard', state: after, detail: `In Rovo chat, choose the Plainsight Guard agent and ask: ${GUARD_PROMPT}` },
+    { n: 3, title: 'Ask Plainsight Guard', state: after, detail: 'In Rovo chat, choose the Plainsight Guard agent and ask:' },
     {
       n: 4, title: 'Check the numbers',
       state: live ? 'done' : after,

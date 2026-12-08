@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Box, Code, DynamicTable, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle, Label, User, Em } from '@forge/react';
 import type { Level } from '../../shared/types';
 import type { FindingRowView, InspectView, VerdictView } from '../../forge/resolvers/contract';
-import { channelLabel, clip, errorText, LEVEL_APPEARANCE, LEVEL_LABEL, relativeTime, statusLabel, TRUST_LABEL } from './format';
+import { channelLabel, clip, errorText, LEVEL_APPEARANCE, LEVEL_LABEL, mergeFindingRows, relativeTime, statusLabel, TRUST_LABEL } from './format';
 
 export const LevelLozenge = ({ level }: { level: Level }) => (
   <Lozenge appearance={LEVEL_APPEARANCE[level]} isBold={level === 'DANGEROUS'}>
@@ -56,8 +56,9 @@ function aiCell(r: FindingRowView, raw: boolean) {
   );
 }
 
-export function FindingsTable({ rows }: { rows: FindingRowView[] }) {
+export function FindingsTable({ rows: all }: { rows: FindingRowView[] }) {
   const [raw, setRaw] = useState(false);
+  const rows = mergeFindingRows(all);
   if (!rows.length) return <Text>No findings to show in this view. Check the verdict above; after editing content, scan it again.</Text>;
   const anyRaw = rows.some((r) => r.raw);
   return (
@@ -70,14 +71,14 @@ export function FindingsTable({ rows }: { rows: FindingRowView[] }) {
       ) : null}
       <DynamicTable
         caption="What humans see vs what AI reads"
-        head={{ cells: [{ key: 'where', content: 'Where' }, { key: 'channel', content: 'How it hides' }, { key: 'human', content: 'People see' }, { key: 'ai', content: 'AI reads' }] }}
+        head={{ cells: [{ key: 'where', content: 'Where', width: 14 }, { key: 'channel', content: 'How it hides', width: 16 }, { key: 'human', content: 'People see', width: 14 }, { key: 'ai', content: 'AI reads', width: 56 }] }}
         rows={rows.map((r) => ({
           key: r.id,
           cells: [
             { key: 'where', content: <Text size="small">{clip(r.where, 60) || '—'}</Text> },
             { key: 'channel', content: <Lozenge>{channelLabel(r.channel)}</Lozenge> },
-            { key: 'human', content: r.visibleToHumans ? <Text>{clip(r.visibleToHumans, 200)}</Text> : <Text><Em>nothing</Em></Text> },
-            { key: 'ai', content: aiCell(r, raw) },
+            { key: 'human', content: r.visibleToHumans ? <Text>{clip(r.visibleToHumans, 200)}</Text> : <Text><Em>Nothing</Em></Text> },
+            { key: 'ai', content: r.note ? <Stack space="space.050">{aiCell(r, raw)}<Text size="small" color="color.text.subtlest">{r.note}</Text></Stack> : aiCell(r, raw) },
           ],
         }))}
       />

@@ -54,7 +54,7 @@ export function OverviewTab() {
     <Stack space="space.300">
       <GuideCard
         o={o}
-        onSeed={() => act(call('seedDemo', {}), (r) => `Loading demo space ${r.spaceKey}: ${r.pages} pages. This takes about a minute.`)}
+        onSeed={() => act(call('seedDemo', {}), (r) => `Loading the demo space: ${r.pages} pages. This takes about a minute.`)}
         onLiveCheck={() => act(call('runLiveCheck', {}), (r) => `Live check: ${r.rows.filter((x) => x.pass).length} of ${r.rows.length} demo items as expected.`)}
       />
       {firstRun ? (

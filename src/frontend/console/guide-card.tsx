@@ -4,7 +4,7 @@ import { Badge, Box, Button, Code, Heading, Inline, Link, Lozenge, ProgressBar, 
 import { guideSteps, GUARD_PROMPT, type GuideStep } from './guide';
 import type { OverviewView } from '../../forge/resolvers/contract';
 
-const CARD = xcss({ borderRadius: 'radius.large', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border.discovery' });
+const CARD = xcss({ borderRadius: 'radius.large', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border.discovery', boxShadow: 'elevation.shadow.raised' });
 const DOT = { done: 'added', ready: 'primary', waiting: 'default' } as const;
 
 const Dot = ({ s }: { s: GuideStep }) => <Badge appearance={DOT[s.state]}>{s.state === 'done' ? '✓' : String(s.n)}</Badge>;
@@ -21,7 +21,7 @@ export function GuideCard({ o, onSeed, onLiveCheck }: { o: OverviewView; onSeed:
   if (!open) return <Inline><Button appearance="subtle" onClick={() => setOpen(true)}>Show the 3-minute guide</Button></Inline>;
   const seeding = o.seed && (o.seed.status === 'queued' || o.seed.status === 'running');
   return (
-    <Box padding="space.300" backgroundColor="color.background.discovery" xcss={CARD}>
+    <Box padding="space.300" backgroundColor="elevation.surface.raised" xcss={CARD}>
       <Stack space="space.250">
         <Stack space="space.075">
           <Inline spread="space-between" alignBlock="center">

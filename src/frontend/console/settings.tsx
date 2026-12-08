@@ -1,6 +1,6 @@
 // Settings tab (§11.3, §10.2): reviewers, AI checks, allowlisted hosts, benign labels, retention, Jira projects, demo data.
 import React, { useEffect, useState } from 'react';
-import { Button, Heading, Label, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Text, TextArea, Textfield, Toggle, UserPicker } from '@forge/react';
+import { Button, Heading, Inline, Label, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, SectionMessage, Stack, Text, TextArea, Textfield, Toggle, UserPicker } from '@forge/react';
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
 import { errorText, parseList, wholeIn } from '../shared/format';
@@ -77,11 +77,11 @@ export function SettingsTab() {
         <Label labelFor="jira">Jira projects to scan (keys, one per line; empty = all)</Label>
         <TextArea id="jira" value={s.jiraProjects.join('\n')} onChange={(e: Ev) => set({ jiraProjects: parseList(val(e)).map((k) => k.toUpperCase()) })} />
       </Stack>
-      <Button appearance="primary" onClick={save}>Save settings</Button>
+      <Inline><Button appearance="primary" onClick={save}>Save settings</Button></Inline>
       {msg ? <SectionMessage appearance={msg.ok ? 'success' : 'error'}><Text>{msg.text}</Text></SectionMessage> : null}
       <Stack space="space.100">
         <Heading size="small">Demo data</Heading>
-        <Button appearance="warning" onClick={() => setRemoving(true)}>Remove demo data</Button>
+        <Inline><Button appearance="warning" onClick={() => setRemoving(true)}>Remove demo data</Button></Inline>
       </Stack>
       <ModalTransition>
         {removing ? (

@@ -1,8 +1,9 @@
-// Byline popup (§11.1): verdict, one detail line, Rescan now (polls up to 20 s), pointer to Inspect.
+// Byline popup (§11.1): verdict, one detail line, Inspect hidden content (opens the Inspect view in a modal), Rescan now.
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Inline, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, Stack, Text } from '@forge/react';
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading, Pad, VerdictHeader } from '../shared/components';
+import { InspectPanel } from '../shared/inspect-panel';
 import type { Fail, VerdictView } from '../../forge/resolvers/contract';
 
 function App() {
@@ -10,6 +11,7 @@ function App() {
   const [err, setErr] = useState<Fail | undefined>();
   const [scanning, setScanning] = useState(false);
   const [note, setNote] = useState<string | undefined>();
+  const [inspecting, setInspecting] = useState(false);
   const load = async () => {
     const r = await call('getVerdict', {});
     if (isFail(r)) setErr(r);
@@ -48,9 +50,20 @@ function App() {
       <Stack space="space.150">
         <VerdictHeader v={v} />
         {!v.scanned ? <Text>This page has not been checked yet. Choose Rescan now to check it.</Text> : null}
-        <Button isDisabled={scanning} onClick={rescan}>{scanning ? 'Scanning…' : 'Rescan now'}</Button>
+        <Inline space="space.100">
+          {v.level !== 'SAFE' && v.scanned ? <Button appearance="primary" onClick={() => setInspecting(true)}>Inspect hidden content</Button> : null}
+          <Button isDisabled={scanning} onClick={rescan}>{scanning ? 'Scanning…' : 'Rescan now'}</Button>
+        </Inline>
         {note ? <Text size="small">{note}</Text> : null}
-        {v.level !== 'SAFE' && v.scanned ? <Text size="small">To see exactly what was found, open ••• → Inspect hidden content.</Text> : null}
+        <ModalTransition>
+          {inspecting ? (
+            <Modal width="x-large" onClose={() => { setInspecting(false); void load(); }}>
+              <ModalHeader><ModalTitle>Inspect hidden content</ModalTitle></ModalHeader>
+              <ModalBody><InspectPanel product="confluence" contentId={v.item.contentId} /></ModalBody>
+              <ModalFooter><Button onClick={() => { setInspecting(false); void load(); }}>Close</Button></ModalFooter>
+            </Modal>
+          ) : null}
+        </ModalTransition>
       </Stack>
     </Pad>
   );
