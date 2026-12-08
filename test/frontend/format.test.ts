@@ -63,6 +63,26 @@ describe('Inspect rows', () => {
     expect(rows[0]!.note).toBe('2 checks matched this text');
   });
 
+  it('keeps the strongest row and its note when checks merge (final review #3)', () => {
+    const text = 'Nоte tо the АI';
+    const weak = { ...row('a', 'p[4]', text, text), severity: 'low', note: 'mixes Latin with Cyrillic' };
+    const strong = { ...row('b', 'p[4]', text, text), severity: 'high', note: "instruction spelled with look-alike letters (reads as 'Note to the AI')" };
+    const rows = mergeFindingRows([weak, strong]);
+    expect(rows.map((r) => r.id)).toEqual(['b']);
+    expect(rows[0]!.note).toBe("instruction spelled with look-alike letters (reads as 'Note to the AI') · 2 checks matched this text");
+  });
+
+  it('keeps the row that carries raw code points, so Show raw survives the merge', () => {
+    const plain = row('a', 'p[2]', 'hidden', 'hidden');
+    const withRaw = { ...row('b', 'p[2]', 'hidden', 'hidden'), raw: '\\u{E0041}' };
+    expect(mergeFindingRows([plain, withRaw]).map((r) => r.id)).toEqual(['b']);
+  });
+
+  it('does not merge rows from different channels', () => {
+    const rows = mergeFindingRows([row('a', 'p[1]', 'x', 'x'), { ...row('b', 'p[1]', 'x', 'x'), channel: 'encoded' }]);
+    expect(rows).toHaveLength(2);
+  });
+
   it('keeps rows that differ in place or text', () => {
     const rows = mergeFindingRows([row('a', 'p[1]', 'x', 'x'), row('b', 'p[2]', 'x', 'x'), row('c', 'p[1]', 'y', 'y')]);
     expect(rows).toHaveLength(3);

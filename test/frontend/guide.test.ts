@@ -47,4 +47,16 @@ describe('3-minute judge guide', () => {
     expect(steps[3]!.state).toBe('done');
     expect(steps[3]!.detail).toBe('Last run: 17 of 17 as expected.');
   });
+
+  it('a stored live check does not mark step 4 done while the demo is not loaded (final review #1)', () => {
+    const live = { ranAt: '2026-12-08T10:00:00.000Z', passed: 17, total: 17 };
+    for (const o of [
+      { ...fresh, guide: { liveCheck: live } },
+      { ...fresh, guide: { liveCheck: live }, seed: { status: 'running' as const, created: 4, total: 16 } },
+    ]) {
+      const steps = guideSteps(o);
+      expect(steps[3]!.state).toBe('waiting');
+      expect(steps[3]!.detail).not.toContain('Last run');
+    }
+  });
 });

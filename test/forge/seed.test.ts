@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runSeed, runLiveCheck, removeDemo, SEED_STATE_KEY, SEED_PROGRESS_KEY, type SeedState } from '../../src/forge/seed/index';
+import { runSeed, runLiveCheck, removeDemo, seedDemo, SEED_STATE_KEY, SEED_PROGRESS_KEY, type SeedState } from '../../src/forge/seed/index';
 import { listAudit } from '../../src/forge/store/audit';
 import { DEMO_PAGES } from '../../src/forge/seed/pages';
 import { processScanJob } from '../../src/forge/queue/worker';
@@ -116,6 +116,24 @@ describe('demo seed (§15)', () => {
     const puts = d.http.calls.filter((c) => c.method === 'PUT' && /restriction$/.test(c.path));
     expect(puts.length).toBeGreaterThan(0);
     for (const c of puts) expect(JSON.stringify(c.body)).toContain('admin-1');
+  });
+
+  it('Try again after a partial, failed seed queues the seed again (final review #2)', async () => {
+    const d = makeTestDeps({ extractFile });
+    await d.kv.set(SEED_STATE_KEY, { spaceKey: 'PSDEMO', spaceId: '77', pages: [{ title: 'Vendor onboarding checklist', contentId: '5000', expected: 'DANGEROUS' }] });
+    await d.kv.set(SEED_PROGRESS_KEY, { status: 'failed', created: 1, total: DEMO_PAGES.length, at: 0, error: 'boom' });
+    const r = await seedDemo(d, 'admin-1', {});
+    expect(r).toEqual({ spaceKey: 'PSDEMO', pages: DEMO_PAGES.length });
+    expect(d.backfillQueue.jobs.map((j) => (j.body as { kind: string }).kind)).toEqual(['seed']);
+    expect(await d.kv.get(SEED_PROGRESS_KEY)).toMatchObject({ status: 'queued' });
+  });
+
+  it('a finished demo is not seeded twice', async () => {
+    const d = makeTestDeps({ extractFile });
+    await d.kv.set(SEED_STATE_KEY, { spaceKey: 'PSDEMO', spaceId: '77', pages: [{ title: 'Vendor onboarding checklist', contentId: '5000', expected: 'DANGEROUS' }] });
+    await d.kv.set(SEED_PROGRESS_KEY, { status: 'done', created: 16, total: 16, at: 0 });
+    expect(await seedDemo(d, 'admin-1', {})).toEqual({ spaceKey: 'PSDEMO', pages: 1 });
+    expect(d.backfillQueue.jobs).toHaveLength(0);
   });
 
   it('an unknown caller is never added as a reviewer', async () => {

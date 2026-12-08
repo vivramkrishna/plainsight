@@ -97,14 +97,27 @@ export function spaceLabel(key: string | undefined, names: Record<string, string
   return names[key] ?? (key.startsWith('~') ? 'Personal space' : key);
 }
 
-/** Inspect: several checks often match the same hidden passage; show it once, saying how many matched. */
+const SEVERITY_RANK: Record<string, number> = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
+const rowRank = (r: FindingRowView) => (SEVERITY_RANK[r.severity] ?? 0) * 2 + (r.raw ? 1 : 0);
+
+/**
+ * Inspect: several checks often match the same hidden passage; show it once, saying how many matched. The row kept is
+ * the strongest (highest severity, then one with raw code points), so its note and Show raw survive the merge.
+ */
 export function mergeFindingRows(rows: FindingRowView[]): FindingRowView[] {
-  const groups = new Map<string, { first: FindingRowView; n: number }>();
+  const groups = new Map<string, { best: FindingRowView; n: number }>();
   for (const r of rows) {
-    const k = `${r.where}\u0000${r.aiReads}`;
+    const k = `${r.where}\u0000${r.channel}\u0000${r.aiReads}`;
     const g = groups.get(k);
-    if (g) g.n++;
-    else groups.set(k, { first: r, n: 1 });
+    if (!g) groups.set(k, { best: r, n: 1 });
+    else {
+      g.n++;
+      if (rowRank(r) > rowRank(g.best)) g.best = r;
+    }
   }
-  return [...groups.values()].map(({ first, n }) => (n > 1 ? { ...first, note: `${n} checks matched this text` } : first));
+  return [...groups.values()].map(({ best, n }) => {
+    if (n === 1) return best;
+    const count = `${n} checks matched this text`;
+    return { ...best, note: best.note ? `${best.note} · ${count}` : count };
+  });
 }

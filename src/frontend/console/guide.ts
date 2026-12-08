@@ -37,8 +37,9 @@ export function guideSteps(o: Pick<OverviewView, 'checklist' | 'guide' | 'seed'>
     { n: 3, title: 'Ask Plainsight Guard', state: after, detail: 'In Rovo chat, choose the Plainsight Guard agent and ask:' },
     {
       n: 4, title: 'Check the numbers',
-      state: live ? 'done' : after,
-      detail: live ? `Last run: ${live.passed} of ${live.total} as expected.` : 'Run the live check: every demo item against its expected verdict.',
+      // A stored run counts only while the demo is loaded: after Remove demo data or during a reload it is stale.
+      state: loaded ? (live ? 'done' : 'ready') : 'waiting',
+      detail: loaded && live ? `Last run: ${live.passed} of ${live.total} as expected.` : 'Run the live check: every demo item against its expected verdict.',
     },
   ];
 }

@@ -44,10 +44,12 @@ export class NotAvailable extends Error {}
 /** Resolver entry: enqueue the seed job and return at once. */
 export async function seedDemo(deps: Deps, actor: string, opts: { jiraProjectKey?: string }): Promise<{ spaceKey: string; pages: number }> {
   const existing = await deps.kv.get<SeedState>(SEED_STATE_KEY);
-  if (existing) return { spaceKey: existing.spaceKey, pages: existing.pages.length };
+  // A partial seed that failed is resumed (runSeed reuses the space and pages it already made); any other is left alone.
+  const failed = (await deps.kv.get<SeedProgress>(SEED_PROGRESS_KEY))?.status === 'failed';
+  if (existing && !failed) return { spaceKey: existing.spaceKey, pages: existing.pages.length };
   await deps.kv.set(SEED_PROGRESS_KEY, { status: 'queued', created: 0, total: DEMO_PAGES.length, at: deps.clock.now() } satisfies SeedProgress);
   await deps.backfillQueue.push([{ body: { kind: 'seed', runId: `seed-${deps.clock.now().toString(36)}`, actor, maxItems: 0, reason: 'backfill', ...(opts.jiraProjectKey ? { jiraProjectKey: opts.jiraProjectKey } : {}) } }]);
-  return { spaceKey: DEMO_SPACE.key, pages: DEMO_PAGES.length };
+  return { spaceKey: existing?.spaceKey ?? DEMO_SPACE.key, pages: DEMO_PAGES.length };
 }
 
 /** Queue job: create the space and pages, then scan them. Idempotent: reuses a space/page that already exists. */
