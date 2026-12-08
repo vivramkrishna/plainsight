@@ -133,7 +133,15 @@ function spansFrom(result: ScanResult, segments: readonly Segment[]): Checked['s
   const keys = new Set(result.rationale.keyFindings);
   const key = result.findings.filter((f) => keys.has(f.id));
   const rest = result.findings.filter((f) => !keys.has(f.id) && f.severity !== 'info');
-  return [...key, ...rest].slice(0, 5).map((f) => ({ channel: f.channel, text: f.matched.slice(0, 280), where: paths.get(f.segmentId) ?? '' }));
+  // Two rules on one phrase (an override that is also addressed to AI) would repeat the same row: keep one.
+  const rows = new Map<string, Checked['spans'][number]>();
+  for (const f of [...key, ...rest]) {
+    const row = { channel: f.channel, text: f.matched.slice(0, 280), where: paths.get(f.segmentId) ?? '' };
+    const k = `${row.channel}\u0000${row.text}\u0000${row.where}`;
+    if (!rows.has(k)) rows.set(k, row);
+    if (rows.size === 5) break;
+  }
+  return [...rows.values()];
 }
 
 interface Scanned {

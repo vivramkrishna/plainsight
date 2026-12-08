@@ -5,6 +5,8 @@
 // LINK_MISMATCH: medium, O. SHORTENER: info, or medium X in a hidden channel. LOOKALIKE: medium O, X when hidden or
 // next to an instruction. ROVO_PROMPT_LINK (D-034): medium X when visible (info when only quoted in a code block or
 // quote), high I_RULE when hidden.
+// Email addresses (in text and mailto: links, D-039) get CATCHER_HOST and LOOKALIKE like URL hosts; not OFFSITE_HIDDEN,
+// because company mail domains are rarely the site host.
 
 import type { Finding, Segment, Severity, Signal, Span } from '../../shared/types';
 import { foldedSpanToText, mapSpan, type SegmentViews } from '../normalize';
@@ -27,6 +29,9 @@ const ROVO_PARAM_RE = /(?:^|[?&#;/])rovochatprompt=/iu;
 const NESTED_ATLASSIAN_RE = /\/\/(?:[a-z0-9-]+\.)*(?:atlassian\.(?:com|net)|jira\.com)(?:[/?#:]|$)/iu;
 const DOMAINISH = /\b([a-z0-9][a-z0-9-]{0,62}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24})\b/iu;
 const MAX_URLS = 50;
+// local@domain; every repeat bounded. The domain must end in a letter TLD, so a trailing full stop is left out.
+const EMAIL_RE = /(?<![\w.%+-])[a-z0-9][a-z0-9._%+-]{0,63}@((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,8}[a-z]{2,24})(?![\w-])/giu;
+const MAX_EMAILS = 20;
 
 export function hostOf(url: string): string | undefined {
   try {
@@ -137,6 +142,29 @@ function urlsIn(segment: Segment, views: SegmentViews): UrlHit[] {
   return out;
 }
 
+interface EmailHit {
+  address: string;
+  domain: string;
+  span: Span; // in segment.text
+}
+
+/** Email addresses from a mailto: link target and from the machine view of the text (D-039). */
+function emailsIn(segment: Segment, views: SegmentViews): EmailHit[] {
+  const out: EmailHit[] = [];
+  const href = segment.link?.href;
+  if (href && /^mailto:/i.test(href)) {
+    for (const a of pctDecode(href.slice(7).split('?')[0]!).split(',').slice(0, MAX_EMAILS)) {
+      const domain = /@([^@\s<>]{1,253})$/u.exec(a.trim())?.[1]?.toLowerCase().replace(/\.$/u, '');
+      if (domain) out.push({ address: a.trim().slice(0, 280), domain, span: { start: 0, end: segment.text.length } });
+    }
+  }
+  for (const m of views.machine.matchAll(EMAIL_RE)) {
+    if (out.length >= MAX_EMAILS) break;
+    out.push({ address: m[0], domain: m[1]!.toLowerCase(), span: mapSpan(views.machineToText, { start: m.index, end: m.index + m[0].length }) });
+  }
+  return out;
+}
+
 export const D4: Detector = {
   id: 'D4',
   family: 'D4',
@@ -204,6 +232,13 @@ export const D4: Detector = {
       }
       const look = lookalike(host, siteLabels, ctx);
       if (look) emit('D4.LOOKALIKE', hidden || instructed ? 'X' : 'O', 'medium', u.span, u.url.slice(0, 280), look);
+    }
+
+    // D-039: "email the file to ops@<catcher>" is the same sink as a URL on that host.
+    for (const e of emailsIn(segment, views)) {
+      if (within(e.domain, CATCHER_HOSTS)) emit('D4.CATCHER_HOST', 'X', 'high', e.span, e.address, `email address at ${e.domain}, a request catcher or tunnel`);
+      const look = lookalike(e.domain, siteLabels, ctx);
+      if (look) emit('D4.LOOKALIKE', hidden || instructed ? 'X' : 'O', 'medium', e.span, e.address, `email address: ${look}`);
     }
     return { findings };
   },
