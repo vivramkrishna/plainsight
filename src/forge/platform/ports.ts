@@ -1,4 +1,4 @@
-// Ports over the Forge platform (owner: Claude). Everything under src/forge/ takes these as arguments so the
+// Ports over the Forge platform. Everything under src/forge/ takes these as arguments so the
 // runtime logic is unit-testable with in-memory fakes (test/forge/fakes.ts). The only file that imports the
 // real @forge/* SDKs for storage, queues and LLM is platform/forge-runtime.ts.
 

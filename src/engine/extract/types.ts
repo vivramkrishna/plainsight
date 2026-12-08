@@ -1,4 +1,4 @@
-// Extractor contract (§8.5, §8.4 D7). CONTRACT (owner: Claude). Codex's extract/files/* implement `FileExtractor`.
+// Extractor contract (§8.5, §8.4 D7). CONTRACT: extract/files/* implement `FileExtractor`.
 
 import type { Channel, ContentRef, Extracted, RawContent, Segment, SegmentContext, SegmentStyle } from '../../shared/types';
 import { segmentIdFor } from '../../shared/hash';

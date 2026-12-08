@@ -1,4 +1,4 @@
-// scanNow(ref): CONTRACT (owner: Claude) for the seeder and "Rescan now". Bypasses the debounce and the
+// scanNow(ref): CONTRACT for the seeder and "Rescan now". Bypasses the debounce and the
 // unchanged-content skip. `inline: true` runs the worker in this invocation (the seeder needs page 9 v1 stored
 // before it writes v2, §15); otherwise the job is queued.
 

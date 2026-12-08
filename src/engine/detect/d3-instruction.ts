@@ -1,5 +1,5 @@
-// D3: instruction intent (§8.4 D3). Phrase packs (Codex, packs/*) run on the skeleton view of every segment,
-// visible and hidden, including decoded payloads. Owner: Claude (matcher, damping, signal logic).
+// D3: instruction intent (§8.4 D3). Phrase packs (packs/*) run on the skeleton view of every segment,
+// visible and hidden, including decoded payloads. This file owns the matcher, damping and signal logic.
 //
 // Per segment:
 //   I_RULE        one weight-3 match, or two matches of different kinds within 300 skeleton chars

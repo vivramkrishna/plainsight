@@ -233,20 +233,32 @@ export async function checkTextSafety(deps: Deps, input: ActionInput): Promise<s
   const text = typeof input.text === 'string' ? input.text : '';
   if (!text.trim()) return JSON.stringify({ error: 'Pass the text to check in `text`.' });
   if (text.length > MAX_TEXT) return JSON.stringify({ error: `Text is longer than ${MAX_TEXT} characters; check it in parts.` });
-  const settings = await loadSettings(deps.kv);
   const ref: ContentRef = { product: 'none', kind: 'raw-text', id: 'raw', title: 'pasted text' };
-  const ctx = buildScanContext(settings, { mode: 'observe', trust: 'unknown', labels: [] });
-  const scanned = await withDeadline(runScan(deps, settings, { ref, format: 'text', body: text }, ctx, { maxLlmCalls: ACTION_LLM_CALLS }), DEADLINE_MS);
-  if (!scanned) return unknown(ref, 'Check timed out.', deps);
-  return respond({
-    verdict: scanned.result.rationale.level, reasons: [...scanned.result.rationale.reasons], headline: scanned.result.explanation.headline,
-    spans: spansFrom(scanned.result, scanned.segments), content: { id: 'raw', product: 'none', title: 'pasted text' },
-    scannedAt: new Date(deps.clock.now()).toISOString(), engine: ENGINE_VERSION,
-  });
+  try {
+    const settings = await loadSettings(deps.kv);
+    const ctx = buildScanContext(settings, { mode: 'observe', trust: 'unknown', labels: [] });
+    const scanned = await withDeadline(runScan(deps, settings, { ref, format: 'text', body: text }, ctx, { maxLlmCalls: ACTION_LLM_CALLS }), DEADLINE_MS);
+    if (!scanned) return unknown(ref, 'Check timed out.', deps);
+    return respond({
+      verdict: scanned.result.rationale.level, reasons: [...scanned.result.rationale.reasons], headline: scanned.result.explanation.headline,
+      spans: spansFrom(scanned.result, scanned.segments), content: { id: 'raw', product: 'none', title: 'pasted text' },
+      scannedAt: new Date(deps.clock.now()).toISOString(), engine: ENGINE_VERSION,
+    });
+  } catch (e) {
+    return unknown(ref, `Check failed: ${(e as Error).message?.slice(0, 120)}`, deps);
+  }
 }
 
 /** Flagged items the current user can see (re-checked asUser, max 20, §12.1). */
 export async function listFlaggedContent(deps: Deps, input: ActionInput): Promise<string> {
+  try {
+    return await listFlagged(deps, input);
+  } catch (e) {
+    return unknown(undefined, needsUserConsent(e) ? CONSENT_NOTE : `Listing failed: ${(e as Error).message?.slice(0, 120)}`, deps);
+  }
+}
+
+async function listFlagged(deps: Deps, input: ActionInput): Promise<string> {
   await ensureSchema(deps.migrations, deps.kv);
   const minLevel = str(input.level).toUpperCase() === 'DANGEROUS' ? 'DANGEROUS' : 'SUSPICIOUS';
   const spaceKey = str(input.spaceKey) || undefined;

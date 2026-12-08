@@ -1,5 +1,5 @@
-// Shared engine + API types. CONTRACT (owner: Claude). Codex builds against this file and never edits it;
-// ask under "Requests to Claude" in docs/HANDOFF.md instead.
+// Shared engine + API types. CONTRACT: the engine, Forge layer and UI all build against this file, so change
+// it deliberately and update every user together.
 //
 // Part 1 is BUILD-PLAN §8.1 verbatim (with the §23.7 add-on fields). Part 2 holds additions the
 // pipeline needs that §8.1 does not spell out; each is logged in docs/DECISIONS.md.
@@ -264,7 +264,7 @@ export interface RawContent {
   readErrorDetail?: string;
 }
 
-/** §8.8 policy output. policy.ts (Claude) produces it; policy-exec.ts executes it idempotently (§9.4). */
+/** §8.8 policy output. policy.ts produces it; policy-exec.ts executes it idempotently (§9.4). */
 export type ActionType =
   | 'record'
   | 'label'
@@ -292,7 +292,7 @@ export interface ActionPlan {
   actions: PlannedAction[]; // in execution order
 }
 
-/** Contract for explain.ts (Codex, §8.10): written last, from the rationale and key findings only. */
+/** Contract for explain.ts (§8.10): written last, from the rationale and key findings only. */
 export interface ExplainInput {
   rationale: Rationale;
   findings: Finding[]; // all findings; explain uses rationale.keyFindings to pick

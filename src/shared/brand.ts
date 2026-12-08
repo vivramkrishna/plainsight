@@ -1,4 +1,4 @@
-// Every user-visible product string lives here so a rename touches one file (§2.2). CONTRACT (owner: Claude).
+// Every user-visible product string lives here so a rename touches one file (§2.2). CONTRACT.
 
 import type { Level } from './types';
 

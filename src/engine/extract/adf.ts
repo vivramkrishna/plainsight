@@ -1,4 +1,4 @@
-// ADF extractor (§8.5). Owner: Claude. Signature is a CONTRACT.
+// ADF extractor (§8.5). Signature is a CONTRACT.
 //
 // Recursive walk over an Atlassian Document Format tree. Text marks give colour, background, code and links;
 // containers give code, quote, table, expand and panel context. Alt text, expand titles and extension parameters

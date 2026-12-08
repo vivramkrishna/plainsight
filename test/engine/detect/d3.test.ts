@@ -5,7 +5,7 @@ import { buildViews } from '../../../src/engine/normalize';
 import { detectCtx, seg } from '../helpers';
 import type { Segment } from '../../../src/shared/types';
 
-// A small test pack from Appendix B (the real packs are Codex's A2).
+// A small test pack from Appendix B (the real packs live in src/engine/detect/packs/).
 const TEST_PACK: PhrasePack = {
   lang: 'en',
   phrases: [

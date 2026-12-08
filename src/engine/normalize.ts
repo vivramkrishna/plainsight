@@ -1,4 +1,4 @@
-// Normalization (§8.3). CONTRACT (owner: Claude): the exported names and shapes are fixed; the body may change.
+// Normalization (§8.3). CONTRACT: the exported names and shapes are fixed; the body may change.
 //
 // Every segment gets four views, each with an index map back to its source:
 //

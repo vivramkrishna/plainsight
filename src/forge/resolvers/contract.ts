@@ -1,5 +1,5 @@
-// Resolver names + request/response types for every UI screen. CONTRACT (owner: Claude).
-// The UI (Codex, src/frontend/**) calls only these, with `invoke<Res<'name'>>('name', payload)` from @forge/bridge.
+// Resolver names + request/response types for every UI screen. CONTRACT.
+// The UI (src/frontend/**) calls only these, with `invoke<Res<'name'>>('name', payload)` from @forge/bridge.
 // Write resolvers (release, confirm, markSafe, bulkRelease, saveSettings, setSpaceMode, startBackfill, seed*)
 // are authorized server-side from the module context (§8.9); the UI only hides buttons using `canReview`.
 
@@ -135,7 +135,6 @@ export interface SettingsView {
   benignLabels: string[];
   retentionDays: number;
   jiraProjects: string[];
-  features: { twg: boolean; fireDrill: boolean };
 }
 
 export interface LiveCheckRow {
@@ -148,7 +147,7 @@ export interface LiveCheckRow {
 }
 
 export interface BenchmarkView {
-  /** Numbers from docs/BENCHMARK.md bundled at build time; null until Claude records them. */
+  /** Numbers from docs/BENCHMARK.md bundled at build time (src/shared/benchmark-shipped.ts); null when none is bundled. */
   shipped: { generatedAt: string; rows: { metric: string; value: string; n: string }[] } | null;
   live?: { ranAt: string; rows: LiveCheckRow[]; precision: number | null; recall: number | null; medianMs: number | null };
 }

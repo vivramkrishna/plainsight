@@ -1,4 +1,4 @@
-// Detector registry used by the pipeline (engine/index.ts). Export shape is a CONTRACT (Claude).
+// Detector registry used by the pipeline (engine/index.ts). Export shape is a CONTRACT.
 // Order inside a family doesn't matter; the pipeline runs families in PIPELINE_ORDER.
 
 import type { Detector, DocumentDetector } from './rule';

@@ -6,7 +6,7 @@
 import { canonicalJson, sha256Hex } from '../../shared/hash';
 import type { SqlPort } from '../platform/ports';
 import type { AuditRow } from './migrations';
-import { fromSqlTime, parseJson, toSqlTime } from './sql-util';
+import { fromSqlTime, intOr, parseJson, toSqlTime } from './sql-util';
 
 export type AuditEvent =
   | 'quarantine' | 'flag' | 'release' | 'confirm' | 'allowlist' | 'settings_change' | 'mode_change' | 'seed' | 'seed_remove'
@@ -83,7 +83,7 @@ export async function appendAudit(db: SqlPort, entry: AuditEntry, attempts = 12,
 }
 
 export async function listAudit(db: SqlPort, limit = 50, beforeSeq?: number): Promise<AuditRow[]> {
-  const lim = Math.min(Math.max(limit, 1), 200);
+  const lim = Math.min(Math.max(intOr(limit, 50), 1), 200);
   // Newest first by time (seq alone is not time order on TiDB); a page continues after the row (at, seq) it ended on.
   const after = beforeSeq ? (await db.query<{ at: unknown }>('SELECT at FROM audit_log WHERE seq = ? LIMIT 1', [beforeSeq]))[0] : undefined;
   const rows = after

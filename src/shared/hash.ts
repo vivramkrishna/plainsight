@@ -1,4 +1,4 @@
-// Hash helpers. CONTRACT (owner: Claude). node:crypto runs in both the Forge runtime and Node.
+// Hash helpers. CONTRACT. node:crypto runs in both the Forge runtime and Node.
 import { createHash } from 'node:crypto';
 import type { Span } from './types';
 

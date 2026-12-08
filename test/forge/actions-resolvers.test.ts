@@ -94,6 +94,16 @@ describe('Rovo actions', () => {
     expect(out.count).toBe(1);
     expect(out.items[0].level).toBe('DANGEROUS');
   });
+
+  it('a storage failure reaches the agent as UNKNOWN, not as a thrown error', async () => {
+    const d = makeTestDeps();
+    d.kv.get = async () => {
+      throw new Error('kvs unavailable');
+    };
+    for (const out of [await checkTextSafety(d, { text: 'hello' }), await listFlaggedContent(d, {})]) {
+      expect(JSON.parse(out)).toMatchObject({ verdict: 'UNKNOWN', reasons: ['R_UNREADABLE'] });
+    }
+  });
 });
 
 describe('resolver authorization (§8.9)', () => {
@@ -137,6 +147,46 @@ describe('resolver authorization (§8.9)', () => {
     expect(await dispatch('getOverview', d, admin, {})).toMatchObject({ recent: [expect.objectContaining({ contentId: '1001' })] });
     expect(await dispatch('getBackfill', d, admin, {})).toBeNull();
     expect(await dispatch('getBenchmark', d, { accountId: 'x', moduleKey: MODULE_KEYS.byline }, {})).toHaveProperty('shipped');
+  });
+
+  it('the space view lists flagged items only for people who can review that space', async () => {
+    const d = await flagged();
+    // The byline context carries the space too: a viewer must not list titles of flagged (maybe restricted) pages in it.
+    const viewer = { accountId: 'x', moduleKey: MODULE_KEYS.byline, extension: { content: { id: '1001', type: 'page' }, space: { key: 'ENG' } } };
+    expect(await dispatch('getSpaceView', d, viewer, {})).toMatchObject({ ok: false, status: 403 });
+    const spaceAdmin = { accountId: 'sa', moduleKey: MODULE_KEYS.spaceSettings, extension: { space: { key: 'ENG' } } };
+    expect(await dispatch('getSpaceView', d, spaceAdmin, {})).toMatchObject({ spaceKey: 'ENG', rows: [expect.objectContaining({ contentId: '1001' })], canReview: true });
+    await saveSettings(d.kv, { reviewers: ['rev'] });
+    expect(await dispatch('getSpaceView', d, { ...viewer, accountId: 'rev' }, {})).toMatchObject({ spaceKey: 'ENG', canReview: true });
+  });
+
+  it('a space admin can scan their own space from space settings, and only that space', async () => {
+    const d = await flagged();
+    const spaceAdmin = { accountId: 'sa', moduleKey: MODULE_KEYS.spaceSettings, extension: { space: { key: 'ENG' } } };
+    expect(await dispatch('startBackfill', d, spaceAdmin, { spaceKeys: ['ENG'] })).toMatchObject({ ok: true, progress: { spaces: ['ENG'] } });
+    // Asking for other spaces scans only the context space.
+    expect(await dispatch('startBackfill', d, spaceAdmin, { spaceKeys: ['HR', 'ENG'] })).toMatchObject({ ok: true, progress: { spaces: ['ENG'] } });
+    expect(await dispatch('startBackfill', d, spaceAdmin, {})).toMatchObject({ ok: true, progress: { spaces: ['ENG'] } });
+    expect(await dispatch('startBackfill', d, { accountId: 'x', moduleKey: MODULE_KEYS.byline, extension: { space: { key: 'ENG' } } }, { spaceKeys: ['ENG'] })).toMatchObject({ ok: false, status: 403 });
+    expect(await dispatch('startBackfill', d, { accountId: 'sa', moduleKey: MODULE_KEYS.spaceSettings }, { spaceKeys: ['ENG'] })).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it('the queue treats a malformed page size or offset as the default', async () => {
+    const d = await flagged();
+    const admin = { accountId: 'admin', moduleKey: MODULE_KEYS.console };
+    for (const p of [{ limit: 'ten', offset: 'x' }, { limit: 2.5, offset: 1.5 }] as never[]) {
+      expect(await dispatch('listQueue', d, admin, p)).toMatchObject({ rows: [expect.objectContaining({ contentId: '1001' })], offset: 0 });
+    }
+  });
+
+  it('an unexpected failure shows a generic message, not internal details', async () => {
+    const d = await flagged();
+    d.db.query = async () => {
+      throw new Error('ER_PARSE near SELECT * FROM content_state');
+    };
+    const r = await dispatch('listQueue', d, { accountId: 'admin', moduleKey: MODULE_KEYS.console }, {});
+    expect(r).toMatchObject({ ok: false, status: 500 });
+    expect(JSON.stringify(r)).not.toMatch(/ER_PARSE|content_state/);
   });
 
   it('settings, audit and backfill are console-only and audited', async () => {

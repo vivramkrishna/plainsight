@@ -9,7 +9,7 @@ import { buildClassifierPrompt, MIN_OUTPUT_TOKENS, parseClassifierAnswer, PROMPT
 import { newNonce } from '../engine/llm/fence';
 import type { Kv, LlmChatPort } from './platform/ports';
 
-/** Cheapest Claude model on Forge (VERIFY-LOG V-070, docs 2026-11-22). Overridable for the S7 spike. */
+/** Cheapest Claude model on Forge (VERIFY-LOG V-070, docs 2026-11-22). Overridable with ForgeLlmOptions.model. */
 export const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 
 export interface ForgeLlmOptions {

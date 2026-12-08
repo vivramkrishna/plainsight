@@ -1,4 +1,4 @@
-// Corpus loading for the bench (§16.1). The shape matches Codex's bench/schema.ts (A4); this file only reads it.
+// Corpus loading for the bench (§16.1). The shape matches bench/schema.ts; this file only reads it.
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';

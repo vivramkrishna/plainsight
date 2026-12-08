@@ -1,4 +1,4 @@
-# Plainsight manifest (§7). Owner: Claude. Run `forge lint` after every change.
+# Plainsight manifest (§7). Run `forge lint` after every change.
 # Never add permissions.external: zero egress is a product promise (§5.3 rule 9, invariant I-7).
 app:
   id: ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff

@@ -1,5 +1,10 @@
 # Handoff: Claude ⇄ Codex
 
+> **Historical record.** This file coordinated two coding agents while the app was built (21–29 Nov 2026). The
+> Codex worktrees and branches were merged and removed on 29 Nov, so the protocol, contract states ("signature only")
+> and requests below are not current. For the current state read `PROJECT_STATUS.md`; for design decisions,
+> `docs/DECISIONS.md`.
+
 Protocol (WORK-SPLIT §1–§2): Codex works in `~/Work/code/plainsight-codex` on `codex/<wave><n>-<topic>` branches cut from the
 latest `main`, never merges into `main`, and never edits Claude's contract files. Claude reviews and merges.
 Newest entries at the top of each section. Date every entry.

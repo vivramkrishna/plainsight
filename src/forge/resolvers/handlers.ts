@@ -35,6 +35,7 @@ import type {
   AuditRowView, BackfillView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
 } from './contract';
 import { warnOnly } from '../log';
+import { intOr } from '../store/sql-util';
 
 const BENCH_LAST_KEY = 'bench:last';
 const RESCAN_LIMIT = { value: 60, unit: 'SECONDS' } as const;
@@ -118,7 +119,7 @@ function findingRow(f: Finding, segs: Map<string, Segment>): FindingRowView {
 }
 
 function settingsView(s: Settings): SettingsView {
-  return { ...s, modes: { ...s.modes }, reviewers: [...s.reviewers], allowHosts: [...s.allowHosts], benignLabels: [...s.benignLabels], jiraProjects: [...s.jiraProjects], features: { ...s.features } };
+  return { ...s, modes: { ...s.modes }, reviewers: [...s.reviewers], allowHosts: [...s.allowHosts], benignLabels: [...s.benignLabels], jiraProjects: [...s.jiraProjects] };
 }
 
 function backfillView(p: BackfillProgress, now: number): BackfillView {
@@ -242,8 +243,8 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     const role = baseRole(ctx, settings);
     const spaceKey = role === 'space-admin' ? ctx.extension?.space?.key : p.spaceKey;
     if (role === 'viewer') return { ok: false, error: 'The queue is for admins and reviewers.', status: 403 };
-    const limit = Math.min(Math.max(p.limit ?? 25, 1), 100);
-    const offset = Math.max(p.offset ?? 0, 0);
+    const limit = Math.min(Math.max(intOr(p.limit, 25), 1), 100);
+    const offset = Math.max(intOr(p.offset, 0), 0);
     const rows = await listStates(deps.db, {
       levels: p.levels?.length ? p.levels : ['SUSPICIOUS', 'DANGEROUS', 'UNKNOWN'],
       statuses: p.statuses?.length ? p.statuses : ['flagged', 'quarantined', 'ready_to_release', 'confirmed', 'unknown'],
@@ -270,8 +271,11 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     const settings = await loadSettings(deps.kv);
     const spaceKey = ctx.extension?.space?.key;
     if (!spaceKey) return { ok: false, error: 'No space in context.' };
+    // The byline context carries the space too, so check the caller: titles of flagged pages they may not open.
+    const canReview = await canReviewItem(deps, ctx, settings, { product: 'confluence', spaceKey });
+    if (!canReview) throw new Forbidden('Only reviewers, admins of this space or Confluence admins can see its flagged items.');
     const rows = await listStates(deps.db, { spaceKey, levels: ['SUSPICIOUS', 'DANGEROUS', 'UNKNOWN'], statuses: ['flagged', 'quarantined', 'ready_to_release', 'confirmed', 'unknown'], limit: 50 });
-    return { spaceKey, mode: modeFor(settings, spaceKey), modeIsDefault: !settings.modes[spaceKey], rows: rows.map(queueRow), canReview: await canReviewItem(deps, ctx, settings, { product: 'confluence', spaceKey }) };
+    return { spaceKey, mode: modeFor(settings, spaceKey), modeIsDefault: !settings.modes[spaceKey], rows: rows.map(queueRow), canReview };
   },
 
   async getAudit(deps, ctx, p) {
@@ -378,7 +382,14 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
   },
 
   async startBackfill(deps, ctx, p) {
-    requireAdmin(ctx, await loadSettings(deps.kv));
+    const settings = await loadSettings(deps.kv);
+    // Space settings "Scan this space": a space admin scans that space only, whatever the payload asks for.
+    const here = ctx.extension?.space?.key;
+    if (baseRole(ctx, settings) === 'space-admin' && here) {
+      requireSpaceOrAdmin(ctx, settings, here);
+      return { ok: true, progress: backfillView(await startBackfill(deps, actorOf(ctx), [here]), deps.clock.now()) };
+    }
+    requireAdmin(ctx, settings);
     const keys = Array.isArray(p.spaceKeys) ? p.spaceKeys.filter((k) => typeof k === 'string' && /^[A-Za-z0-9_~-]{1,255}$/.test(k)).slice(0, 500) : undefined;
     return { ok: true, progress: backfillView(await startBackfill(deps, actorOf(ctx), keys), deps.clock.now()) };
   },
@@ -424,7 +435,8 @@ export async function dispatch<N extends ResolverName>(name: N, deps: Deps, ctx:
     if (e instanceof Forbidden) return { ok: false, error: e.message, status: 403 };
     if (e instanceof ReviewError || e instanceof seed.NotAvailable || e instanceof ProbeError) return { ok: false, error: e.message, status: 409 };
     console.error(`resolver ${name} failed`, e);
-    return { ok: false, error: `Something went wrong (${(e as Error).message?.slice(0, 120) ?? 'unknown'}). Try again; if it keeps failing, check the app logs.`, status: 500 };
+    // The message can carry SQL, routes or response bodies: keep it in the logs, not in the UI.
+    return { ok: false, error: 'Something went wrong. Try again; if it keeps failing, an admin can check the app logs.', status: 500 };
   }
 }
 

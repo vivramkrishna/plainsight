@@ -50,6 +50,8 @@ UI Kit → authorized resolvers → reads, review actions, settings, Strip
   back to flagging and notification. Confluence child content uses its parent. The app, author and reviewers
   are included in the restriction. Jira comments use visibility; descriptions use labels and an issue property.
   Action keys prevent duplicate execution. Notification comments do not quote hidden payloads.
+- A mode change (`setSpaceMode`, `saveSettings`) forces rescans of flagged items whose effective mode moved into
+  Quarantine, at most 1,000 per change (`queue/mode-change.ts`, D-038); leaving Quarantine queues nothing.
 - `review.ts` releases saved restrictions, confirms findings or marks a hash/engine version safe. Release and
   Mark safe clear executed-action keys so a later forced rescan can quarantine again (F-L05).
 - **Strip hidden content** is explicit and confirmed. `review.ts` reads and writes a page/blog post asUser;
@@ -89,6 +91,10 @@ UI Kit → authorized resolvers → reads, review actions, settings, Strip
   without Jira; V-162's older 15/15 excluded attachments. Neither is the offline holdout benchmark.
 - The console Benchmark tab gets `SHIPPED_BENCHMARK` from `src/shared/benchmark-shipped.ts` via `getBenchmark`;
   `frontend/console/benchmark.tsx` renders those rows separately from **Run live check**. The drift test expects
-  dated rules/naive JSON reports in `bench/results/`; those files must be available to run the test.
+  dated rules/naive JSON reports in `bench/results/`; those two files are tracked in git (`.gitignore` excludes the
+  other results).
 
 See `DECISIONS.md`, `VERIFY-LOG.md`, `FAILURES.md` and `THREAT-MODEL.md` for decisions and evidence limits.
+
+Section marks (§) in code comments refer to the original build plan, which is not part of this repository;
+the decision records (D-numbers) and verify-log entries (V-numbers) here are the in-repo references.

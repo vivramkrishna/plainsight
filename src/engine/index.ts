@@ -39,7 +39,7 @@ export interface ScanDeps {
   now?: () => number;
   detectors?: readonly Detector[];
   documentDetectors?: readonly DocumentDetector[];
-  /** Attachment extractor (Codex B6, extract/files). Without it, files are UNKNOWN (unsupported). */
+  /** Attachment extractor (extract/files). Without it, files are UNKNOWN (unsupported). */
   extractFile?: FileExtractor;
   /** Explanation templates; defaults to explain.ts (§8.10). */
   explain?: Explainer;

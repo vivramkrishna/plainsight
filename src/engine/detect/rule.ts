@@ -1,5 +1,5 @@
-// Detector interface (§8.4). CONTRACT (owner: Claude). Codex builds D4–D7 and the phrase packs against
-// this file and never edits it; ask under "Requests to Claude" in docs/HANDOFF.md.
+// Detector interface (§8.4). CONTRACT: every detector and phrase pack builds against these shapes, so change
+// them deliberately and update all detectors together.
 
 import type {
   Channel,

@@ -3,7 +3,7 @@
 import type { ContentRef, Level, ScanResult, Trust } from '../../shared/types';
 import type { SqlPort } from '../platform/ports';
 import type { ContentStateRow, ContentStatus } from './migrations';
-import { clip, fromSqlTime, parseJson, toSqlTime } from './sql-util';
+import { clip, fromSqlTime, intOr, parseJson, toSqlTime } from './sql-util';
 
 export interface ContentState {
   product: string;
@@ -158,8 +158,8 @@ export async function listStates(db: SqlPort, f: ListFilter = {}): Promise<Conte
     where.push('parent_id = ?');
     params.push(f.parentId);
   }
-  const limit = Math.min(Math.max(f.limit ?? 50, 1), 200);
-  const offset = Math.max(f.offset ?? 0, 0);
+  const limit = Math.min(Math.max(intOr(f.limit, 50), 1), 200);
+  const offset = Math.max(intOr(f.offset, 0), 0);
   const rows = await db.query<ContentStateRow>(
     `SELECT * FROM content_state${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY updated_at DESC LIMIT ${limit} OFFSET ${offset}`,
     params,

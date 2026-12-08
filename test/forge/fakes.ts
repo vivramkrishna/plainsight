@@ -1,4 +1,4 @@
-// In-memory fakes for the Forge ports (owner: Claude). FakeSql understands the statement subset the store uses:
+// In-memory fakes for the Forge ports. FakeSql understands the statement subset the store uses:
 // REPLACE/INSERT [IGNORE] … VALUES, SELECT … WHERE/ORDER BY/LIMIT/OFFSET, UPDATE … SET … WHERE, DELETE … WHERE … LIMIT.
 import type { Route } from '@forge/api';
 import type { Deps } from '../../src/forge/deps';

@@ -15,7 +15,6 @@ export interface Settings {
   benignLabels: string[];
   retentionDays: number;
   jiraProjects: string[];
-  features: { twg: boolean; fireDrill: boolean };
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -28,7 +27,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   benignLabels: [...DEFAULT_BENIGN_LABELS],
   retentionDays: 90,
   jiraProjects: [],
-  features: { twg: false, fireDrill: false },
 };
 
 export const SETTINGS_KEY = 'settings:v1';
@@ -36,12 +34,12 @@ const MODES: readonly Mode[] = ['observe', 'warn', 'quarantine'];
 
 export async function loadSettings(kv: Kv): Promise<Settings> {
   const stored = (await kv.get<Partial<Settings>>(SETTINGS_KEY)) ?? {};
-  return sanitize({ ...DEFAULT_SETTINGS, ...stored, features: { ...DEFAULT_SETTINGS.features, ...stored.features } });
+  return sanitize({ ...DEFAULT_SETTINGS, ...stored });
 }
 
 export async function saveSettings(kv: Kv, patch: Partial<Settings>): Promise<Settings> {
   const current = await loadSettings(kv);
-  const next = sanitize({ ...current, ...patch, features: { ...current.features, ...patch.features } });
+  const next = sanitize({ ...current, ...patch });
   await kv.set(SETTINGS_KEY, next);
   return next;
 }
@@ -66,6 +64,5 @@ export function sanitize(s: Settings): Settings {
     benignLabels: strs(s.benignLabels).map((l) => l.toLowerCase()),
     retentionDays: int(s.retentionDays, 7, 3650, DEFAULT_SETTINGS.retentionDays),
     jiraProjects: strs(s.jiraProjects),
-    features: { twg: s.features?.twg === true, fireDrill: s.features?.fireDrill === true },
   };
 }

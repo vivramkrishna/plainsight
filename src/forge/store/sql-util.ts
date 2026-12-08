@@ -24,6 +24,11 @@ export function parseJson<T>(v: unknown, fallback: T): T {
   }
 }
 
+/** A whole number from untrusted input (a UI payload, say), else the fallback: LIMIT/OFFSET are interpolated. */
+export function intOr(v: unknown, fallback: number): number {
+  return Number.isSafeInteger(v) ? (v as number) : fallback;
+}
+
 /** Clip to a column width in code points (VARCHAR counts characters). */
 export function clip(s: string | undefined | null, max: number): string | null {
   if (s === undefined || s === null) return null;

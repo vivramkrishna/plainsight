@@ -1,4 +1,4 @@
-// Shared test helpers for detector tests (owner: Claude). Codex may import these; ask before changing them.
+// Shared test helpers for detector tests. Many test files import these; change them with care.
 import type { ContentRef, ScanContext, Segment } from '../../src/shared/types';
 import type { DetectContext, Detector, DetectorOutput, InstructionMatch } from '../../src/engine/detect/rule';
 import { buildViews } from '../../src/engine/normalize';

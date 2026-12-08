@@ -1,4 +1,4 @@
-// Forge SQL schema (§10.1). CONTRACT (owner: Claude): Codex's store CRUD builds against these tables.
+// Forge SQL schema (§10.1). CONTRACT: the store modules (store/*.ts) build against these tables.
 // Append new migrations at the end; never edit a shipped one (the runner records names it has applied).
 // Forge SQL rules: one statement per query, no foreign keys. Indexes are declared inline (KEY …) so each table is
 // one statement. audit_log.prev_hash is UNIQUE: two writers racing on the chain head can't both append (§10.1).
