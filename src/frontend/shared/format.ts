@@ -89,3 +89,9 @@ export function wholeIn(raw: string, min: number, max: number): number | undefin
   const n = Number(raw.trim());
   return n >= min && n <= max ? n : undefined;
 }
+
+/** A space for table cells: its name, "Personal space" for an unnamed personal key (`~…`), else the key. */
+export function spaceLabel(key: string | undefined, names: Record<string, string>): string {
+  if (!key) return '';
+  return names[key] ?? (key.startsWith('~') ? 'Personal space' : key);
+}

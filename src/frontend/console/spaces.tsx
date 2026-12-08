@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, DynamicTable, Select, Stack, Text } from '@forge/react';
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
-import { errorText, MODE_OPTIONS } from '../shared/format';
+import { errorText, MODE_OPTIONS, spaceLabel } from '../shared/format';
 import type { Fail, Req, SpaceRow } from '../../forge/resolvers/contract';
 
 export function SpacesTab() {
@@ -38,7 +38,7 @@ export function SpacesTab() {
         rows={rows.map((r) => ({
           key: r.spaceKey,
           cells: [
-            { key: 's', content: <Text>{r.name ? `${r.name} (${r.spaceKey})` : r.spaceKey}</Text> },
+            { key: 's', content: <Text>{r.name ? `${r.name} (${r.spaceKey})` : spaceLabel(r.spaceKey, {})}</Text> },
             { key: 'm', content: <Select inputId={`mode-${r.spaceKey}`} options={opts} value={r.modeIsDefault ? opts[0] : opts.find((o) => o.value === r.mode)} onChange={(o: { value: Req<'setSpaceMode'>['mode'] }) => void setMode(r.spaceKey, o.value)} /> },
             { key: 'n', content: <Text>{r.scanned}</Text> },
             { key: 'f', content: <Text>{r.flagged}</Text> },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backfillFraction, backfillText, clip, errorText, itemKey, ms, parseItemKey, parseList, pct, relativeTime, statusLabel, wholeIn } from '../../src/frontend/shared/format';
+import { backfillFraction, backfillText, clip, errorText, itemKey, ms, parseItemKey, parseList, pct, relativeTime, spaceLabel, statusLabel, wholeIn } from '../../src/frontend/shared/format';
 
 describe('frontend format helpers', () => {
   it('settings number fields: empty, decimals and out-of-range values are rejected, not defaulted', () => {
@@ -37,5 +37,15 @@ describe('frontend format helpers', () => {
     expect(backfillText({ done: 1, spaces: ['A', 'B'], projects: ['P'], queued: 40 })).toBe('Scanning existing content: 1 of 2 spaces and 1 Jira project listed, 40 items queued.');
     expect(backfillText({ done: 0, spaces: ['A'], projects: [], queued: 0 })).toBe('Scanning existing content: 0 of 1 space listed, 0 items queued.');
     expect(backfillText({ done: 0, spaces: [], projects: ['P', 'Q'], queued: 1 })).toBe('Scanning existing content: 0 of 2 Jira projects listed, 1 item queued.');
+  });
+});
+
+describe('space labels in tables', () => {
+  it('shows the space name, "Personal space" for unnamed personal keys, else the key', () => {
+    expect(spaceLabel('PSDEMO', { PSDEMO: 'Plainsight Demo' })).toBe('Plainsight Demo');
+    expect(spaceLabel('~712020562cb1', {})).toBe('Personal space');
+    expect(spaceLabel('~712020562cb1', { '~712020562cb1': 'Alex Z' })).toBe('Alex Z');
+    expect(spaceLabel('ENG', {})).toBe('ENG');
+    expect(spaceLabel(undefined, {})).toBe('');
   });
 });

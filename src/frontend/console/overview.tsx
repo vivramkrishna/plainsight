@@ -4,7 +4,7 @@ import { Box, Button, Heading, Inline, ProgressBar, SectionMessage, Select, Stac
 import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
 import { backfillFraction, backfillText, errorText, MODE_OPTIONS, ms } from '../shared/format';
-import { QueueTable } from './queue';
+import { loadSpaceNames, QueueTable } from './queue';
 import { GuideCard } from './guide-card';
 import type { Fail, OverviewView } from '../../forge/resolvers/contract';
 import type { Mode } from '../../shared/types';
@@ -32,7 +32,9 @@ export function OverviewTab() {
     }
     return r;
   };
+  const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => void load(), []);
+  useEffect(() => void loadSpaceNames().then(setNames), []);
   // Poll while seeding or a backfill runs.
   useEffect(() => {
     const busy = (o?.seed && (o.seed.status === 'queued' || o.seed.status === 'running')) || o?.latestBackfill?.status === 'running';
@@ -80,7 +82,7 @@ export function OverviewTab() {
         <Tile label="AI checks today" value={o.stats.llmEnabled ? `${o.stats.llmCallsToday} / ${o.stats.llmDailyCap}` : 'off'} />
       </Inline>
       <Heading size="small">Recent detections</Heading>
-      <QueueTable rows={o.recent} canReview onChanged={load} emptyText="Nothing flagged yet. Plainsight checks pages as they are created or edited; use Spaces to scan existing content." />
+      <QueueTable rows={o.recent} canReview onChanged={load} spaceNames={names} emptyText="Nothing flagged yet. Plainsight checks pages as they are created or edited; use Spaces to scan existing content." />
     </Stack>
   );
 }
