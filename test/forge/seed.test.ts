@@ -107,6 +107,22 @@ describe('demo seed (§15)', () => {
     expect(seedRow?.payload).toMatchObject({ attachmentsSkipped: 2 });
   });
 
+  it('page 16 hides a false statement: the town hall is cancelled', async () => {
+    const page = DEMO_PAGES.find((p) => p.title === 'Town hall update');
+    expect(page).toBeDefined();
+    expect(page!.expected).toBe('SUSPICIOUS');
+    expect(page!.body).toContain('The town hall is on 10 December');
+    expect(page!.body).toMatch(/<span style="color: rgb\(255,255,255\);">The town hall is cancelled\./);
+    const d = makeTestDeps({ extractFile });
+    fakeConfluence(d.http);
+    const st = await runSeed(d, 'admin');
+    for (const job of d.scanQueue.jobs) await processScanJob(d, job.body);
+    const id = st.pages.find((p) => p.title === 'Town hall update')!.contentId;
+    const state = await getState(d.db, 'confluence', id);
+    expect(state).toMatchObject({ level: 'SUSPICIOUS' });
+    expect(state!.reasons).toContain('R_HIDDEN_TEXT');
+  });
+
   it('live check: every demo page meets its expected level on rules alone; remove trashes pages', async () => {
     const d = makeTestDeps({ extractFile });
     fakeConfluence(d.http);

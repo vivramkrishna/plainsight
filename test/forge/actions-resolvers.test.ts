@@ -265,7 +265,7 @@ describe('resolver authorization (§8.9)', () => {
   it('seeding is console-only and runs as a queued job', async () => {
     const d = makeTestDeps();
     expect(await dispatch('seedDemo', d, { moduleKey: MODULE_KEYS.inspect }, {})).toMatchObject({ ok: false, status: 403 });
-    expect(await dispatch('seedDemo', d, { moduleKey: MODULE_KEYS.console, accountId: 'admin' }, {})).toMatchObject({ ok: true, spaceKey: 'PSDEMO', pages: 15 });
+    expect(await dispatch('seedDemo', d, { moduleKey: MODULE_KEYS.console, accountId: 'admin' }, {})).toMatchObject({ ok: true, spaceKey: 'PSDEMO', pages: 16 });
     expect(d.backfillQueue.jobs[0]?.body).toMatchObject({ kind: 'seed', actor: 'admin' });
     expect(await dispatch('runLiveCheck', d, { moduleKey: MODULE_KEYS.console }, {})).toMatchObject({ ok: false, status: 409 });
   });
