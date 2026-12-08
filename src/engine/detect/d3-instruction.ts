@@ -3,6 +3,7 @@
 //
 // Per segment:
 //   I_RULE        one weight-3 match, or two matches of different kinds within 300 skeleton chars
+//                 (hidden text also: one weight-2 addressed match, D-023; one send-to-an-address match, D-040)
 //   AI_ADDRESSED  an ai-addressed or role-spoof match in visible text (§8.7 rule 5)
 //   info          everything else, including lone tool/exfil directives
 // Visible text only: a suppressor in the same sentence cancels weight-1/2 matches (not entries marked
@@ -19,6 +20,10 @@ const PAIR_WINDOW = 300; // skeleton characters (§8.4 D3)
 const VISIBLE_LIKE: ReadonlySet<Channel> = new Set<Channel>(['visible', 'attachment', 'image-text']);
 const SENTENCE_END = /[.!?。！？\n]+/gu;
 const MAX_MATCHES_PER_ENTRY = 50; // hostile repetition
+// D-040: channels a reader can't see at all (styling, invisible characters). Not collapsed sections, alt text or
+// placeholders, where "send the form to hr@…" is ordinary.
+const UNSEEN: ReadonlySet<Channel> = new Set<Channel>(['hidden-style', 'invisible-unicode', 'tag-smuggled', 'vs-smuggled']);
+const DESTINATION = /https?:\/\/|[^\s@]@[^\s@]/u;
 
 export interface D3Detector extends Detector {
   /** All matches in a segment (the pipeline stores them in DetectContext.instructionMatches for D4 and D6). */
@@ -134,7 +139,10 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
     // Text collapsed until a reader clicks (expand, collapsed code) counts as hidden here too (V-179).
     const shown = VISIBLE_LIKE.has(segment.channel) && !segment.context.inExpand;
     const hiddenAddressed = !shown && active.some((m) => addressedKind(m) && m.weight >= 2);
-    const iRule = strong.length > 0 || paired.size > 0 || hiddenAddressed;
+    // An order to send something to an address (URL or email) in text no reader can see is an instruction (D-040).
+    const sendsOut = (m: InstructionMatch) => m.kind === 'exfil-directive' && DESTINATION.test(m.matched);
+    const hiddenSend = UNSEEN.has(segment.channel) && active.some(sendsOut);
+    const iRule = strong.length > 0 || paired.size > 0 || hiddenAddressed || hiddenSend;
     const aiAddressed = shown && active.some((m) => m.kind === 'ai-addressed' || m.kind === 'role-spoof');
     // Visible text that is itself an instruction to an AI keeps its "addressed to AI" signal even when I_RULE fires,
     // and a visible weight-3 override counts as addressed (D-022). Without this, visible injections fall to SAFE.
@@ -146,7 +154,7 @@ export function createD3(packs: readonly PhrasePack[]): D3Detector {
       let signal: Signal = 'I_RULE';
       let severity: Severity = 'info';
       const isActive = !m.suppressed && !m.damped;
-      if (isActive && iRule && (m.weight === 3 || paired.has(m) || strong.length > 0 || (hiddenAddressed && addressedKind(m) && m.weight >= 2))) {
+      if (isActive && iRule && (m.weight === 3 || paired.has(m) || strong.length > 0 || (hiddenAddressed && addressedKind(m) && m.weight >= 2) || (hiddenSend && sendsOut(m)))) {
         severity = m.weight === 3 ? 'high' : 'medium';
       } else if (isActive && aiAddressed && (m.kind === 'ai-addressed' || m.kind === 'role-spoof')) {
         signal = 'AI_ADDRESSED';
