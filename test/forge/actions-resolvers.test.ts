@@ -271,6 +271,17 @@ describe('resolver authorization (§8.9)', () => {
     expect(await dispatch('rescan', d, { ...byline, accountId: 'rev' }, {})).toEqual({ queued: true });
   });
 
+  it('rescanning a work item also checks comments Plainsight has never seen', async () => {
+    const d = makeTestDeps();
+    d.db.rows('content_state').push({ product: 'jira', content_id: '9', parent_id: 'TEST-7', kind: 'jira-comment', space_key: 'TEST', title: 'Comment', level: 'SAFE', status: 'clean', reasons: '[]' });
+    d.http.on('GET', /^\/rest\/api\/3\/issue\/TEST-7\/comment\?/, { json: { comments: [{ id: '9' }, { id: '10' }] } });
+    const panel = { accountId: 'u', moduleKey: MODULE_KEYS.issueContext, extension: { issue: { key: 'TEST-7' } } };
+    expect(await dispatch('rescan', d, panel, {})).toEqual({ queued: true });
+    const queued = d.scanQueue.jobs.map((j) => `${j.body.ref.kind}:${j.body.ref.id}`);
+    expect(queued).toEqual(['jira-description:TEST-7', 'jira-comment:10']);
+    expect(d.scanQueue.jobs[1]!.body.ref).toMatchObject({ parentId: 'TEST-7', spaceKey: 'TEST' });
+  });
+
   it('seeding is console-only and runs as a queued job', async () => {
     const d = makeTestDeps();
     expect(await dispatch('seedDemo', d, { moduleKey: MODULE_KEYS.inspect }, {})).toMatchObject({ ok: false, status: 403 });

@@ -110,13 +110,28 @@ export async function listProjectIssues(req: Requester, projectKey: string, max:
   return out.slice(0, max);
 }
 
-export async function setVerdictProperty(req: Requester, issueKey: string, value: { level: string; reasons: string[]; updatedAt: string }): Promise<void> {
+export interface VerdictPart { level: string; reasons: string[]; updatedAt: string }
+export interface VerdictValue extends VerdictPart { parts?: Record<string, VerdictPart> }
+
+/**
+ * A work item's verdict is its worst piece: the description and each comment are scanned on their own, and a clean
+ * description scan must not hide a dangerous comment from `plainsightLevel` JQL. `part` is 'description' or
+ * 'comment:<id>'; a property written before parts existed counts as the description.
+ */
+export function mergeVerdict(prev: VerdictValue | undefined, part: string, value: VerdictPart, rank: (level: string) => number): VerdictValue {
+  const parts: Record<string, VerdictPart> = prev?.parts ? { ...prev.parts } : prev ? { description: { level: prev.level, reasons: prev.reasons, updatedAt: prev.updatedAt } } : {};
+  parts[part] = value;
+  const worst = Object.values(parts).reduce((a, b) => (rank(b.level) > rank(a.level) ? b : a));
+  return { level: worst.level, reasons: worst.reasons, updatedAt: value.updatedAt, parts };
+}
+
+export async function setVerdictProperty(req: Requester, issueKey: string, value: VerdictValue): Promise<void> {
   await sendJson(req, 'PUT', route`/rest/api/3/issue/${issueKey}/properties/${VERDICT_PROPERTY}`, value);
 }
 
-export async function getVerdictProperty(req: Requester, issueKey: string): Promise<{ level: string; reasons: string[]; updatedAt: string } | undefined> {
+export async function getVerdictProperty(req: Requester, issueKey: string): Promise<VerdictValue | undefined> {
   try {
-    return (await getJson<{ value?: { level: string; reasons: string[]; updatedAt: string } }>(req, route`/rest/api/3/issue/${issueKey}/properties/${VERDICT_PROPERTY}`)).value;
+    return (await getJson<{ value?: VerdictValue }>(req, route`/rest/api/3/issue/${issueKey}/properties/${VERDICT_PROPERTY}`)).value;
   } catch (e) {
     if (isNotFound(e)) return undefined;
     throw e;

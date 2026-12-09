@@ -35,6 +35,10 @@ import type {
   AuditRowView, BackfillView, BenchmarkView, FindingRowView, InspectView, ItemKey, OverviewView, Product, QueueRow, Req, ResolverDefs, ResolverName, Res, SettingsView, VerdictView,
 } from './contract';
 import { warnOnly } from '../log';
+import { listCommentIds } from '../adapters/jira';
+
+/** How many of a work item's newest comments a panel rescan looks for unchecked ones in. */
+const JIRA_RESCAN_COMMENTS = 20;
 import { intOr } from '../store/sql-util';
 
 const BENCH_LAST_KEY = 'bench:last';
@@ -211,6 +215,15 @@ export const HANDLERS: { [N in ResolverName]: Handler<N> } = {
     }
     const ref: ContentRef = { product: item.product, kind: (state?.kind as ContentRef['kind']) ?? item.kind, id: item.contentId, ...(state?.parentId ? { parentId: state.parentId } : {}), ...(state?.spaceKey ? { spaceKey: state.spaceKey } : {}) };
     await scanNow(deps, ref, { reason: 'manual' });
+    // A comment made before Plainsight was installed (or while its events were missed) has no result yet, so the
+    // panel would show the work item clean while the comment hides something. Check those too.
+    if (ref.kind === 'jira-description') {
+      const ids = (await listCommentIds(deps.asApp.jira, ref.id, JIRA_RESCAN_COMMENTS).catch(warnOnly(`rescan: comments of ${ref.id}`))) ?? [];
+      for (const id of ids) {
+        if (await getState(deps.db, 'jira', id)) continue;
+        await scanNow(deps, { product: 'jira', kind: 'jira-comment', id, parentId: ref.id, spaceKey: ref.spaceKey ?? ref.id.split('-')[0]!, title: `Comment on ${ref.id}` }, { reason: 'manual' });
+      }
+    }
     return { queued: true };
   },
 

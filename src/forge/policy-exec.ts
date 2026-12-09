@@ -7,7 +7,7 @@
 // issue property only (D-018). The notify comment never quotes the hidden text: a visible comment carrying the
 // payload would hand it straight back to every AI that reads the page (D-018).
 
-import type { ActionPlan, ContentKind, ContentRef, Rationale, ReasonCode, ScanResult } from '../shared/types';
+import { LEVEL_ORDER, type ActionPlan, type ContentKind, type ContentRef, type Level, type Rationale, type ReasonCode, type ScanResult } from '../shared/types';
 import { LABELS, PRODUCT_NAME } from '../shared/brand';
 import type { ProductClient, SqlPort } from './platform/ports';
 import type { ContentState } from './store/content-state';
@@ -80,10 +80,14 @@ export async function executePlan(deps: ExecDeps, input: ExecInput): Promise<Exe
     }
   }
 
-  // Jira items always carry the verdict as an issue property (the panel and other apps read it).
+  // Jira items always carry the verdict as an issue property (the panel, JQL and other apps read it): the worst of
+  // the description and its comments, so the last piece scanned doesn't decide it.
   if (ref.product === 'jira') {
+    const part = ref.kind === 'jira-comment' ? `comment:${ref.id}` : 'description';
+    const value = { level, reasons: [...result.rationale.reasons], updatedAt: new Date(deps.now()).toISOString() };
     await jira
-      .setVerdictProperty(deps.asApp.jira, input.containerId, { level, reasons: [...result.rationale.reasons], updatedAt: new Date(deps.now()).toISOString() })
+      .getVerdictProperty(deps.asApp.jira, input.containerId)
+      .then((prev) => jira.setVerdictProperty(deps.asApp.jira, input.containerId, jira.mergeVerdict(prev, part, value, (l) => LEVEL_ORDER[l as Level] ?? 0)))
       .catch((e: Error) => out.failed.push({ type: 'issue-property', detail: e.message }));
   }
   return out;
