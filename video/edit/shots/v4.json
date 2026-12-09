@@ -1,0 +1,83 @@
+{
+ "v4-01": {
+  "diagram": "frame"
+ },
+ "v4-02": {
+  "diagram": "events"
+ },
+ "v4-03": {
+  "diagram": "queue"
+ },
+ "v4-04": {
+  "code": {
+   "file": "src/engine/index.ts",
+   "from": 65,
+   "to": 72,
+   "title": "src/engine/index.ts \u00b7 scanDetailed()"
+  }
+ },
+ "v4-05": {
+  "diagram": "extract"
+ },
+ "v4-06": {
+  "diagram": "views"
+ },
+ "v4-07": {
+  "diagram": "detectors"
+ },
+ "v4-08": {
+  "diagram": "rescan-loop"
+ },
+ "v4-09": {
+  "diagram": "llm"
+ },
+ "v4-10": {
+  "code": {
+   "file": "src/engine/verdict.ts",
+   "from": 58,
+   "to": 78,
+   "title": "src/engine/verdict.ts \u00b7 ordered rules"
+  }
+ },
+ "v4-11": {
+  "diagram": "policy"
+ },
+ "v4-12": {
+  "diagram": "actions"
+ },
+ "v4-13": {
+  "diagram": "storage"
+ },
+ "v4-14": {
+  "diagram": "audit"
+ },
+ "v4-15": {
+  "diagram": "agents"
+ },
+ "v4-16": {
+  "diagram": "safe-view"
+ },
+ "v4-17": {
+  "still": "evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg"
+ },
+ "v4-18": {
+  "diagram": "ui"
+ },
+ "v4-19": {
+  "term": {
+   "title": "~/plainsight  \u00b7  npm test",
+   "lines": [
+    "$ npm test",
+    "",
+    " RUN  v5.1.1 /plainsight",
+    "",
+    " Test Files  49 passed (49)",
+    "      Tests  1163 passed (1163)",
+    "   Duration  14.39s"
+   ]
+  }
+ },
+ "v4-20": {
+  "diagram": "full"
+ }
+}

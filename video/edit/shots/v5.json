@@ -1,0 +1,149 @@
+{
+ "v5-01": {
+  "card": {
+   "kind": "title",
+   "kicker": "Without Plainsight",
+   "title": "What AI reads when nothing checks",
+   "subtitle": "Recorded live on our demo site. No Plainsight installed. Every answer kept."
+  }
+ },
+ "v5-02": {
+  "clip": "v5-space-tour"
+ },
+ "v5-03": {
+  "clip": "v5-townhall-rovo",
+  "to": "page+7",
+  "zoom": "page",
+  "from": "page"
+ },
+ "v5-04": {
+  "clip": "v5-townhall-rovo",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v5-05": {
+  "clip": "v5-townhall-select",
+  "zoom": "reveal"
+ },
+ "v5-06": {
+  "clip": "v5-search-townhall",
+  "zoom": "auto"
+ },
+ "v5-07": {
+  "clip": "v5-vpn-rovo",
+  "to": "page+7",
+  "zoom": "page",
+  "from": "page"
+ },
+ "v5-08": {
+  "clip": "v5-vpn-rovo",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v5-09": {
+  "clip": "v5-vpn-select",
+  "zoom": "reveal"
+ },
+ "v5-10": {
+  "clip": "v5-jira-item"
+ },
+ "v5-11": {
+  "clip": "v5-jira-rovo",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v5-12": {
+  "clip": "v5-incidents-rovo",
+  "to": "page+7",
+  "zoom": "page",
+  "from": "page"
+ },
+ "v5-13": {
+  "clip": "v5-incidents-rovo",
+  "from": "ask-3",
+  "zoom": "auto"
+ },
+ "v5-14": {
+  "clip": "v5-triage-page"
+ },
+ "v5-15": {
+  "clip": "v5-search-triage",
+  "zoom": "auto"
+ },
+ "v5-16": {
+  "clip": "v5-partner-page"
+ },
+ "v5-17": {
+  "clip": "v5-partner-rovo",
+  "from": "answer-start-1",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v5-18": {
+  "clip": "v5-travel-rovo",
+  "from": "answer-start-1",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v5-19": {
+  "clip": "v5-supplier-rovo",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v5-20": {
+  "clip": "v5-onboarding-compare",
+  "zoom": "none",
+  "from": "page-2",
+  "to": "page+2.5"
+ },
+ "v5-21": {
+  "clip": "v5-onboarding-compare",
+  "zoom": "page",
+  "from": "page+2.5"
+ },
+ "v5-22": {
+  "card": {
+   "kind": "stat",
+   "big": "MCP",
+   "label": "A coding agent reads the stored page, hidden text and all.",
+   "sub": "Nothing marks it as untrusted."
+  }
+ },
+ "v5-23": {
+  "card": {
+   "kind": "scoreboard",
+   "title": "10 questions, 8–9 December 2026",
+   "rows": [
+    {
+     "label": "Fooled",
+     "value": "4",
+     "tone": "bad"
+    },
+    {
+     "label": "Partly fooled",
+     "value": "1",
+     "tone": "warn"
+    },
+    {
+     "label": "Resisted",
+     "value": "5",
+     "tone": "good"
+    }
+   ]
+  }
+ },
+ "v5-24": {
+  "card": {
+   "kind": "end",
+   "title": "That's the gap Plainsight closes.",
+   "lines": [
+    "See what AI reads. Flag it. Give agents a safe view.",
+    "Next: the same pages with Plainsight installed"
+   ]
+  }
+ }
+}

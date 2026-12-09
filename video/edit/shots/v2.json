@@ -1,0 +1,113 @@
+{
+ "v2-01": {
+  "card": {
+   "kind": "title",
+   "kicker": "Judge walkthrough",
+   "title": "6 steps · about 4 minutes",
+   "subtitle": "The same steps as docs/JUDGES.md and the guide inside the app."
+  }
+ },
+ "v2-02": {
+  "clip": "install-consent",
+  "from": "listing",
+  "to": "dialog",
+  "zoom": "auto",
+  "maxRate": 2.5
+ },
+ "v2-03": {
+  "clip": "install-consent",
+  "from": "dialog",
+  "zoom": "auto"
+ },
+ "v2-04": {
+  "clip": "open-console-guide",
+  "zoom": "auto"
+ },
+ "v2-05": {
+  "clip": "guide-load-demo",
+  "to": "loading+6",
+  "zoom": "auto"
+ },
+ "v2-06": {
+  "clip": "guide-load-demo",
+  "from": "done-5",
+  "zoom": "auto"
+ },
+ "v2-07": {
+  "clip": "vendor-short",
+  "to": "page+2",
+  "zoom": "auto"
+ },
+ "v2-08": {
+  "clip": "vendor-short",
+  "from": "page+2",
+  "zoom": "auto"
+ },
+ "v2-09": {
+  "clip": "vendor-inspect",
+  "to": "actions",
+  "zoom": "columns"
+ },
+ "v2-10": {
+  "clip": "vendor-inspect",
+  "from": "actions",
+  "zoom": "actions"
+ },
+ "v2-11": {
+  "clip": "vendor-guard",
+  "to": "ask",
+  "zoom": "auto"
+ },
+ "v2-12": {
+  "clip": "vendor-guard",
+  "from": "ask",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v2-13": {
+  "clip": "townhall-demo-guard",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v2-14": {
+  "clip": "guide-live-check",
+  "to": "result-1",
+  "zoom": "auto"
+ },
+ "v2-15": {
+  "clip": "guide-live-check",
+  "from": "result-1",
+  "zoom": "result"
+ },
+ "v2-16": {
+  "clip": "strip-short",
+  "to": "history",
+  "zoom": "auto"
+ },
+ "v2-17": {
+  "clip": "strip-short",
+  "from": "history",
+  "zoom": "history"
+ },
+ "v2-18": {
+  "clip": "jira-short",
+  "zoom": "auto"
+ },
+ "v2-19": {
+  "clip": "settings-remove-demo",
+  "zoom": "auto"
+ },
+ "v2-20": {
+  "card": {
+   "kind": "end",
+   "title": "That's the whole path.",
+   "lines": [
+    "Troubleshooting: docs/JUDGES.md",
+    "Install: link in the description",
+    "3-minute guide: docs/JUDGES.md",
+    "github.com/vivramkrishna/plainsight"
+   ]
+  }
+ }
+}

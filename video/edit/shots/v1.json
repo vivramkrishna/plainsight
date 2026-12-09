@@ -1,0 +1,102 @@
+{
+ "v1-01": {
+  "clip": "v5-townhall-rovo",
+  "from": "page",
+  "to": "page+7",
+  "zoom": "page"
+ },
+ "v1-02": {
+  "clip": "v5-townhall-rovo",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v1-03": {
+  "clip": "v5-townhall-select",
+  "zoom": "reveal"
+ },
+ "v1-04": {
+  "card": {
+   "kind": "stat",
+   "big": "4 of 5",
+   "label": "hidden facts were repeated as true by Atlassian's AI",
+   "sub": "Plus 1 partly · Rovo chat, search and Jira · small trial set"
+  }
+ },
+ "v1-05": {
+  "card": {
+   "kind": "title",
+   "kicker": "Codegeist 2026",
+   "title": "Plainsight",
+   "subtitle": "See what AI reads."
+  }
+ },
+ "v1-06": {
+  "clip": "spaces-scan-handbook",
+  "to": "scan+3",
+  "zoom": "auto"
+ },
+ "v1-07": {
+  "clip": "townhall-byline-inspect",
+  "to": "finding",
+  "zoom": "auto"
+ },
+ "v1-08": {
+  "clip": "townhall-byline-inspect",
+  "from": "finding-1",
+  "zoom": "finding"
+ },
+ "v1-09": {
+  "clip": "townhall-guard",
+  "from": "ask-3",
+  "to": "answer-done",
+  "zoom": "answer-done"
+ },
+ "v1-10": {
+  "clip": "quarantine-short",
+  "zoom": "auto"
+ },
+ "v1-11": {
+  "clip": "kinds-short",
+  "zoom": "auto"
+ },
+ "v1-12": {
+  "clip": "strip-short",
+  "zoom": "auto"
+ },
+ "v1-13": {
+  "clip": "benchmark-tab",
+  "zoom": "holdout"
+ },
+ "v1-14": {
+  "clip": "benchmark-live-check",
+  "zoom": "auto"
+ },
+ "v1-15": {
+  "still": "evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg"
+ },
+ "v1-16": {
+  "card": {
+   "kind": "list",
+   "title": "Limits",
+   "items": [
+    "Agents have to ask: default Rovo doesn't call Plainsight",
+    "Scans take seconds, not zero",
+    "Images and scanned PDFs aren't read",
+    "Plain visible orders aren't flagged yet"
+   ]
+  }
+ },
+ "v1-17": {
+  "card": {
+   "kind": "end",
+   "title": "Plainsight",
+   "lines": [
+    "Because what AI reads should never be a secret.",
+    "Install: link in the description",
+    "3-minute guide: docs/JUDGES.md",
+    "github.com/vivramkrishna/plainsight"
+   ]
+  }
+ }
+}
