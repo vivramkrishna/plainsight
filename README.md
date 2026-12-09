@@ -9,14 +9,17 @@
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
 [![Tests](https://img.shields.io/badge/tests-1163%20passing-36B37E)](#tests)
-[![Demo video](https://img.shields.io/badge/Demo-video%20coming%20soon-lightgrey)](#) <!-- TODO: YouTube URL -->
+[![Demo video](https://img.shields.io/badge/Demo-4%20min%20video-FF0000)](docs/submission/VIDEOS.md) <!-- TODO: point at the YouTube URL after upload -->
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · Devpost: _coming soon_ <!-- TODO -->
 
-[![Watch the demo](docs/evidence/2026-11-27-rovo-chat-hidden-fact-townhall.jpg)](#) <!-- TODO: replace with video thumbnail + YouTube link -->
-_Demo video coming soon._
+[![Watch the 4-minute demo](docs/images/video-thumbnail.jpg)](docs/submission/VIDEOS.md) <!-- TODO: link the thumbnail to the YouTube URL after upload -->
+
+**Watch the 4-minute demo** (YouTube link coming soon). It opens on a real recording of Confluence search obeying a
+line written in a page, then shows the hidden version of the same trick and how Plainsight catches it.
+More videos (judge walkthrough, full feature guide, architecture, the problem without Plainsight): [docs/submission/VIDEOS.md](docs/submission/VIDEOS.md).
 
 > **Permissions decide what Rovo can read. Nothing decides whether what it reads is safe to follow.**
 
@@ -114,10 +117,10 @@ No external hosts. Background scans read as the app; agent checks read as the us
 [![Claude Code MCP](docs/evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg)](docs/evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg)
 
 **6. Byline badge on a flagged page**
-_Screenshot coming soon._ <!-- TODO -->
+[![Byline badge: Needs a look](docs/evidence/2026-12-09-byline-badge-townhall.jpg)](docs/evidence/2026-12-09-byline-badge-townhall.jpg)
 
 **7. Inspect: what humans see vs what AI reads**
-_Screenshot coming soon._ <!-- TODO -->
+[![Inspect hidden content](docs/evidence/2026-12-09-inspect-townhall.jpg)](docs/evidence/2026-12-09-inspect-townhall.jpg)
 
 More dated evidence: [docs/evidence/](docs/evidence/).
 
@@ -164,6 +167,7 @@ src/forge/         triggers, queue workers, policy, actions, store, resolvers
 src/frontend/      UI Kit: byline, Inspect, admin console
 bench/             benchmark corpus and runner
 external/          skill and Claude Code hook for MCP clients
+video/             demo video pipeline: Playwright capture, Kokoro voice, Remotion edit
 docs/              decisions, verify log, threat model, evidence
 ```
 
@@ -221,11 +225,12 @@ npm run deploy:dev       # forge deploy
 - [THREAT-MODEL.md](docs/THREAT-MODEL.md) and [PRIVACY.md](docs/PRIVACY.md)
 - [BENCHMARK.md](docs/BENCHMARK.md) and [FAILURES.md](docs/FAILURES.md)
 - [JUDGES.md](docs/JUDGES.md): five-minute try-it path
+- [submission/VIDEOS.md](docs/submission/VIDEOS.md): the 4-minute submission video and four supporting videos
 - [MANUAL-TESTS.md](docs/MANUAL-TESTS.md): live test checklist
 - Build records (historical, not current state): [HANDOFF.md](docs/HANDOFF.md), [HUMAN-TODO.md](docs/HUMAN-TODO.md), [docs/review/](docs/review/), [docs/superpowers/](docs/superpowers/)
 
 ## What's next
-1. Marketplace listing and demo video
+1. Marketplace listing
 2. Flag contradictions that change numbers or dates without a "change" word
 3. Catch plain formatting orders that steer AI answers without mentioning AI (V-195)
 4. Read text inside images and scanned PDFs

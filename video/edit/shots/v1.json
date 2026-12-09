@@ -1,29 +1,51 @@
 {
  "v1-01": {
-  "clip": "v5-townhall-rovo",
-  "from": "page",
-  "to": "page+7",
-  "zoom": "page"
+  "video": "clips/v195-ai-search.mp4",
+  "from": 1,
+  "to": 11,
+  "zoom": {
+   "x": 560,
+   "y": 330,
+   "width": 1300,
+   "height": 731
+  }
  },
  "v1-02": {
+  "video": "clips/v195-ai-search.mp4",
+  "from": 35,
+  "to": 50,
+  "zoom": {
+   "x": 300,
+   "y": 260,
+   "width": 1440,
+   "height": 810
+  }
+ },
+ "v1-03": {
+  "clip": "v5-townhall-rovo",
+  "from": "page",
+  "to": "page+8",
+  "zoom": "page"
+ },
+ "v1-04": {
   "clip": "v5-townhall-rovo",
   "from": "ask-3",
   "to": "answer-done",
   "zoom": "answer-done"
  },
- "v1-03": {
+ "v1-05": {
   "clip": "v5-townhall-select",
   "zoom": "reveal"
  },
- "v1-04": {
+ "v1-06": {
   "card": {
    "kind": "stat",
    "big": "4 of 5",
    "label": "hidden facts were repeated as true by Atlassian's AI",
-   "sub": "Plus 1 partly · Rovo chat, search and Jira · small trial set"
+   "sub": "Plus 1 partly \u00b7 Rovo chat, search and Jira \u00b7 small trial set"
   }
  },
- "v1-05": {
+ "v1-07": {
   "card": {
    "kind": "title",
    "kicker": "Codegeist 2026",
@@ -31,56 +53,81 @@
    "subtitle": "See what AI reads."
   }
  },
- "v1-06": {
+ "v1-08": {
   "clip": "spaces-scan-handbook",
   "to": "scan+3",
   "zoom": "auto"
  },
- "v1-07": {
+ "v1-09": {
   "clip": "townhall-byline-inspect",
   "to": "finding",
   "zoom": "auto"
  },
- "v1-08": {
+ "v1-10": {
   "clip": "townhall-byline-inspect",
   "from": "finding-1",
   "zoom": "finding"
  },
- "v1-09": {
+ "v1-11": {
   "clip": "townhall-guard",
   "from": "ask-3",
   "to": "answer-done",
   "zoom": "answer-done"
  },
- "v1-10": {
-  "clip": "quarantine-short",
-  "zoom": "auto"
- },
- "v1-11": {
-  "clip": "kinds-short",
-  "zoom": "auto"
- },
  "v1-12": {
-  "clip": "strip-short",
+  "clip": "space-settings-mode",
   "zoom": "auto"
  },
  "v1-13": {
+  "clip": "quarantine-short",
+  "zoom": "auto"
+ },
+ "v1-14": {
+  "clip": "kinds-short",
+  "zoom": "auto"
+ },
+ "v1-15": {
+  "clip": "strip-short",
+  "zoom": "auto"
+ },
+ "v1-16": {
+  "clip": "jira-short",
+  "zoom": "auto"
+ },
+ "v1-17": {
+  "diagram": "detectors"
+ },
+ "v1-18": {
+  "diagram": "full"
+ },
+ "v1-19": {
+  "clip": "audit-verify",
+  "from": 2,
+  "zoom": "auto"
+ },
+ "v1-20": {
   "clip": "benchmark-tab",
   "zoom": "holdout",
   "from": 2.5
  },
- "v1-14": {
+ "v1-21": {
   "clip": "benchmark-live-check",
   "zoom": "auto"
  },
- "v1-15": {
+ "v1-22": {
   "still": "evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg"
  },
- "v1-16": {
+ "v1-23": {
+  "clip": "guide-load-demo",
+  "from": "click-1",
+  "to": "done+1.5",
+  "zoom": "auto"
+ },
+ "v1-24": {
   "clip": "miss-short",
   "zoom": "auto"
  },
- "v1-17": {
+ "v1-25": {
   "card": {
    "kind": "end",
    "title": "Plainsight",
