@@ -66,7 +66,8 @@
  },
  "v1-13": {
   "clip": "benchmark-tab",
-  "zoom": "holdout"
+  "zoom": "holdout",
+  "from": 2.5
  },
  "v1-14": {
   "clip": "benchmark-live-check",
@@ -76,16 +77,8 @@
   "still": "evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg"
  },
  "v1-16": {
-  "card": {
-   "kind": "list",
-   "title": "Limits",
-   "items": [
-    "Agents have to ask: default Rovo doesn't call Plainsight",
-    "Scans take seconds, not zero",
-    "Images and scanned PDFs aren't read",
-    "Plain visible orders aren't flagged yet"
-   ]
-  }
+  "clip": "miss-short",
+  "zoom": "auto"
  },
  "v1-17": {
   "card": {

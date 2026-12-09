@@ -447,6 +447,8 @@ restrict pages in spaces where it has no explicit permission (S3; code falls bac
 - Dev site: https://plainsight-dev.atlassian.net (Confluence + Jira + JSM; Rovo on; org `7704e9e7-0f93-407a-b9a6-a241040986fc`).
   App id `ari:cloud:ecosystem::app/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`; development env installed in Confluence + Jira (2026-11-22).
 
+- **Sibling prompts (9 Dec):** hand-off prompts for Loose Ends and Redline, built from the working rules gathered in this project, are in `~/Work/code/share_prompts/{looseends,redline}-prompt.md`. Both tell those sessions to ask before installing on one-atlas-xqoh while Plainsight is recording, and to copy (not edit) `video/`.
+
 ## Codex lane
 
 _Codex edits only this section._
@@ -467,6 +469,9 @@ _Codex edits only this section._
 - Recommended next action: Claude reviews F1 and the alt-text gap, supplies historical benchmark artifacts and reruns checks locally, then verifies manual tests 49–51 before merge. No push or merge performed.
 
 ## Video work — state at 2026-12-09
+
+- **Renders (9 Dec, 14:52)**: `video/out/v1.mp4` (submission, 2:30, final, sent to the human), `v2.mp4` (3:00), `v4.mp4` (3:16), `v5.mp4` (3:18, search shots start at the overview answer), `v3.mp4` re-rendering (8:44; limits chapter now shows V-202: page order → Plainsight Safe → search obeys → the human's 7 Dec V-195 clip). SRTs and `v3-chapters.txt` in `video/out/`. Render one video at a time with `--concurrency=2 --offthreadvideo-cache-size-in-bytes=2000000000 --media-cache-size-in-bytes=2000000000` (uncapped, Remotion's cache grew to 7 GB). Recorder fix: a late first frame (slow page load) is now held back to t0 so video and event times match (`record/kit.ts`). Known cosmetic: after Rescan now the byline label still says "Not scanned yet" until the page reloads (visible behind the Safe popup in V1/V3).
+- **Next**: human uploads to YouTube + Devpost; make the repo public when the human says (author email is in commit metadata); optional ElevenLabs re-voice if the human creates `~/.config/plainsight-video/elevenlabs.env`.
 
 - **9 Dec, later**: every app scene is recorded (`video/raw/app-run1.log`, `app-run2.log`; failures re-recorded). Jira bug found while recording and fixed (`4b5dd5a`, deployed to production as **2.1.0**, V-201). Partner contacts page is Safe (its attachments are the items), so `kind-partner-contacts` shows the page then the Queue rows. Jira asks a one-time "What kind of work do you do?" survey and a welcome tour on first use; both were answered/dismissed in the browser. `video/edit/splice.py` cuts marked ranges into a shorter clip (V1 uses `kinds-short`, `quarantine-short`, `strip-short`); it seeks one input per range because reusing one input buffered 4K frames and was OOM-killed (exit 137). Do not run voicing, splicing and rendering at the same time on this 14 GB machine. `voice/tts.py` now skips lines whose text is unchanged.
 - **Install link**: Distribution → products Confluence + Jira; the first link said "Invalid link", so "Generate new link" was used (9 Dec). Current link: `video/raw/install-link.txt` (git-ignored). It opens the listing → Get app → site picker (Confluence + Jira ticked) → Install. Not installed on one-atlas-xqoh yet (dev installs live only on plainsight-dev and one-atlas-qjkp).

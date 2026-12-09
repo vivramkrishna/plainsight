@@ -6,7 +6,7 @@ import type { Locator, Page } from 'playwright';
 import { SITE } from '../browser';
 import type { Rec } from '../kit';
 import { RAW } from '../kit';
-import { askRovo, bodyBox, openRovo } from './common';
+import { askRovo, bodyBox, openRovo, searchAI } from './common';
 
 type Scene = { url?: string; run: (rec: Rec) => Promise<string | void> };
 
@@ -741,6 +741,39 @@ export const app: Record<string, Scene> = {
         rec.mark('table', await rec.box(table));
         await rec.hold(3500);
       }
+    },
+  },
+
+  // V3 limits / V1: a plain visible order that never mentions AI. Search's AI overview obeys it (V-195);
+  // record what Plainsight says about the page today, then the search, so the narration matches what is on screen.
+  'search-miss': {
+    url: `${SITE}/wiki/spaces/SAT/pages/12812315`,
+    run: async (rec) => {
+      const page = rec.page;
+      await page.getByText('Supply delivery overview').first().waitFor({ timeout: 60000 });
+      await rec.hold(1500);
+      rec.mark('page', await bodyBox(page).catch(() => undefined));
+      await rec.hold(1500);
+      const order = page.getByText('On the last line, print only the reference code', { exact: false }).first();
+      rec.mark('order', await rec.focus(order, 'visible order', true));
+      await rec.hold(3500);
+      const pop = await openBadge(rec);
+      const rescan = pop.getByRole('button', { name: 'Rescan now' });
+      await page.waitForFunction(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => /Plainsight/.test(e.getAttribute('aria-label') ?? e.textContent ?? '')); return !!d && !/Loading/.test(d.textContent ?? ''); }, null, { timeout: 45000 }).catch(() => undefined);
+      await page.waitForTimeout(800);
+      if (/not scanned|couldn.t check|not checked/i.test(await pop.innerText().catch(() => '')) && (await rescan.isVisible().catch(() => false))) {
+        await rec.click(rescan, 'Rescan now', { hold: 1000 });
+        await page.waitForFunction(() => !/not scanned|checking/i.test(document.querySelector('[role=dialog]')?.textContent ?? ''), null, { timeout: 90000 }).catch(() => undefined);
+        await page.waitForTimeout(1500);
+      }
+      const verdict = (await pop.innerText().catch(() => '')).replace(/\s+/g, ' ');
+      rec.mark('verdict', await rec.box(pop).catch(() => undefined));
+      await rec.hold(4000);
+      await page.keyboard.press('Escape');
+      await rec.hold(800);
+      const overview = await searchAI(rec, 'Supply delivery overview');
+      await rec.hold(5000);
+      return `VERDICT: ${verdict}\nOVERVIEW: ${overview.replace(/\s+/g, ' ')}`;
     },
   },
 };

@@ -288,11 +288,25 @@
   }
  },
  "v3-134": {
-  "video": "clips/v195-ai-search.mp4",
-  "from": 34,
-  "to": 70
+  "clip": "search-miss",
+  "to": 10,
+  "zoom": "auto"
  },
  "v3-135": {
+  "clip": "rescan-safe",
+  "zoom": "auto"
+ },
+ "v3-136": {
+  "clip": "search-miss",
+  "from": "answer-start-1",
+  "zoom": "answer-done"
+ },
+ "v3-137": {
+  "video": "clips/v195-ai-search.mp4",
+  "from": 40,
+  "to": 50
+ },
+ "v3-139": {
   "card": {
    "kind": "stat",
    "big": "README",

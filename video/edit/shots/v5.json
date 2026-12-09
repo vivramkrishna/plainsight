@@ -28,7 +28,8 @@
  },
  "v5-06": {
   "clip": "v5-search-townhall",
-  "zoom": "auto"
+  "from": "answer-start-2",
+  "zoom": "answer-done"
  },
  "v5-07": {
   "clip": "v5-vpn-rovo",
@@ -71,7 +72,8 @@
  },
  "v5-15": {
   "clip": "v5-search-triage",
-  "zoom": "auto"
+  "from": "answer-start-2",
+  "zoom": "answer-done"
  },
  "v5-16": {
   "clip": "v5-partner-page"

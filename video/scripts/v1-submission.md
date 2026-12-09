@@ -26,7 +26,7 @@ Screen keys: `rec:<scene>` = Playwright scene in `video/record/scenes`, `card:<k
 | v1-13 | On a frozen holdout of 149 cases, the rules caught 63 of 63 dangerous cases with no false alarms on 77 benign pages. A keyword filter caught none. | rec:benchmark-tab | We wrote the rules and the cases: treat this as a ceiling | holdout table | 12 |
 | v1-14 | And the live check runs every demo item on your own site. Twenty-one of twenty-one, as expected. | rec:benchmark-live-check | Run live check · your site | result line | 8 |
 | v1-15 | Agents can check first too: Rovo actions, and an MCP tool for clients like Claude Code. Checks run on Atlassian's platform, and the app makes no outside calls. | still:2026-11-29-claude-code-mcp-check-content-safety.jpg | External MCP · recorded 29 Nov 2026 (V-190) | tool result | 10 |
-| v1-16 | There are limits. Agents have to ask, scans take seconds, images aren't read, and plain visible orders aren't flagged yet. | card:limits | Full list in the README | — | 9 |
+| v1-16 | There are limits. A plain, visible order isn't flagged yet: Plainsight rates this page Safe, and search obeys its "print only the reference code". Agents also have to ask, scans take seconds, and images aren't read. | rec:miss-short (Safe verdict, then the search AI overview) | Known limit · visible order rated Safe · full list in the README | overview | 14 |
 | v1-17 | Plainsight. Because what AI reads should never be a secret. Install it from the link below and try the demo space in three minutes. | card:end (install link · repo · 3-minute guide) | — | — | 9 |
 
 Target total ≈ 2:53 of narration plus transitions; trim v1-11 or v1-15 first if over 3:15.
