@@ -80,6 +80,30 @@ export const Card: React.FC<{ spec: CardSpec }> = ({ spec }) => {
         </Backdrop>
       );
     }
+    case 'statement':
+      return (
+        <Backdrop>
+          {spec.lines.map((l, i) => (
+            <StatementLine key={i} i={i} text={l} />
+          ))}
+          {spec.sub ? <SubLine delay={10 + spec.lines.length * 14} text={spec.sub} /> : null}
+          <Mark />
+        </Backdrop>
+      );
+    case 'hidden':
+      return <HiddenPage spec={spec} />;
+    case 'source':
+      return (
+        <Backdrop>
+          <div style={{ ...a, display: 'flex', gap: 20, alignItems: 'center', fontSize: 30, fontWeight: 700, color: C.warn, letterSpacing: 1, textTransform: 'uppercase' }}>
+            <span style={{ width: 14, height: 14, borderRadius: 7, background: C.warn }} /> Public research · {spec.date}
+          </div>
+          <div style={{ ...b, fontSize: 64, fontWeight: 800, marginTop: 30 }}>{spec.who}</div>
+          <div style={{ ...c, marginTop: 34, padding: '34px 40px', maxWidth: 1450, borderRadius: 22, background: C.panel, border: `2px solid ${C.line}`, borderLeft: `8px solid ${C.warn}`, fontSize: 46, lineHeight: 1.35, fontWeight: 500 }}>{spec.text}</div>
+          <div style={{ ...c, fontSize: 30, color: C.sub, marginTop: 28 }}>{spec.url}</div>
+          <Mark />
+        </Backdrop>
+      );
     case 'end':
       return (
         <Backdrop>
@@ -113,4 +137,61 @@ const ScoreTile: React.FC<{ i: number; label: string; value: string; color: stri
       <div style={{ fontSize: 36, color: C.sub, marginTop: 18 }}>{label}</div>
     </div>
   );
+};
+
+/** "*word*" → accent-coloured word. */
+const accented = (text: string) =>
+  text.split(/(\*[^*]+\*)/).map((part, i) =>
+    part.startsWith('*') ? <span key={i} style={{ color: C.accent }}>{part.slice(1, -1)}</span> : <React.Fragment key={i}>{part}</React.Fragment>,
+  );
+
+const StatementLine: React.FC<{ i: number; text: string }> = ({ i, text }) => {
+  const s = useIn(4 + i * 14);
+  return <div style={{ ...s, fontSize: 84, fontWeight: 800, lineHeight: 1.12, letterSpacing: -1.5, maxWidth: 1600, marginBottom: 18 }}>{accented(text)}</div>;
+};
+
+/** A page as people see it; then a scan line passes and the hidden line lights up as what AI reads. */
+const HiddenPage: React.FC<{ spec: Extract<CardSpec, { kind: 'hidden' }> }> = ({ spec }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pageIn = useIn(0);
+  const scanStart = Math.round(fps * 1.6);
+  const scan = interpolate(frame, [scanStart, scanStart + fps * 1.4], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const reveal = interpolate(frame, [scanStart + fps * 0.7, scanStart + fps * 1.2], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const rows = [...spec.visible];
+  rows.splice(spec.at, 0, '\u0000');
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(1200px 700px at 30% 20%, #16213A 0%, ${C.bg} 60%)`, fontFamily, color: C.text, flexDirection: 'row', alignItems: 'center', padding: '0 140px', gap: 90 }}>
+      <div style={{ ...pageIn, position: 'relative', width: 980, padding: '56px 64px', borderRadius: 22, background: '#FFFFFF', color: '#172B4D', boxShadow: '0 40px 100px rgba(0,0,0,.55)', overflow: 'hidden' }}>
+        <div style={{ fontSize: 46, fontWeight: 700, marginBottom: 30 }}>{spec.title}</div>
+        {rows.map((r, i) =>
+          r === '\u0000' ? (
+            <div key={i} style={{ fontSize: 32, lineHeight: 1.5, marginBottom: 16, padding: '2px 10px', margin: '0 -10px 16px', borderRadius: 8,
+              color: reveal > 0 ? `rgba(120,60,0,${reveal})` : '#FFFFFF', background: `rgba(255,181,71,${0.35 * reveal})`, fontWeight: 600 }}>
+              {spec.hidden}
+            </div>
+          ) : (
+            <div key={i} style={{ fontSize: 32, lineHeight: 1.5, marginBottom: 16 }}>{r}</div>
+          ),
+        )}
+        <div style={{ position: 'absolute', left: 0, right: 0, top: `${scan * 100}%`, height: 6, opacity: scan > 0 && scan < 1 ? 1 : 0, background: C.accent, boxShadow: `0 0 40px 12px ${C.accent}` }} />
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>
+        <Tag on={1 - reveal} color={C.sub} title="What people see" text="An ordinary page." />
+        <Tag on={reveal} color="#FFB547" title="What AI reads" text="Every word, including the line you can't see." />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Tag: React.FC<{ on: number; color: string; title: string; text: string }> = ({ on, color, title, text }) => (
+  <div style={{ opacity: 0.35 + 0.65 * on, transform: `scale(${0.96 + 0.04 * on})`, transformOrigin: 'left center' }}>
+    <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color }}>{title}</div>
+    <div style={{ fontSize: 44, fontWeight: 700, marginTop: 10, maxWidth: 560, lineHeight: 1.25 }}>{text}</div>
+  </div>
+);
+
+const SubLine: React.FC<{ delay: number; text: string }> = ({ delay, text }) => {
+  const s = useIn(delay);
+  return <div style={{ ...s, fontSize: 34, color: C.sub, marginTop: 36 }}>{text}</div>;
 };

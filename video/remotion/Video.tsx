@@ -15,7 +15,7 @@ export const VideoFromTimeline: React.FC<{ timeline: Timeline }> = ({ timeline }
     <AbsoluteFill style={{ background: C.bg }}>
       {timeline.scenes.map((s) => (
         <Sequence key={s.id} from={Math.round(s.start * fps)} durationInFrames={Math.round(s.duration * fps)} name={s.id}>
-          <SceneView scene={s} />
+          <SceneView scene={s} framed={!!timeline.framed} />
         </Sequence>
       ))}
     </AbsoluteFill>
@@ -34,11 +34,25 @@ const Picture: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
   return null;
 };
 
-const SceneView: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
+const SceneView: React.FC<{ scene: TimelineScene; framed: boolean }> = ({ scene, framed }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const fade = interpolate(frame, [0, 5], [0.0, 1], { extrapolateRight: 'clamp' });
   const isCard = 'card' in scene.shot;
+  const isRecording = 'clip' in scene.shot || 'video' in scene.shot;
+  if (framed && isRecording) {
+    // The recording sits in a rounded frame on the dark backdrop; the label becomes a headline above it.
+    return (
+      <AbsoluteFill style={{ background: `radial-gradient(1400px 800px at 50% 0%, #1A2640 0%, ${C.bg} 65%)` }}>
+        {scene.label ? <Headline text={scene.label} /> : null}
+        <AbsoluteFill style={{ transform: 'translateY(46px) scale(0.84)', transformOrigin: 'center center', borderRadius: 26, overflow: 'hidden', boxShadow: '0 40px 120px rgba(0,0,0,.6)', border: `2px solid ${C.line}` }}>
+          <Picture scene={scene} />
+        </AbsoluteFill>
+        {scene.audio ? <Audio src={staticFile(scene.audio.file)} /> : null}
+        <Captions scene={scene} t={frame / fps} />
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ opacity: isCard ? fade : 1 }}>
@@ -57,6 +71,20 @@ const Label: React.FC<{ text: string }> = ({ text }) => {
   return (
     <div style={{ position: 'absolute', left: 40, top: 36, opacity: o, maxWidth: 1100, padding: '12px 22px', borderRadius: 12, background: 'rgba(11,15,23,.84)', borderLeft: `6px solid ${C.accent}`, color: C.text, fontFamily, fontSize: 28, fontWeight: 600, lineHeight: 1.3 }}>
       {text}
+    </div>
+  );
+};
+
+const Headline: React.FC<{ text: string }> = ({ text }) => {
+  const frame = useCurrentFrame();
+  const o = interpolate(frame, [2, 12], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const y = interpolate(frame, [2, 12], [10, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 30, height: 70, display: 'flex', justifyContent: 'center', alignItems: 'center', opacity: o, transform: `translateY(${y}px)` }}>
+      <div style={{ color: C.text, fontFamily, fontSize: 38, fontWeight: 700, letterSpacing: -0.3, whiteSpace: 'nowrap' }}>
+        <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 6, background: C.accent, marginRight: 18, verticalAlign: 'middle' }} />
+        {text}
+      </div>
     </div>
   );
 };

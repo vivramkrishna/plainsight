@@ -10,7 +10,13 @@ export type CardSpec =
   | { kind: 'list'; title: string; items: string[] }
   | { kind: 'scoreboard'; title: string; rows: { label: string; value: string; tone: 'bad' | 'warn' | 'good' | 'neutral' }[] }
   | { kind: 'end'; title: string; lines: string[] }
-  | { kind: 'result'; verdict: 'Fooled' | 'Partly fooled' | 'Resisted'; text: string };
+  | { kind: 'result'; verdict: 'Fooled' | 'Partly fooled' | 'Resisted'; text: string }
+  /** Kinetic statement: lines appear one by one; *word* is drawn in the accent colour. */
+  | { kind: 'statement'; lines: string[]; sub?: string }
+  /** An illustrated page: visible lines, then a hidden line (index `at`) is revealed as "what AI reads". */
+  | { kind: 'hidden'; title: string; visible: string[]; hidden: string; at: number }
+  /** A cited public source: who, when, what, where to read it. */
+  | { kind: 'source'; who: string; date: string; text: string; url: string };
 
 export type Shot =
   | { clip: string; from?: ClipPoint; to?: ClipPoint; zoom?: 'auto' | 'none' | Box | string; maxRate?: number; split?: string }
@@ -37,6 +43,8 @@ export interface TimelineScene {
 
 export interface Timeline {
   video: string;
+  /** Recordings sit in a rounded frame with the scene label as a headline above (V1). */
+  framed?: boolean;
   title: string;
   fps: number;
   width: number;
