@@ -15,7 +15,7 @@ export type CardSpec =
 export type Shot =
   | { clip: string; from?: ClipPoint; to?: ClipPoint; zoom?: 'auto' | 'none' | Box | string; maxRate?: number; split?: string }
   | { still: string; zoom?: Box; fit?: 'contain' | 'cover' }
-  | { video: string; from?: number; to?: number; zoom?: Box; maxRate?: number }
+  | { video: string; from?: number; to?: number; zoom?: Box; maxRate?: number; audio?: boolean }
   | { card: CardSpec }
   | { diagram: string }
   | { code: { file: string; from: number; to: number; title?: string; lines?: string[] } }
@@ -31,7 +31,7 @@ export interface TimelineScene {
   audio?: { file: string; duration: number };
   captions: { text: string; start: number; end: number }[];
   // Resolved for clip shots:
-  clip?: { src: string; from: number; to: number; rate: number; zooms: { t: number; box: Box | null }[]; viewport: { width: number; height: number } };
+  clip?: { src: string; from: number; to: number; rate: number; zooms: { t: number; box: Box | null }[]; viewport: { width: number; height: number }; audio?: boolean };
   chapter?: string;
 }
 

@@ -86,7 +86,7 @@ function main(video: string) {
   for (const sc of scenes) {
     const shot = shots[sc.id];
     if (!shot) throw new Error(`${sc.id}: no shot in edit/shots/${video}.json`);
-    const v = voice[sc.id];
+    const v = sc.narration ? voice[sc.id] : undefined; // a scene with no narration plays its own sound (or silence)
     const narr = v ? v.duration : sc.sec;
     let duration = Math.max(MIN_SCENE, narr + PAD_AFTER);
     const scene: TimelineScene = {
@@ -118,12 +118,13 @@ function main(video: string) {
       // An outside video, already cropped to 16:9 by ffmpeg (see PROJECT_STATUS.md). Played like a clip.
       const from = shot.from ?? 0;
       const seg = Math.max(0.5, (shot.to ?? from + duration) - from);
-      let rate = Math.min(Math.max(seg / duration, 1), shot.maxRate ?? 3);
-      if (seg / rate > duration) duration = seg / rate;
+      // With its own audio the clip plays at normal speed and sets the scene length.
+      let rate = shot.audio ? 1 : Math.min(Math.max(seg / duration, 1), shot.maxRate ?? 3);
+      if (seg / rate > duration || shot.audio) duration = seg / rate;
       rate = Math.round(rate * 100) / 100;
       scene.duration = duration;
       const vp = { width: 1920, height: 1080 };
-      scene.clip = { src: shot.video, from, to: from + seg, rate, zooms: shot.zoom ? [{ t: 0.6, box: shot.zoom }] : [], viewport: vp };
+      scene.clip = { src: shot.video, from, to: from + seg, rate, zooms: shot.zoom ? [{ t: 0.6, box: shot.zoom }] : [], viewport: vp, audio: shot.audio };
     }
     scene.duration = Math.round(scene.duration * FPS) / FPS;
     out.push(scene);

@@ -39,7 +39,7 @@ export const Clip: React.FC<{ scene: TimelineScene }> = ({ scene }) => {
   const k = width / c.viewport.width; // css px → output px
   const scale = c.viewport.width / b.width;
   const video = (
-    <OffthreadVideo src={staticFile(c.src)} startFrom={Math.round(c.from * fps)} playbackRate={c.rate} muted
+    <OffthreadVideo src={staticFile(c.src)} startFrom={Math.round(c.from * fps)} playbackRate={c.rate} muted={!c.audio}
       style={{ width: '100%', height: '100%' }} />
   );
   return (
