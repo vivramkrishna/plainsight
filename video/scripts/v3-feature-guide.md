@@ -12,6 +12,7 @@ Columns as in V1.
 |---|---|---|---|---|---|
 | v3-001 | This is the complete guide to Plainsight. Each chapter covers one feature, and the chapters are in the description. | card:title (Plainsight · complete feature guide) | Chapters below | — | 7 |
 | v3-002 | AI assistants answer from your pages. They read text that people can't see: white text, invisible characters, collapsed sections, hidden runs in files. | rec:v5-townhall-select | People see one thing · AI reads another | revealed line | 10 |
+| v3-004 | And it isn't only a lab trick. In August, PromptArmor showed a hidden instruction in an uploaded document making Rovo send Jira and Confluence data to an attacker. | card:source (PromptArmor, 5 Aug 2026) | — | — | 10 |
 | v3-003 | Plainsight finds that text, shows it to you, and acts on it, by space, in one of three modes. It also gives AI agents a safe way to read. | card:pillars (Find · Show · Act · Safe view) | — | — | 10 |
 
 ## Chapter 2 · Hidden text, kind by kind

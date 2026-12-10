@@ -43,7 +43,7 @@ export interface TimelineScene {
 
 export interface Timeline {
   video: string;
-  /** Recordings sit in a rounded frame with the scene label as a headline above (V1). */
+  /** Recordings sit in a rounded frame with the scene label as a headline above (all videos since 10 Dec). */
   framed?: boolean;
   title: string;
   fps: number;

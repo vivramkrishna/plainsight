@@ -130,7 +130,7 @@ function main(video: string) {
     out.push(scene);
     t += scene.duration;
   }
-  const tl: Timeline = { video, title, fps: FPS, width: 1920, height: 1080, duration: t, scenes: out, framed: video === 'v1' };
+  const tl: Timeline = { video, title, fps: FPS, width: 1920, height: 1080, duration: t, scenes: out, framed: true };
   mkdirSync(join(ROOT, 'public/timeline'), { recursive: true });
   writeFileSync(join(ROOT, 'public/timeline', `${video}.json`), JSON.stringify(tl, null, 1));
   mkdirSync(join(ROOT, 'out'), { recursive: true });

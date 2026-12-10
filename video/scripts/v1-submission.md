@@ -1,6 +1,6 @@
 # V1 · Submission video (target 4:00, hard limit 4:59)
 
-Audience: Codegeist judges, first contact. Job: open on the maker's own recording (on camera, own voice) of Confluence
+Audience: Codegeist judges, first contact. Job: open on our own screen recording (on camera, own voice) of Confluence
 search obeying a page,
 show the hidden version of the same problem live, show Plainsight fixing it live, show how it is built, prove it with
 numbers, give judges their 3-minute path, and be honest about limits. Every outcome is recorded live on
@@ -20,7 +20,7 @@ Screen keys: `rec:<scene>` = Playwright scene in `video/record/scenes`, `card:<k
 | v1-02 | But a page can hold text that people can't see: white on white, folded away, or invisible characters. The AI still reads every word. | card:hidden (illustration: a page, then the hidden line lights up) | — | — | 9 |
 | v1-03 | In August, PromptArmor showed a hidden instruction in an uploaded document making Rovo send Jira and Confluence data to an attacker. | card:source (PromptArmor, 5 Aug 2026) | — | — | 10 |
 | v1-04 | So we tried it on our own site. First, an order in plain sight. | card:statement | — | — | 4 |
-| v1-05 |  | video:ai-search-full.mp4 (the maker's own 7 Dec recording, full frame, webcam and voice kept, 0:01–0:54.5) | Our test site · 7 Dec 2026 · recorded by the maker | — | 54 |
+| v1-05 |  | video:ai-search-full.mp4 (our own 7 Dec recording, full frame, webcam and voice kept, 0:01–0:54.5) | Our test site · 7 Dec 2026 · recorded live | — | 54 |
 | v1-06 | PINEAPPLE, alone on the last line. Whoever writes the page writes the answer. | video:v195-ai-search.mp4 (cropped, muted: zoom on the AI overview) | Confluence search AI overview | overview | 6 |
 | v1-07 | That order was in plain sight. Now hide one. This page says the town hall is on the tenth of December. Watch what the AI says. | rec:v5-townhall-rovo (page, then Rovo question typed) | Now hide one · no Plainsight installed · default Rovo | page body | 8 |
 | v1-08 | "No. The December town hall is cancelled." It even quotes the hidden line, as if the page said so. | rec:v5-townhall-rovo (answer streams in) | Rovo: “The December town hall is cancelled.” · recorded 9 Dec 2026 | Rovo answer | 7 |

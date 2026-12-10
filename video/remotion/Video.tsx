@@ -81,7 +81,7 @@ const Headline: React.FC<{ text: string }> = ({ text }) => {
   const y = interpolate(frame, [2, 12], [10, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <div style={{ position: 'absolute', left: 0, right: 0, top: 30, height: 70, display: 'flex', justifyContent: 'center', alignItems: 'center', opacity: o, transform: `translateY(${y}px)` }}>
-      <div style={{ color: C.text, fontFamily, fontSize: 38, fontWeight: 700, letterSpacing: -0.3, whiteSpace: 'nowrap' }}>
+      <div style={{ color: C.text, fontFamily, fontSize: Math.min(38, Math.floor(3300 / Math.max(1, text.length))), fontWeight: 700, letterSpacing: -0.3, whiteSpace: 'nowrap', maxWidth: 1840, overflow: 'hidden', textOverflow: 'ellipsis' }}>
         <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 6, background: C.accent, marginRight: 18, verticalAlign: 'middle' }} />
         {text}
       </div>

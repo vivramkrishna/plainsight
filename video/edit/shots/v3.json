@@ -11,6 +11,15 @@
   "clip": "v5-townhall-select",
   "zoom": "reveal"
  },
+ "v3-004": {
+  "card": {
+   "kind": "source",
+   "who": "PromptArmor",
+   "date": "5 Aug 2026",
+   "text": "A hidden instruction in an uploaded document made Rovo send Jira and Confluence data to an attacker's server.",
+   "url": "promptarmor.com/resources/atlassian-rovo-exfiltrates-data"
+  }
+ },
  "v3-003": {
   "card": {
    "kind": "list",
@@ -205,10 +214,10 @@
  },
  "v3-091": {
   "term": {
-   "title": "external/claude-code/settings.example.json  ·  PreToolUse hook",
+   "title": "external/claude-code/settings.example.json  \u00b7  PreToolUse hook",
    "lines": [
     "matcher:  mcp__atlassian__(getConfluencePage | getJiraIssue |",
-    "           fetch | search | …)",
+    "           fetch | search | \u2026)",
     "decision: deny",
     "reason:   Read Atlassian content through Plainsight:",
     "          call get-safe-content, tell the user the verdict,",
