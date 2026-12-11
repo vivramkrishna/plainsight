@@ -2,11 +2,11 @@ Context only helps if it's safe to act on. Plainsight finds hidden text in the C
 
 # Plainsight — submission draft
 
-Draft only. Verify the opening theme claim against the limitations below before publishing. Install link, agent/MCP live proofs and Marketplace submission details remain pending; the video is rendered (4:43, `video/out/v1.mp4`, see [VIDEOS.md](VIDEOS.md)) and waits for its public YouTube upload; the Atlassian AI result and the benchmark below are recorded evidence (VERIFY-LOG V-174–V-176, docs/BENCHMARK.md).
+Draft only. Verify the opening theme claim against the limitations below before publishing. Install link, agent/MCP live proofs and Marketplace submission details remain pending; the video is public on YouTube (4:43, https://youtu.be/kp0DMqWZqUs, see [VIDEOS.md](VIDEOS.md)); the Atlassian AI result and the benchmark below are recorded evidence (VERIFY-LOG V-174–V-176, docs/BENCHMARK.md).
 
 ## Video
 
-Submission video (public YouTube, 4:43): _URL after upload_. Supporting videos: judge walkthrough, full feature guide, architecture, and the problem without Plainsight ([VIDEOS.md](VIDEOS.md)). Thumbnail: [`docs/images/video-thumbnail.jpg`](../images/video-thumbnail.jpg).
+Submission video (public YouTube, 4:43): https://youtu.be/kp0DMqWZqUs. Supporting videos: judge walkthrough, full feature guide, architecture, and the problem without Plainsight ([VIDEOS.md](VIDEOS.md)). Thumbnail: [`docs/images/video-thumbnail.jpg`](../images/video-thumbnail.jpg).
 
 ## Story
 

@@ -9,15 +9,15 @@
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
 [![Tests](https://img.shields.io/badge/tests-1163%20passing-36B37E)](#tests)
-[![Demo video](https://img.shields.io/badge/Demo-4%3A43%20video-FF0000)](docs/submission/VIDEOS.md) <!-- TODO: point at the YouTube URL after upload -->
+[![Demo video](https://img.shields.io/badge/YouTube-4%3A43%20demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/kp0DMqWZqUs)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · Devpost: _coming soon_ <!-- TODO -->
 
-[![Watch the demo](docs/images/video-thumbnail.jpg)](docs/submission/VIDEOS.md) <!-- TODO: link the thumbnail to the YouTube URL after upload -->
+[![Watch the demo on YouTube](docs/images/video-thumbnail.jpg)](https://youtu.be/kp0DMqWZqUs)
 
-**Watch the demo (4:43)** (YouTube link coming soon). It explains the problem and a real Rovo incident, then our own screen recording of
+**[Watch the demo on YouTube (4:43)](https://youtu.be/kp0DMqWZqUs)**. It explains the problem and a real Rovo incident, then our own screen recording of
 Confluence search obeying a line written in a page, then shows the hidden version of the same trick and how Plainsight catches it.
 More videos (judge walkthrough, full feature guide, architecture, the problem without Plainsight): [docs/submission/VIDEOS.md](docs/submission/VIDEOS.md).
 

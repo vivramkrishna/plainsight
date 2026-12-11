@@ -10,7 +10,7 @@ real answer recorded that day, and older evidence carries its date and VERIFY-LO
 | | |
 |---|---|
 | **V1 · Plainsight submission video** | **4:43** (Codegeist limit: under 5:00) |
-| YouTube | _coming soon_ <!-- TODO: public YouTube URL after upload --> |
+| YouTube | [https://youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs) |
 | Thumbnail | [`docs/images/video-thumbnail.jpg`](../images/video-thumbnail.jpg): background [`docs/images/hero.jpg`](../images/hero.jpg) was generated with ChatGPT (no text or logos in it); the title is set by `video/remotion/Thumbnail.tsx` (copy `docs/images/hero.jpg` to `video/public/hero.jpg`, then `npx remotion still remotion/index.ts Thumbnail out/thumbnail.png`) |
 | Script | [`video/scripts/v1-submission.md`](../../video/scripts/v1-submission.md) |
 | Local file | `video/out/v1.mp4` + `v1.srt` (git-ignored; rebuild with the commands below) |
