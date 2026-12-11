@@ -3,6 +3,7 @@ import { BACKFILL_IDLE_MS, effectiveStatus, nightlySweep, processBackfillJob, st
 import { makeTestDeps, type TestDeps } from './fakes';
 import { toSqlTime } from '../../src/forge/store/sql-util';
 import { ENGINE_VERSION } from '../../src/engine/version';
+import { EDITION } from '../../src/shared/edition';
 
 const NOW = Date.parse('2026-12-03T10:00:00Z');
 const iso = (hoursAgo: number) => new Date(NOW - hoursAgo * 3_600_000).toISOString();
@@ -182,6 +183,20 @@ describe('backfill reaches comments, attachments and Jira work items that existe
     const p = await startBackfill(d, 'admin', ['ENG']);
     expect(p.projects ?? []).toEqual([]);
     expect(d.backfillQueue.jobs.every((j) => j.body.kind !== 'jira-project')).toBe(true);
+  });
+
+  it('the Confluence-only edition never lists or scans Jira', async () => {
+    const d = makeTestDeps();
+    site(d);
+    jira(d);
+    EDITION.jira = false;
+    try {
+      const p = await startBackfill(d, 'admin');
+      expect(p.projects).toEqual([]);
+      expect(d.http.calls.some((c) => c.path.startsWith('/rest/api/3/'))).toBe(false);
+    } finally {
+      EDITION.jira = true;
+    }
   });
 
   it('a site without Jira still scans Confluence', async () => {

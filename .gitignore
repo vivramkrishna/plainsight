@@ -15,3 +15,6 @@ video/node_modules/
 video/raw/
 video/out/
 video/public/
+
+# Marketplace edition build (scripts/edition-confluence.mjs); only its app ID file is committed
+editions/confluence/

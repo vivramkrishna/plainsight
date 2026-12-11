@@ -14,6 +14,7 @@ import { listFindings } from '../store/findings';
 import { ensureSchema } from '../store/migrations';
 import { canRead, needsUserConsent } from '../adapters/confluence';
 import { canReadIssue, ISSUE_KEY } from '../adapters/jira';
+import { EDITION } from '../../shared/edition';
 import { buildScanContext, fetchFor, runScan, siteBaseUrl, withDeadline } from '../scan-service';
 import type { FetchedContent } from '../adapters/confluence';
 
@@ -50,6 +51,15 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'nu
 
 /** Target resolution order (§9.8): contentId → contentUrl → issueKey → the item the user is viewing. */
 export function resolveTarget(input: ActionInput): Target {
+  const t = resolveAny(input);
+  if (EDITION.jira) return t;
+  if (t.ok && t.candidates.some((c) => c.product === 'jira')) return { ok: false, message: CONFLUENCE_ONLY };
+  return t.ok ? t : { ok: false, message: t.message.replace(/ or a Jira work item URL| or work item|, or a Jira key like KAN-12/g, '') };
+}
+
+const CONFLUENCE_ONLY = 'This edition of Plainsight checks Confluence content only, not Jira work items.';
+
+function resolveAny(input: ActionInput): Target {
   const id = str(input.contentId);
   if (id) return /^\d+$/.test(id) ? { ok: true, candidates: confluenceCandidates(id) } : { ok: false, message: `"${id.slice(0, 40)}" is not a Confluence content ID (digits only).` };
   const url = str(input.contentUrl);

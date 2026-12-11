@@ -5,6 +5,7 @@ import { call, isFail } from '../shared/api';
 import { ErrorBox, Loading } from '../shared/components';
 import { errorText, parseList, wholeIn } from '../shared/format';
 import { settingsPatch } from './settings-form';
+import { EDITION } from '../../shared/edition';
 import type { Fail, SettingsView } from '../../forge/resolvers/contract';
 
 type Ev = { target: { value?: unknown } };
@@ -72,11 +73,11 @@ export function SettingsTab() {
         <TextArea id="labels" value={s.benignLabels.join('\n')} onChange={(e: Ev) => set({ benignLabels: parseList(val(e), true) })} />
       </Stack>
       <Stack space="space.100">
-        <Heading size="small">Retention and Jira</Heading>
+        <Heading size="small">{EDITION.jira ? 'Retention and Jira' : 'Retention'}</Heading>
         <Label labelFor="ret">Keep findings and scan history for (days, 7 to 3650)</Label>
         <Textfield id="ret" type="number" value={days} onChange={(e: Ev) => setDays(val(e))} />
-        <Label labelFor="jira">Jira projects to scan (keys, one per line; empty = all)</Label>
-        <TextArea id="jira" value={s.jiraProjects.join('\n')} onChange={(e: Ev) => set({ jiraProjects: parseList(val(e)).map((k) => k.toUpperCase()) })} />
+        {EDITION.jira ? <Label labelFor="jira">Jira projects to scan (keys, one per line; empty = all)</Label> : null}
+        {EDITION.jira ? <TextArea id="jira" value={s.jiraProjects.join('\n')} onChange={(e: Ev) => set({ jiraProjects: parseList(val(e)).map((k) => k.toUpperCase()) })} /> : null}
       </Stack>
       <Inline><Button appearance="primary" onClick={save}>Save settings</Button></Inline>
       {msg ? <SectionMessage appearance={msg.ok ? 'success' : 'error'}><Text>{msg.text}</Text></SectionMessage> : null}

@@ -1,54 +1,105 @@
-# Plainsight listing draft
+# Plainsight on the Atlassian Marketplace
 
-**Listing title:** Plainsight
+**Decision (11 Dec 2026): list a free, Confluence-only edition.** Atlassian lists Confluence + Jira Forge apps as
+paid only, and a listed app can't be shared by install link, which the judges use. So the listed app is a second app
+built from the same code with the Jira parts removed: `node scripts/edition-confluence.mjs` writes it to
+`editions/confluence/` (see the script header). The judges' Confluence + Jira app (`940c6d1a…`) is untouched.
 
-**Tagline:** Find hidden text before AI uses your team's content.
+Images are in [`docs/marketplace/`](../marketplace/), made from the 4K demo recordings by
+`video/remotion/Listing.tsx` (rebuild commands at the end). Every text field below is within Atlassian's limit (checked 11 Dec);
+the number in brackets is the limit.
 
-**Highlights**
+## Listing copy (ready to paste)
 
-- See the verdict on Confluence pages and inspect decoded evidence beside what people can see.
-- Review flagged content with space-specific modes, release controls and an audit trail.
-- Give agents a reusable safety-check skill and MCP tools that read with the requesting user's permissions.
+**App name** (≤ 60): Plainsight
 
-## Description
+**Tagline** (≤ 130): Find hidden text in Confluence before AI assistants read it and repeat it as fact.
 
-Your team's knowledge should help an assistant complete its task. Hidden text can instead try to redirect it. Plainsight checks Confluence pages, comments and supported attachments, plus Jira descriptions and comments, for hidden text, including instructions aimed at AI. In our trials, Rovo resisted hidden instructions but repeated hidden false statements as fact 11 of 11 times across the tested Confluence and Jira surfaces ([V-174/V-175](../VERIFY-LOG.md)); this small trial set is not a general success rate.
+**Highlight 1** · image `shot-1-byline.png`, crop `crop-1-byline-580x330.png`
+- Title (≤ 50): See hidden text on every page
+- Summary (≤ 220): Plainsight checks pages, blog posts, comments and attachments as they change. A label under the title shows the verdict, and one click shows the hidden line word for word.
 
-Inspect shows the location, hiding technique and evidence behind a finding. Administrators choose Observe, Warn or Quarantine, with per-space overrides. In Quarantine mode, D-030 restricts SUSPICIOUS hidden text whoever wrote it; benign hidden text may need human release or a version-specific allowlist entry. Reviewers can confirm a finding, restore saved restrictions or mark the current version safe. These decisions are recorded in an audit log.
+**Highlight 2** · image `shot-2-inspect.png`, crop `crop-2-inspect-580x330.png`
+- Title: What people see vs what AI reads
+- Summary: Inspect shows where the text hides (white text, invisible characters, folded sections, hidden runs in Word files), what readers see, and what an AI assistant reads. Release it, confirm it, or strip it.
 
-Plainsight Guard checks before summarising. Other agents can use check-content-safety, and authenticated MCP clients can request filtered content through get-safe-content. External MCP access requires administrator enablement. The included hook example blocks matched direct reads and asks the client to call Plainsight.
+**Highlight 3** · image `shot-3-modes.png`, crop `crop-3-modes-580x330.png`
+- Title: Observe, Warn or Quarantine, by space
+- Summary: Choose a mode for the site and for each space. Quarantine restricts flagged pages until a reviewer looks. Every release, strip and decision goes in an audit log.
 
-Load the demo space to try harmless examples and ordinary pages that should stay safe. Follow docs/JUDGES.md and record live results using docs/MANUAL-TESTS.md. Benchmark (frozen 149-case holdout, rules only): 63 of 63 dangerous cases caught (95% CI 94–100%), 0 false alarms on 77 benign pages (95% CI 0–4.8%), including 0 of the 16 hard look-alikes (95% CI 0–19.4%); the same team wrote the rules and the cases, so read this as a ceiling. Demo live check: 21 of 21 (18 in Confluence, 3 in Jira), median scan 39–58 ms.
+**More screenshots** (caption ≤ 220 each)
+- `shot-4-guard.png`: Plainsight Guard in Rovo checks a page before it answers, quotes the hidden line, and answers only from what readers can see.
+- `shot-5-overview.png`: The console opens on a three-minute guide. One click loads a demo space of harmless example pages.
+- `shot-6-history.png`: Strip hidden content saves a new page version, so the old one stays in page history.
 
-## Privacy and security summary
+**More details** (≤ 1000):
 
-Background scans read as the app; agent checks read as the requesting user. Results, settings and audit records use installation-scoped Forge storage. Stored finding spans are capped and secret-looking strings are masked. The manifest declares no external egress hosts. Optional candidate-span classification uses Forge-hosted AI with a daily budget and cache; its answers cannot lower a deterministic verdict. See docs/PRIVACY.md for retention and access details, subject to the lead builder's release review.
+> AI assistants such as Rovo answer from your Confluence pages. A page can hold text people can't see, such as white text, invisible characters or a folded section, and the assistant still reads it. In our tests Rovo repeated hidden false facts as true. Plainsight finds that text, shows it beside what readers see, and acts on it by space: Observe records, Warn labels and notifies, Quarantine restricts the page until a reviewer looks. Agents can check first: the Plainsight Guard agent, a reusable Rovo skill, and MCP tools return a verdict and a safe view with hidden text removed. Everything runs on Atlassian's Forge platform. No data leaves Atlassian. An optional check uses Atlassian's own AI model and can only raise a verdict, never lower it. Limits: text in images and scanned PDFs isn't read, and plain visible orders that don't mention AI can pass as Safe.
 
-No scanner guarantees protection. Agents that skip checks rely on content restrictions and labels; edits can be read before scanning finishes. Image text, scanned PDFs, audio and video are unsupported. New phrasings can evade detection, including plain visible formatting orders that don't mention AI ("print only the reference code"), which read like ordinary requests. Quarantine needs permission and failed restrictions need human attention. A Safe result is not permission to follow instructions inside retrieved content.
+**Release summary** (≤ 80): First release: find, inspect and quarantine hidden text in Confluence
 
-## Publishing checklist (researched 11 Dec 2026)
+**Video:** https://youtu.be/kp0DMqWZqUs (the Codegeist demo; it also shows Jira, which this edition doesn't include. Leave the field empty if that seems confusing.)
 
-Sources: Atlassian developer docs [listing Forge apps](https://developer.atlassian.com/platform/marketplace/listing-forge-apps/), [approval guidelines](https://developer.atlassian.com/platform/marketplace/app-approval-guidelines/), [creating a listing](https://developer.atlassian.com/platform/marketplace/creating-a-marketplace-listing/), [distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/), [app compatibility](https://developer.atlassian.com/platform/forge/app-compatibility/), [Runs on Atlassian](https://developer.atlassian.com/platform/marketplace/runs-on-atlassian/). Re-check them before submitting.
+**Links**
+- Documentation: https://github.com/vivramkrishna/plainsight#readme
+- Privacy policy: https://github.com/vivramkrishna/plainsight/blob/main/docs/PRIVACY.md
+- Support: https://github.com/vivramkrishna/plainsight/issues
+- End-user terms: Atlassian's standard customer agreement for Marketplace apps (pick it in the listing form)
 
-**Two rules that shape the plan**
+## Permissions (for the reviewer's scope question)
 
-1. **A listed app can't be shared by install link any more.** Judges install with the link for app `940c6d1a…`, so the Marketplace copy must be a **second app ID** (`forge register` a copy, deploy it to production, set Distribution → Sharing). Codegeist's Marketplace bonus counts "listed or submitted for listing", so the review-ticket link is enough.
-2. **Confluence + Jira apps can only be listed as paid.** An app that works in more than one Atlassian app must declare `app.compatibility` (one required app, the others optional), and "free listings are not supported" for those. Choices: list a **free Confluence-only edition** (drop the Jira modules from the listed copy), or list Confluence + Jira **paid** (licensing on, pricing, bank details). Decision: {{TBD}}.
+No remote hosts: the manifest declares no `permissions.external`, so nothing is sent outside Atlassian.
 
-**Steps**
+| Scopes | Why |
+|---|---|
+| `storage:app` | Settings, scan results, findings and the audit log (Forge SQL and key-value storage) |
+| `read:confluence-content.all`, `read:confluence-content.summary`, `read:page:confluence`, `read:blogpost:confluence`, `read:comment:confluence`, `read:attachment:confluence`, `read:content-details:confluence` | Read pages, blog posts, comments and attachments to scan them |
+| `read:confluence-space.summary`, `read:space:confluence`, `read:space.permission:confluence` | List spaces for per-space modes and the existing-content scan |
+| `read:confluence-content.permission`, `read:content.restriction:confluence` | Show users only what they can already read; save restrictions before Quarantine changes them |
+| `write:content.restriction:confluence` | Quarantine: restrict a flagged page until a reviewer releases it |
+| `read:label:confluence`, `write:label:confluence`, `read:confluence-props` | Label flagged and quarantined pages; read training labels that mark teaching material |
+| `write:comment:confluence` | Warn mode: add a notice comment on a flagged page |
+| `write:page:confluence`, `write:blogpost:confluence`, `write:confluence-content` | Strip hidden content when a user chooses Strip (saved as a new version) |
+| `write:confluence-space`, `delete:page:confluence`, `write:attachment:confluence` | Demo data only: create the demo space and its example attachments, and move the demo pages to the trash on "Remove demo data" |
+| `read:confluence-user` | Show who added a finding and pick reviewers |
 
-1. Partner (vendor) account: marketplace.atlassian.com → Manage vendor account → Create vendor. Name ≤ 40 chars, description ≤ 750, logo 144×144. One contact must be in the Atlassian Developer Community. (HUMAN-TODO H-04)
-2. Name check (H-05): "Plainsight" on the Marketplace and trademark search; names must not include "Atlassian", "plugin", "add-on", "beta" or "app".
-3. Second app ID: register, deploy to production, set Sharing (not "Sharing within organization").
-4. Listing assets: logo 144×144; banner 1120×548; three highlights (title ≤ 50, summary ≤ 220, screenshot 1840×900 plus a 580×330 crop); up to 5 more screenshots with captions ≤ 220; tagline ≤ 130; "more details" ≤ 1000; release summary ≤ 80; optional video (link the YouTube demo).
-5. Links: privacy policy URL (docs/PRIVACY.md on GitHub), support URL (GitHub issues), documentation URL (README or docs/JUDGES.md), end-user terms (Atlassian's standard customer agreement is an option).
-6. Explain every Forge scope and why it's needed (from `manifest.yml` permissions); state no remote hosts (no egress).
-7. Privacy and Security tab: data storage (Forge only), no third-party sharing, data residency, GDPR role.
-8. Submit: accept the Marketplace Partner Agreement, then record the review ticket link here and in DEVPOST.md. Review takes about 5–15 business days; a listing in review isn't public.
-9. Runs on Atlassian badge: automatic for Forge apps with no egress and matching data residency; no application needed.
+## Privacy and security tab (suggested answers)
 
-## Release fields to complete
+- Data storage: only in Forge storage on Atlassian, scoped to the installation. Uninstalling deletes it.
+- Data sent outside Atlassian: none. No third parties.
+- What is stored: verdicts, short flagged spans (capped, secret-looking strings masked), settings and an audit log. Findings follow the retention setting (default 90 days); see [PRIVACY.md](../PRIVACY.md).
+- AI: the optional check uses Forge LLM (Atlassian-hosted), with a daily cap.
+- Data residency: follows Confluence's, because all data is in Forge storage.
 
-Install URL: {{TBD}} · Support URL/contact: {{TBD}} · Privacy policy URL: {{TBD}} · Listing ticket: {{TBD}} · Screenshots/video: {{TBD}} · Pricing/licensing terms: {{TBD}}.
+## Publishing checklist
 
-Draft only: this file does not claim Marketplace submission, approval or a certification. Confirm current listing requirements and privacy wording before publishing.
+Sources (researched 11 Dec 2026; re-check before submitting): [listing Forge apps](https://developer.atlassian.com/platform/marketplace/listing-forge-apps/), [approval guidelines](https://developer.atlassian.com/platform/marketplace/app-approval-guidelines/), [creating a listing](https://developer.atlassian.com/platform/marketplace/creating-a-marketplace-listing/), [distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/), [app compatibility](https://developer.atlassian.com/platform/forge/app-compatibility/), [Runs on Atlassian](https://developer.atlassian.com/platform/marketplace/runs-on-atlassian/).
+
+1. [ ] **Partner (vendor) account** (human): marketplace.atlassian.com → Manage vendor account → Create vendor. Name ≤ 40, description ≤ 750, logo 144×144 (`logo-144.png` works). One contact must be in the Atlassian Developer Community. (HUMAN-TODO H-04)
+2. [ ] **Name check** (human, H-05): search "Plainsight" on the Marketplace and in a trademark search.
+3. [x] **Build the edition**: `node scripts/edition-confluence.mjs` (done; lint clean, typecheck clean).
+4. [ ] **Register it**: `cd editions/confluence && forge register` (name it `Plainsight`). Then rerun the build script once so the new ID is saved to `editions/confluence.app-id`; commit that file.
+5. [ ] **Deploy it**: `cd editions/confluence && forge deploy -e production`, then in the developer console: the new app → Distribution → Edit → **Sharing** (not "within organization"), with Confluence only.
+6. [ ] **Create the listing** (human): Manage partner account → Create listing → pick the new app → paste the copy above, upload the images, add the links.
+7. [ ] **Privacy and Security tab** (human): use the answers above.
+8. [ ] **Submit** (human): accept the Marketplace Partner Agreement. Record the review ticket link below and in DEVPOST.md. Review takes about 5–15 business days; a listing in review isn't public.
+9. Runs on Atlassian badge: applied automatically to Forge apps with no egress; nothing to do.
+
+Review ticket: {{TBD}} · Listing URL: {{TBD}}
+
+## Limits to state honestly
+
+No scanner guarantees protection. Agents that skip checks rely on content restrictions and labels; edits can be read before scanning finishes. Image text, scanned PDFs, audio and video are unsupported. New phrasings can evade detection, including plain visible formatting orders that don't mention AI ("print only the reference code"), which read like ordinary requests. Quarantine needs permission, and failed restrictions need human attention. A Safe result is not permission to follow instructions inside retrieved content.
+
+## Rebuild the images
+
+```bash
+cd video
+npx remotion still remotion/index.ts ListingLogo ../docs/marketplace/logo-144.png --image-format=png
+npx remotion still remotion/index.ts ListingBanner ../docs/marketplace/banner-1120x548.png --image-format=png
+npx remotion still remotion/index.ts ListingShot ../docs/marketplace/shot-1-byline.png --image-format=png --props='{"image":"1-byline"}'
+```
+
+Screenshot sources are crops of 4K frames from `video/public/clips/` (townhall-byline-inspect 9.6 s and 20 s, spaces-tab 16.5 s, townhall-guard 181 s, console-queue 0.5 s, strip-history 37 s) saved to `video/public/listing/`; the 580×330 crops are ffmpeg crops of those.
+
+Draft only: this file does not claim Marketplace submission or approval.

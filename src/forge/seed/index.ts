@@ -18,6 +18,7 @@ import { DEMO_PAGES } from './pages';
 import { uploadAttachments } from '../adapters/confluence-attach';
 import { isForbidden } from '../adapters/http';
 import { seedJira } from './jira';
+import { EDITION } from '../../shared/edition';
 
 export interface SeedState {
   spaceKey: string;
@@ -114,7 +115,7 @@ export async function runSeed(deps: Deps, actor: string, jiraProjectKey?: string
       await progress({ created: state.pages.filter((x) => (x.kind ?? 'page') === 'page').length });
     }
     // Jira is optional (P1): a site without Jira, or without a project, still gets the Confluence demo.
-    try {
+    if (EDITION.jira) try {
       for (const item of await seedJira(deps, jiraProjectKey)) {
         state.pages.push({ title: item.title, contentId: item.ref.id, expected: item.expected, product: 'jira', kind: item.ref.kind as 'jira-description' | 'jira-comment', ...(item.ref.parentId ? { parentId: item.ref.parentId } : {}) });
         if (item.ref.kind === 'jira-description' && !state.issueKeys.includes(item.ref.id)) state.issueKeys.push(item.ref.id);

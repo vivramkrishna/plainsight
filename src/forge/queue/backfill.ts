@@ -6,6 +6,7 @@ import { DAY_MS, utcDay } from '../../shared/time';
 import type { Deps } from '../deps';
 import { listContentChildren, listSpaceContent, listSpaces } from '../adapters/confluence';
 import { listCommentIds, listProjectIssues, listProjectKeys } from '../adapters/jira';
+import { EDITION } from '../../shared/edition';
 import { warnOnly } from '../log';
 import { findSpace } from '../adapters/confluence-write';
 import { listOpenUntouched, listStale } from '../store/content-state';
@@ -64,7 +65,7 @@ const OPEN_RECHECK_MAX = 50;
 export async function startBackfill(deps: Deps, actor: string, spaceKeys?: string[], maxPerSpace = DEFAULT_MAX_PER_SPACE): Promise<BackfillProgress> {
   const spaces = spaceKeys?.length ? spaceKeys : (await listSpaces(deps.asApp.confluence)).map((s) => s.key);
   let projects: string[] = [];
-  if (!spaceKeys?.length) {
+  if (!spaceKeys?.length && EDITION.jira) {
     const chosen = (await loadSettings(deps.kv)).jiraProjects;
     projects = chosen.length ? chosen : ((await listProjectKeys(deps.asApp.jira).catch(warnOnly('backfill: list Jira projects'))) ?? []);
   }
