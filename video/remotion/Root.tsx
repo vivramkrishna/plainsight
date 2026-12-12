@@ -30,6 +30,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Thumbnail" component={Thumbnail} width={1920} height={1080} fps={30} durationInFrames={1} />
     <Composition id="ListingLogo" component={ListingLogo} width={144} height={144} fps={30} durationInFrames={1} />
     <Composition id="ListingBanner" component={ListingBanner} width={1120} height={548} fps={30} durationInFrames={1} />
+    <Composition id="ListingHero" component={ListingBanner} width={960} height={600} fps={30} durationInFrames={1} />
     <Composition id="ListingShot" component={ListingShot} width={1840} height={900} fps={30} durationInFrames={1} defaultProps={{ image: '1-byline' }} />
   </>
 );

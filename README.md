@@ -97,7 +97,7 @@ No external hosts. Background scans read as the app; agent checks read as the us
 |---|---|
 | Agents | `check-content-safety` skill + Plainsight Guard; the skill works on a second, blank agent ([V-172](docs/VERIFY-LOG.md)) |
 | MCP | Four `rovo:mcp` tools, tested live from Claude Code ([V-190–V-192](docs/VERIFY-LOG.md)) |
-| Marketplace | _Listing link coming soon_ <!-- TODO --> |
+| Marketplace | Free Confluence edition submitted 12 Dec 2026, in Atlassian review; listing link after approval <!-- TODO --> |
 
 ## Screenshots
 

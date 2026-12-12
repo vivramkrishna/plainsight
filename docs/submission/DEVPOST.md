@@ -85,7 +85,7 @@ modules:
 
 ## Marketplace bonus draft
 
-Plainsight packages the badge, inspection workflow, review console and agent checks as a Forge app for Confluence and Jira. Listing copy is in MARKETPLACE.md. Submission ticket: {{TBD}}; listing URL: {{TBD}}. The repository manifest app ID is `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`. If the listing requires a separate app ID, record it here with the reason and its relationship to the competition install: {{TBD}}. A second app ID and Marketplace acceptance are not yet evidenced; do not claim either as complete.
+Plainsight packages the badge, inspection workflow, review console and agent checks as a Forge app for Confluence and Jira. Listing copy is in MARKETPLACE.md. The Marketplace listing is a free Confluence-only edition (app ID `4eb482d4-fa24-496a-b9ed-58b6ce0df25b`; a listed app can't also be shared by install link, so judges keep the separate app below). Submitted 12 Dec 2026, review ticket ECOHELP-196691 (in review). Listing URL: {{TBD after approval}}. The repository manifest app ID is `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`. Marketplace acceptance is not yet evidenced; do not claim it as complete.
 
 ## Agents bonus draft
 

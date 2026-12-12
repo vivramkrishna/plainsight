@@ -75,14 +75,16 @@ No remote hosts: the manifest declares no `permissions.external`, so nothing is 
 
 Sources (researched 11 Dec 2026; re-check before submitting): [listing Forge apps](https://developer.atlassian.com/platform/marketplace/listing-forge-apps/), [approval guidelines](https://developer.atlassian.com/platform/marketplace/app-approval-guidelines/), [creating a listing](https://developer.atlassian.com/platform/marketplace/creating-a-marketplace-listing/), [distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/), [app compatibility](https://developer.atlassian.com/platform/forge/app-compatibility/), [Runs on Atlassian](https://developer.atlassian.com/platform/marketplace/runs-on-atlassian/).
 
-1. [ ] **Partner (vendor) account** (human): marketplace.atlassian.com → Manage vendor account → Create vendor. Name ≤ 40, description ≤ 750, logo 144×144 (`logo-144.png` works). One contact must be in the Atlassian Developer Community. (HUMAN-TODO H-04)
+1. [x] **Partner (vendor) account** (12 Dec: "Vivek Ramakrishna") (human): marketplace.atlassian.com → Manage vendor account → Create vendor. Name ≤ 40, description ≤ 750, logo 144×144 (`logo-144.png` works). One contact must be in the Atlassian Developer Community. (HUMAN-TODO H-04)
 2. [ ] **Name check** (human, H-05): search "Plainsight" on the Marketplace and in a trademark search.
 3. [x] **Build the edition**: `node scripts/edition-confluence.mjs` (done; lint clean, typecheck clean).
-4. [ ] **Register it**: `cd editions/confluence && forge register` (name it `Plainsight`). Then rerun the build script once so the new ID is saved to `editions/confluence.app-id`; commit that file.
-5. [ ] **Deploy it**: `cd editions/confluence && forge deploy -e production`, then in the developer console: the new app → Distribution → Edit → **Sharing** (not "within organization"), with Confluence only.
-6. [ ] **Create the listing** (human): Manage partner account → Create listing → pick the new app → paste the copy above, upload the images, add the links.
+4. [x] **Register it** (12 Dec: app ID `4eb482d4-fa24-496a-b9ed-58b6ce0df25b`): `cd editions/confluence && forge register` (name it `Plainsight`). Then rerun the build script once so the new ID is saved to `editions/confluence.app-id`; commit that file.
+5. [x] **Deploy it** (12 Dec: production v2.0.0; Runs on Atlassian eligible) · [x] **Sharing** set (Confluence only): `cd editions/confluence && forge deploy -e production`, then in the developer console: the new app → Distribution → Edit → **Sharing** (not "within organization"), with Confluence only.
+6. [x] **Create the listing** (12 Dec; Hero & highlights, `hero-960x600.png`; repo made public so the doc/privacy/issue links work) (human): Manage partner account → Create listing → pick the new app → paste the copy above, upload the images, add the links.
 7. [ ] **Privacy and Security tab** (human): use the answers above.
-8. [ ] **Submit** (human): accept the Marketplace Partner Agreement. Record the review ticket link below and in DEVPOST.md. Review takes about 5–15 business days; a listing in review isn't public.
+8. [x] **Submit** (12 Dec: review ticket **ECOHELP-196691**, https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691, visible only to the submitter; status Waiting for Customer) (human): accept the Marketplace Partner Agreement. Record the review ticket link below and in DEVPOST.md. Review takes about 5–15 business days; a listing in review isn't public.
+9. [ ] **Ticket's required actions** (human): (a) Partner Verification, linked ticket ECOHELP-196692; (b) Privacy & Security tab on the listing; (c) Security Questionnaire (ticket → Marketplace Security, top right → Forge tab → Submit for Review) — submitted 12 Dec, backed by `SECURITY.md` (GitHub private vulnerability reporting turned on). Then a functionality review of about 10 business days.
+10. [ ] **Publish** (human): release behavior is manual, so click Publish after approval.
 9. Runs on Atlassian badge: applied automatically to Forge apps with no egress; nothing to do.
 
 Review ticket: {{TBD}} · Listing URL: {{TBD}}
@@ -97,6 +99,7 @@ No scanner guarantees protection. Agents that skip checks rely on content restri
 cd video
 npx remotion still remotion/index.ts ListingLogo ../docs/marketplace/logo-144.png --image-format=png
 npx remotion still remotion/index.ts ListingBanner ../docs/marketplace/banner-1120x548.png --image-format=png
+npx remotion still remotion/index.ts ListingHero ../docs/marketplace/hero-960x600.png --image-format=png   # hero image (the form asks for 960×600)
 npx remotion still remotion/index.ts ListingShot ../docs/marketplace/shot-1-byline.png --image-format=png --props='{"image":"1-byline"}'
 ```
 
