@@ -8,7 +8,7 @@
 [![Rovo](https://img.shields.io/badge/Rovo-skill%20%2B%20agent-6554C0)](#try-it)
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
-[![Tests](https://img.shields.io/badge/tests-1163%20passing-36B37E)](#tests)
+[![Tests](https://img.shields.io/badge/tests-1171%20passing-36B37E)](#tests)
 [![Demo video](https://img.shields.io/badge/YouTube-4%3A43%20demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/kp0DMqWZqUs)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-in%20review-0052CC?logo=atlassian&logoColor=white)](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
