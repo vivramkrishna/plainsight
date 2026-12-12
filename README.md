@@ -11,9 +11,12 @@
 [![Tests](https://img.shields.io/badge/tests-1163%20passing-36B37E)](#tests)
 [![Demo video](https://img.shields.io/badge/YouTube-4%3A43%20demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/kp0DMqWZqUs)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
+[![Marketplace](https://img.shields.io/badge/Marketplace-in%20review-0052CC?logo=atlassian&logoColor=white)](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · Devpost: _coming soon_ <!-- TODO -->
+
+**Demo:** [youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs) · **Marketplace submission:** [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (free Confluence edition, in Atlassian review; the ticket is visible only to the submitter)
 
 [![Watch the demo on YouTube](docs/images/video-thumbnail.jpg)](https://youtu.be/kp0DMqWZqUs)
 
@@ -97,7 +100,7 @@ No external hosts. Background scans read as the app; agent checks read as the us
 |---|---|
 | Agents | `check-content-safety` skill + Plainsight Guard; the skill works on a second, blank agent ([V-172](docs/VERIFY-LOG.md)) |
 | MCP | Four `rovo:mcp` tools, tested live from Claude Code ([V-190–V-192](docs/VERIFY-LOG.md)) |
-| Marketplace | Free Confluence edition submitted 12 Dec 2026, in Atlassian review; listing link after approval <!-- TODO --> |
+| Marketplace | Free Confluence edition submitted 12 Dec 2026, review ticket [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (visible only to the submitter); listing link after approval <!-- TODO --> |
 
 ## Screenshots
 
