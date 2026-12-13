@@ -57,7 +57,13 @@ forge, typescript, react, forge-ui-kit, forge-sql, forge-kvs, forge-llm, forge-e
 
 ## About the project
 
-*(Devpost's main story field. Markdown. Images load from the public repo.)*
+*(Devpost's main story field. Markdown. Images load from the public repo; all render in Devpost's preview, the SVG diagram included.)*
+
+![Plainsight: AI reads what you can't see](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/marketplace/banner-1120x548.png)
+
+**Plainsight finds text in Confluence and Jira that people can't see but AI assistants read, shows it beside the page, and quarantines it before Rovo repeats it as fact.**
+
+🎬 [Demo video (4:43)](https://youtu.be/kp0DMqWZqUs) · 🧭 [Judge guide](https://github.com/vivramkrishna/plainsight/blob/main/docs/JUDGES.md) · 💻 [Source code (MIT)](https://github.com/vivramkrishna/plainsight) · 🛒 [Atlassian Marketplace submission](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
 
 ### Inspiration
 
@@ -73,6 +79,8 @@ So we tried it on our own site. A page said the December town hall was on 10 Dec
 
 Plainsight finds text people can't see but AI reads, shows it, and acts on it.
 
+![The verdict label under the page title](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/marketplace/shot-1-byline.png)
+
 - **Scans as you work.** Pages, blog posts, comments, attachments (.docx) and Jira descriptions and comments are scanned seconds after they're saved. An admin can scan everything that already exists with one button.
 - **Shows the verdict where people read.** A label under the page title says Safe, Needs a look, or Hidden instruction. One click shows the hidden line word for word.
 - **Inspect: what people see vs what AI reads.** For each finding: where it is, how it hides (white text, invisible characters, look-alike letters, collapsed sections, encoded text), what a reader sees ("Nothing") and what an AI reads.
@@ -82,11 +90,17 @@ Plainsight finds text people can't see but AI reads, shows it, and acts on it.
 - **Works in Jira too.** A *Content safety* panel on work items, and a JQL field (`plainsightLevel = DANGEROUS`) for filters and Automation.
 - **Easy to try.** The console opens on a three-minute guide. One click loads a demo space of 16 harmless example pages, some hiding instructions or false facts, some tricky but safe. *Run live check* scans every demo item against its expected verdict: 21 of 21 pass (18 without Jira).
 
-![Inspect](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/marketplace/shot-2-inspect.png)
+![Inspect: what people see beside what AI reads](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/marketplace/shot-2-inspect.png)
+
+![Plainsight Guard quotes the hidden line and answers only from what readers see](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/marketplace/shot-4-guard.png)
+
+![Observe, Warn or Quarantine, set per space](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/marketplace/shot-3-modes.png)
 
 ### How we built it
 
 Plainsight is a Forge app. Everything runs on Atlassian: functions, queues, Forge SQL and key-value storage, and the AI model. The manifest declares no external hosts, so no content leaves Atlassian.
+
+![Plainsight architecture](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/architecture.drawio.svg)
 
 1. **Events → queue.** Confluence and Jira triggers fire on create and edit. A short debounce turns a burst of edits into one scan, and the app ignores the edits it makes itself.
 2. **Engine.** A pure TypeScript engine (no Forge imports, tested on its own) turns storage XHTML, Jira's ADF or a Word file into segments that each know where they came from. It builds parallel views of the same content: what a person sees, what a machine reads, and folded and skeleton forms that undo tricks like look-alike letters.
@@ -97,6 +111,16 @@ Plainsight is a Forge app. Everything runs on Atlassian: functions, queues, Forg
 7. **Agents.** Rovo actions read as the requesting user, so an agent never sees more than the person asking. Retrieved text comes back fenced as untrusted data.
 
 1,171 automated tests. A frozen 149-case holdout, rules only: 63 of 63 dangerous cases caught, and 0 false alarms on 77 benign pages, including 16 hard look-alikes like security-training pages and right-to-left text. A naive keyword filter caught none. We wrote both the rules and the cases, so treat this as a ceiling, not a field result.
+
+### Agents and MCP
+
+Plainsight Guard is one agent, but the checks are reusable. We gave a blank Rovo Studio agent only Plainsight's skill, and it caught the hidden instruction, didn't follow it, and summarised the safe content:
+
+![A second, blank Rovo agent using only Plainsight's skill](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/evidence/2026-11-23-second-agent-dangerous.jpg)
+
+The same four tools are exposed through Atlassian's MCP server. Tested live from Claude Code on 29 November: all four tools worked, and a hook example sends Claude Code's direct Confluence reads through Plainsight first.
+
+![Claude Code checks a page through Plainsight's MCP tools](https://raw.githubusercontent.com/vivramkrishna/plainsight/main/docs/evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg)
 
 ### Challenges we ran into
 
@@ -110,7 +134,7 @@ Plainsight is a Forge app. Everything runs on Atlassian: functions, queues, Forg
 - A real, recorded problem: Atlassian's AI repeating hidden facts, captured on video with no Plainsight installed.
 - One engine serving people (label, Inspect, console), admins (modes, quarantine, audit) and agents (Rovo agent, skill, actions, MCP).
 - No data leaves Atlassian, and the app is eligible for Runs on Atlassian.
-- A free Confluence edition submitted to the Atlassian Marketplace.
+- A free Confluence edition submitted to the Atlassian Marketplace ([review ticket ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691); the listing goes live after approval).
 
 ### What we learned
 
@@ -120,7 +144,7 @@ Plainsight is a Forge app. Everything runs on Atlassian: functions, queues, Forg
 
 ### What's next
 
-- The Marketplace listing (in review).
+- The Marketplace listing, now [in review](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691).
 - Catching plain visible formatting orders that shape AI answers without mentioning AI.
 - Text inside images and scanned PDFs.
 - Wider MCP coverage for the hook, so more direct reads route through Plainsight.
@@ -170,6 +194,43 @@ Plainsight is built entirely on **Atlassian Forge** and integrates with **Conflu
 - **Forge platform:** async event queues and consumers, scheduled triggers (nightly sweep, hourly retention), Forge SQL and KVS storage, and the Forge LLM module for the optional AI check. No `permissions.external`: no data leaves Atlassian.
 
 Source and manifest: https://github.com/vivramkrishna/plainsight (MIT).
+
+### Other Additional-info answers (as filled on Devpost, 13 Dec)
+
+- **Project start date:** 21 November 2026 (first commit). **New or existing:** New.
+- **App ID:** `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`
+- **Bonus prize dropdown:** single choice on Devpost; the human picks one.
+- **Best Marketplace published app Bonus Prize URL:** https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691
+- **Left for the human:** submitter type, country, Canada province ("N/A" if not in Canada), organization name ("N/A" if none), the two survey ratings, and the three eligibility checkboxes.
+
+**Why this category:**
+
+Plainsight protects the shared knowledge that business teams run on: HR and expense policies, vendor onboarding checklists, town hall and office notices. These are the Confluence pages Rovo now answers questions from for everyone in the company, and they are exactly where a hidden "cancelled" or a hidden instruction misleads staff without anyone noticing. The people who use Plainsight day to day are space admins and reviewers, not engineers: a label under the page title, per-space modes (Observe, Warn, Quarantine), a review queue and a one-click Strip. Jira is covered too, but the main value is keeping business teams' everyday answers from Rovo trustworthy.
+
+**Experience building with Forge:**
+
+What worked well:
+- Everything we needed runs on Atlassian: async queues, scheduled triggers, Forge SQL, KVS and Forge LLM. That made a "no data leaves Atlassian" design simple, with no external hosts in the manifest and Runs on Atlassian eligibility.
+- One set of actions serves three audiences. The same four action modules became Rovo agent tools, a reusable Rovo skill, and MCP tools through the rovo:mcp module.
+- forge lint and forge deploy caught problems early, including a change that would have cost Runs on Atlassian eligibility.
+
+What we struggled with:
+- A Confluence + Jira app installs as two installations, and a multi-product app declaring app.compatibility can only be listed as paid. To offer it free on the Marketplace we built a separate Confluence-only edition, and a listed app can no longer be shared by install link, so judges use the full app.
+- External MCP needs a site admin to "Enable tools" per app, and client-side tool names change per environment (a _development suffix), which made testing slower.
+- UI Kit keeps apps consistent but limits visual polish, and the function time limit shaped how we batch scans and AI checks.
+- Forge LLM is billed per token, so the AI check needed a daily cap, a cache and to stay optional.
+
+What we would improve:
+- A free Marketplace path for multi-product apps.
+- An easier way to try external MCP on a development site, and more rovo:mcp documentation and examples.
+- Richer UI Kit components for data-heavy admin screens.
+
+**AI tools used:**
+
+- Claude Code: the main coding partner for design, the TypeScript engine, Forge modules, tests (1,171), documentation, and the live MCP tests.
+- OpenAI Codex CLI: parallel volume work on separate branches (test corpus, phrase packs, code walkthroughs and reviews).
+- ElevenLabs and Kokoro TTS: narration for the demo videos (Kokoro for drafts, ElevenLabs for finals).
+- Inside the product: Atlassian's Forge LLM powers Plainsight's optional AI check, and Rovo (chat, Studio agents, search AI overview) was used to test the problem and the Plainsight Guard agent.
 
 ## Bonus prizes
 
