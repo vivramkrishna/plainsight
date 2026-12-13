@@ -53,6 +53,7 @@ forge, typescript, react, forge-ui-kit, forge-sql, forge-kvs, forge-llm, forge-e
 6. `docs/marketplace/shot-3-modes.png` [Observe, Warn or Quarantine, set per space.]
 7. `docs/marketplace/shot-6-history.png` [Strip hidden content saves a new version; the old one stays in history.]
 8. `docs/evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg` [Claude Code checks a page through Plainsight's MCP tools.]
+9. `docs/evidence/2026-12-13-marketplace-review-ticket.png` [Marketplace: the free Confluence edition is in Atlassian's review queue (ticket ECOHELP-196691; name hidden).] Built from two captures of the ticket page (status Waiting for Atlassian), account name and initials greyed out.
 
 ## "Created by" contribution (project page sidebar)
 
@@ -204,7 +205,7 @@ Source and manifest: https://github.com/vivramkrishna/plainsight (MIT).
 
 - **Project start date:** 21 November 2026 (first commit). **New or existing:** New.
 - **App ID:** `940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff`
-- **Bonus prize dropdown:** single choice on Devpost; the human picks one.
+- **Bonus prize dropdown:** single choice on Devpost. The human chose **Best Marketplace published app** (13 Dec); the ticket screenshot is gallery image 9 as proof, since the ticket link opens only for the submitter. Swap in the listing URL if it's approved before 22 Dec.
 - **Best Marketplace published app Bonus Prize URL:** https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691
 - **Left for the human:** submitter type, country, Canada province ("N/A" if not in Canada), organization name ("N/A" if none), the two survey ratings, and the three eligibility checkboxes.
 
