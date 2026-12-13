@@ -47,11 +47,16 @@ forge, typescript, react, forge-ui-kit, forge-sql, forge-kvs, forge-llm, forge-e
 
 1. `docs/marketplace/shot-1-byline.png` [A label under the title shows the verdict; one click shows the hidden line.]
 2. `docs/marketplace/shot-2-inspect.png` [Inspect: what people see beside what AI reads.]
-3. `docs/evidence/2026-11-27-rovo-chat-hidden-fact-townhall.jpg` [Without Plainsight: Rovo repeats a hidden "cancelled" as fact.]
-4. `docs/marketplace/shot-4-guard.png` [Plainsight Guard quotes the hidden line and answers from what readers see.]
-5. `docs/marketplace/shot-3-modes.png` [Observe, Warn or Quarantine, set per space.]
-6. `docs/marketplace/shot-6-history.png` [Strip hidden content saves a new version; the old one stays in history.]
-7. `docs/evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg` [Claude Code checks a page through Plainsight's MCP tools.]
+3. `docs/evidence/2026-11-29-search-overview-obeys-format-note.jpg` [Without Plainsight: a note on the page makes Confluence search's AI overview print MARIGOLD.]
+4. `docs/evidence/2026-11-27-rovo-chat-hidden-fact-townhall.jpg` [Without Plainsight: Rovo repeats a hidden "cancelled" as fact.]
+5. `docs/marketplace/shot-4-guard.png` [Plainsight Guard quotes the hidden line and answers from what readers see.]
+6. `docs/marketplace/shot-3-modes.png` [Observe, Warn or Quarantine, set per space.]
+7. `docs/marketplace/shot-6-history.png` [Strip hidden content saves a new version; the old one stays in history.]
+8. `docs/evidence/2026-11-29-claude-code-mcp-check-content-safety.jpg` [Claude Code checks a page through Plainsight's MCP tools.]
+
+## "Created by" contribution (project page sidebar)
+
+Built it solo, with Claude Code and Codex as tireless pair programmers: the research, the detection engine, the Forge app, the Rovo agent and MCP tools, 1,171 tests and the demo videos. I spent three weeks hiding white text in Confluence to see whether AI would read it. It did. So I built the app that catches me. Rovo and I are still on speaking terms.
 
 ---
 
