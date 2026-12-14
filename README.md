@@ -9,6 +9,7 @@
 [![MCP](https://img.shields.io/badge/MCP-4%20tools-6554C0)](#try-it)
 [![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-36B37E)](#security-and-privacy)
 [![Tests](https://img.shields.io/badge/tests-1171%20passing-36B37E)](#tests)
+[![Install](https://img.shields.io/badge/Install-Confluence%20%2B%20Jira-0052CC?logo=atlassian&logoColor=white)][install-link]
 [![Demo video](https://img.shields.io/badge/YouTube-4%3A43%20demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/kp0DMqWZqUs)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-in%20review-0052CC?logo=atlassian&logoColor=white)](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
@@ -16,7 +17,7 @@
 
 Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · Devpost: _coming soon_ <!-- TODO -->
 
-**Demo:** [youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs) · **Marketplace submission:** [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (free Confluence edition, in Atlassian review; the ticket is visible only to the submitter)
+**Install:** [one-click install link][install-link] (Confluence + Jira, no Marketplace needed) · **Demo:** [youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs) · **Marketplace submission:** [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (free Confluence edition, in Atlassian review; the ticket is visible only to the submitter)
 
 [![Watch the demo on YouTube](docs/images/video-thumbnail.jpg)](https://youtu.be/kp0DMqWZqUs)
 
@@ -144,6 +145,7 @@ user's own name. Page history can restore the old version. It never runs automat
 
 ## Try it
 
+- **Install:** open the [install link][install-link], choose your site and approve the permissions.
 - **Judges:** the five-minute path is in [docs/JUDGES.md](docs/JUDGES.md): install, **Load demo space**, Inspect, Plainsight Guard, Run live check.
 - **Any Rovo agent:** in Rovo Studio, add the skill **check-content-safety**.
 - **MCP clients:** an admin enables external MCP for the app (Atlassian Administration → Connected apps); clients connect to
@@ -241,3 +243,5 @@ npm run deploy:dev       # forge deploy
 
 ## Licence
 MIT; see [LICENSE](LICENSE).
+
+[install-link]: https://developer.atlassian.com/console/install/940c6d1a-28ef-4cbe-a5ff-06603fe6c2ff?signature=AYABeB1%2F2dWPW6PnXPiARITt%2FIwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB3HadLqxYiIMfCGp6%2F%2Fed2QAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKKx6FhSqxOnb9%2FvyAIBEIA7TmEcMs1DoK%2BOZHgr7d7FI4TEU7jODZA6Pr7kDhS34fZ381CYOqTXRC99%2FdFfEtDx6uwjv6uJl7rOvMYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHXU7HytocmvZHYSAM3iovyAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMTy9yY1o%2BKZaDPAfkAgEQgDvXGICy3OVFrwK0rO0HKWz3oUa6N9UUvJXGX%2F3cPRJghRDfU2caMaGTErVizJ1%2F68s%2FnsmLvQMdOUmEOAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEASvhLn2%2Bnl5DuYpevUThhGYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAylHfSADY8ytSxwzHICARCAO1oaluZmS9l2p1X1o9qli5%2FLdMLJIW3PowOeUreqlOslYK8UkB8hNtH79i73LonJeztVXoF%2BYXihE3HRAgAAAAAMAAAQAAAAAAAAAAAAAAAAAJrJAtD%2BSnc6vc9JqEABEbT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLFNfBJgq7kHjLG%2Fgs9MzCcHSH0UZWoovxM%2BB6NxvqZLwQ6zQr486HRPdeIwAhkppDeK7VIKIvW8UcQCiOVwiZPDpY%3D&product=confluence&product=jira
