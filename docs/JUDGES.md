@@ -3,6 +3,8 @@
 Budget about 4 minutes on a ready site; install, consent and queue delays can vary.
 Confluence is required; Rovo is needed for step 4; Jira is optional. Steps 2–5 are the same as the
 **Try Plainsight in 3 minutes** guide at the top of the console's Overview tab, so you can follow either.
+Prefer to watch first? The **[judge walkthrough video (2:56)](https://youtu.be/EMAjv2Pa088)** shows these same six steps on a live site.
+More: [without Plainsight, recorded live](https://youtu.be/d7tf1hVhyf0) · [complete feature guide](https://youtu.be/BlXejjqf09o) · [architecture](https://youtu.be/9axD4-f1dQs) · [all videos](https://www.youtube.com/playlist?list=PLCaIZshfW5yo).
 
 1. **Install (30 s).** Open the [install link][install-link] → choose your site → approve the scopes, including the Forge LLM module for
    the AI check. The manifest's scopes are listed below.

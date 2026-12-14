@@ -23,7 +23,16 @@ Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace
 
 **[Watch the demo on YouTube (4:43)](https://youtu.be/kp0DMqWZqUs)**. It explains the problem and a real Rovo incident, then our own screen recording of
 Confluence search obeying a line written in a page, then shows the hidden version of the same trick and how Plainsight catches it.
-More videos (judge walkthrough, full feature guide, architecture, the problem without Plainsight): [docs/submission/VIDEOS.md](docs/submission/VIDEOS.md).
+More videos ([playlist](https://www.youtube.com/playlist?list=PLCaIZshfW5yo)):
+
+| | Video | For |
+|---|---|---|
+| [<img src="docs/images/videos/v2.jpg" width="240" alt="Judge walkthrough">](https://youtu.be/EMAjv2Pa088) | **[Judge walkthrough (2:56)](https://youtu.be/EMAjv2Pa088)** | Following [JUDGES.md](docs/JUDGES.md) step by step |
+| [<img src="docs/images/videos/v5.jpg" width="240" alt="Without Plainsight">](https://youtu.be/d7tf1hVhyf0) | **[Without Plainsight (3:38)](https://youtu.be/d7tf1hVhyf0)** | "Is this a real problem?" Rovo on hidden text, recorded live |
+| [<img src="docs/images/videos/v3.jpg" width="240" alt="Complete feature guide">](https://youtu.be/BlXejjqf09o) | **[Complete feature guide (8:57)](https://youtu.be/BlXejjqf09o)** | Every feature, one chapter each |
+| [<img src="docs/images/videos/v4.jpg" width="240" alt="Technical architecture">](https://youtu.be/9axD4-f1dQs) | **[Technical architecture (3:16)](https://youtu.be/9axD4-f1dQs)** | From page edit to verdict to safe AI answer |
+
+Details and scripts: [docs/submission/VIDEOS.md](docs/submission/VIDEOS.md).
 
 > **Permissions decide what Rovo can read. Nothing decides whether what it reads is safe to follow.**
 
@@ -230,7 +239,7 @@ npm run deploy:dev       # forge deploy
 - [THREAT-MODEL.md](docs/THREAT-MODEL.md) and [PRIVACY.md](docs/PRIVACY.md)
 - [BENCHMARK.md](docs/BENCHMARK.md) and [FAILURES.md](docs/FAILURES.md)
 - [JUDGES.md](docs/JUDGES.md): five-minute try-it path
-- [submission/VIDEOS.md](docs/submission/VIDEOS.md): the 4:43 submission video and four supporting videos
+- [submission/VIDEOS.md](docs/submission/VIDEOS.md): the 4:43 submission video and four supporting videos ([playlist](https://www.youtube.com/playlist?list=PLCaIZshfW5yo))
 - [MANUAL-TESTS.md](docs/MANUAL-TESTS.md): live test checklist
 - Build records (historical, not current state): [HANDOFF.md](docs/HANDOFF.md), [HUMAN-TODO.md](docs/HUMAN-TODO.md), [docs/review/](docs/review/), [docs/superpowers/](docs/superpowers/)
 

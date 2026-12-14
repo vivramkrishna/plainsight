@@ -9,7 +9,7 @@ What the rules require, and where each is covered:
 |---|---|
 | Forge app integrating an Atlassian product | Confluence + Jira + Rovo, [Built on Forge](#technology-explanation) |
 | Category and bonus prizes | [Additional info](#additional-info) |
-| Public YouTube video under 5 minutes | https://youtu.be/kp0DMqWZqUs (4:43) |
+| Public YouTube video under 5 minutes | https://youtu.be/kp0DMqWZqUs (4:43); supporting videos in the [playlist](https://www.youtube.com/playlist?list=PLCaIZshfW5yo) |
 | Installation link plus all setup steps | [Install link](#installation-link) and [Testing instructions](#testing-instructions) |
 | Text description of features | [About the project](#about-the-project) |
 | How it meets the technology requirement | [Technology explanation](#technology-explanation) |
@@ -42,6 +42,7 @@ forge, typescript, react, forge-ui-kit, forge-sql, forge-kvs, forge-llm, forge-e
 - https://github.com/vivramkrishna/plainsight
 - https://github.com/vivramkrishna/plainsight/blob/main/docs/JUDGES.md
 - https://youtu.be/kp0DMqWZqUs
+- https://www.youtube.com/playlist?list=PLCaIZshfW5yo
 
 ## Image gallery (upload in this order; captions in brackets)
 
@@ -69,7 +70,9 @@ Built it solo, with Claude Code and Codex as tireless pair programmers: the rese
 
 **Plainsight finds text in Confluence and Jira that people can't see but AI assistants read, shows it beside the page, and quarantines it before Rovo repeats it as fact.**
 
-🎬 [Demo video (4:43)](https://youtu.be/kp0DMqWZqUs) · 🧭 [Judge guide](https://github.com/vivramkrishna/plainsight/blob/main/docs/JUDGES.md) · 💻 [Source code (MIT)](https://github.com/vivramkrishna/plainsight) · 🛒 [Atlassian Marketplace submission](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
+🎬 [Demo video (4:43)](https://youtu.be/kp0DMqWZqUs) · ▶️ [Judge walkthrough (2:56)](https://youtu.be/EMAjv2Pa088) · 🧭 [Judge guide](https://github.com/vivramkrishna/plainsight/blob/main/docs/JUDGES.md) · 💻 [Source code (MIT)](https://github.com/vivramkrishna/plainsight) · 🛒 [Atlassian Marketplace submission](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
+
+**More videos:** [Judge walkthrough (2:56)](https://youtu.be/EMAjv2Pa088) · [Without Plainsight, recorded live (3:38)](https://youtu.be/d7tf1hVhyf0) · [Complete feature guide (8:57)](https://youtu.be/BlXejjqf09o) · [Technical architecture (3:16)](https://youtu.be/9axD4-f1dQs) · [All five](https://www.youtube.com/playlist?list=PLCaIZshfW5yo)
 
 ### Inspiration
 
@@ -137,7 +140,7 @@ The same four tools are exposed through Atlassian's MCP server. Tested live from
 
 ### Accomplishments that we're proud of
 
-- A real, recorded problem: Atlassian's AI repeating hidden facts, captured on video with no Plainsight installed.
+- A real, recorded problem: Atlassian's AI repeating hidden facts, captured on video with no Plainsight installed ([watch it](https://youtu.be/d7tf1hVhyf0)).
 - One engine serving people (label, Inspect, console), admins (modes, quarantine, audit) and agents (Rovo agent, skill, actions, MCP).
 - No data leaves Atlassian, and the app is eligible for Runs on Atlassian.
 - A free Confluence edition submitted to the Atlassian Marketplace ([review ticket ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691); the listing goes live after approval).
@@ -179,7 +182,7 @@ https://developer.atlassian.com/console/install/940c6d1a-28ef-4cbe-a5ff-06603fe6
 
 ### Testing instructions
 
-Confluence is required, Rovo is needed for step 4, Jira is optional. About four minutes.
+Confluence is required, Rovo is needed for step 4, Jira is optional. About four minutes. Video of these steps: https://youtu.be/EMAjv2Pa088
 
 1. **Install.** Open the [install link][install-link], choose your site, approve the permissions (including Forge LLM for the optional AI check).
 2. **Load the demo space.** Confluence → ⚙ Settings → Apps → **Plainsight** → Overview → **Load demo space** (about a minute). It creates a space of 16 harmless example pages in Quarantine mode and makes you a reviewer.
@@ -241,7 +244,7 @@ What we would improve:
 
 - Claude Code: the main coding partner for design, the TypeScript engine, Forge modules, tests (1,171), documentation, and the live MCP tests.
 - OpenAI Codex CLI: parallel volume work on separate branches (test corpus, phrase packs, code walkthroughs and reviews).
-- ElevenLabs and Kokoro TTS: narration for the demo videos (Kokoro for drafts, ElevenLabs for finals).
+- ElevenLabs and Kokoro TTS: narration for the demo videos (ElevenLabs for the submission video and the judge walkthrough, Kokoro for the other three).
 - Inside the product: Atlassian's Forge LLM powers Plainsight's optional AI check, and Rovo (chat, Studio agents, search AI overview) was used to test the problem and the Plainsight Guard agent.
 
 ## Bonus prizes

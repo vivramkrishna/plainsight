@@ -38,15 +38,17 @@ keep that line if the video is ever re-cut.
 
 ## Supporting videos
 
+All five are public on YouTube, with English captions, chapters and custom thumbnails, in one playlist:
+**[Plainsight · Codegeist 2026](https://www.youtube.com/playlist?list=PLCaIZshfW5yo)** (order: V1, V2, V5, V3, V4).
+
 | Video | Length | For | Script | YouTube |
 |---|---|---|---|---|
-| V2 · Judge walkthrough | 2:56 | Judges following [JUDGES.md](../JUDGES.md) step by step | [v2-judge-walkthrough.md](../../video/scripts/v2-judge-walkthrough.md) | _coming soon_ |
-| V3 · Complete feature guide | 8:57 | Admins and judges who want every feature; 14 YouTube chapters (`video/out/v3-chapters.txt`) | [v3-feature-guide.md](../../video/scripts/v3-feature-guide.md) | _coming soon_ |
-| V4 · Technical architecture | 3:16 | Technological Implementation: event → engine → verdict → policy → agents | [v4-architecture.md](../../video/scripts/v4-architecture.md) | _coming soon_ |
-| V5 · Without Plainsight | 3:38 | "Is this a real problem?": Rovo chat, search and Jira on hidden text, including the runs where the AI resisted | [v5-without-plainsight.md](../../video/scripts/v5-without-plainsight.md) | _coming soon_ |
+| V2 · Judge walkthrough | 2:56 | Judges following [JUDGES.md](../JUDGES.md) step by step | [v2-judge-walkthrough.md](../../video/scripts/v2-judge-walkthrough.md) | [youtu.be/EMAjv2Pa088](https://youtu.be/EMAjv2Pa088) |
+| V3 · Complete feature guide | 8:57 | Admins and judges who want every feature; 14 YouTube chapters (`video/out/v3-chapters.txt`) | [v3-feature-guide.md](../../video/scripts/v3-feature-guide.md) | [youtu.be/BlXejjqf09o](https://youtu.be/BlXejjqf09o) |
+| V4 · Technical architecture | 3:16 | Technological Implementation: event → engine → verdict → policy → agents | [v4-architecture.md](../../video/scripts/v4-architecture.md) | [youtu.be/9axD4-f1dQs](https://youtu.be/9axD4-f1dQs) |
+| V5 · Without Plainsight | 3:38 | "Is this a real problem?": Rovo chat, search and Jira on hidden text, including the runs where the AI resisted | [v5-without-plainsight.md](../../video/scripts/v5-without-plainsight.md) | [youtu.be/d7tf1hVhyf0](https://youtu.be/d7tf1hVhyf0) |
 
-Upload V1 as **public** (Codegeist rule). Add to its description: "Narration voice: ElevenLabs." and the PromptArmor source link. V2–V5 can be public or unlisted; link them from the Devpost description.
-Upload each video's `.srt` as English captions, and paste `v3-chapters.txt` into V3's description.
+Uploaded 14 Dec 2026 as **Public** with the titles, descriptions (chapters, links, narration credit), tags, settings and thumbnails in [YOUTUBE.md](YOUTUBE.md); each video's `.srt` is its English caption track. V1's description links the other four, the playlist, the judge guide, the repo, the PromptArmor source and the ElevenLabs credit.
 
 ## Rebuild a video
 
