@@ -1,6 +1,8 @@
 # Plainsight: project status
 
-_Last updated: 2026-12-14 by Claude. Single source of truth for resuming work without chat history._
+_Last updated: 2026-12-21 by Claude. Single source of truth for resuming work without chat history._
+
+**21 Dec (Claude, human said Stripe verification is done; checked in the built-in browser):** **ECOHELP-196692 Partner Verification = Verified, resolution Approved** (21 Dec 11:22 portal time: identity and business verification both complete). **ECOHELP-196691** (Marketplace Approval) is still **Waiting for Customer**, and the bot posted on **Sat 19 Dec 02:00**: "This application will be rejected if action is not taken within the next 7 days" → **act by ~26 Dec**. No open Jira forms are shown on that ticket. **AMS-81196** = Pending Scanner Verification since 14 Dec (Atlassian agent comment); **AMS-81197** = Pending Scanner Verification since 16 Dec (agent: scanner rescans within 24 h); neither closed yet. **Next:** post a comment on ECOHELP-196691 saying all 4 required actions are done (Partner Verification approved; P&S tab; Security Questionnaire; scan tickets fixed in domutils 4.1.2, deployed 13 Dec, Marketplace 2.0.0 → Forge 2.2.0+, both Pending Scanner Verification) so the ticket goes back to Atlassian. Draft given to the human in chat; **needs the human's OK before posting**.
 
 **14 Dec, ~16:00 UTC (Claude, human said "Yes, move both"):** AMS-81196 and AMS-81197 moved from To Do to **Atlassian Input Requested** (status menu → "Request Atlassian Input"; no comment added, the 13 Dec fix comment already explains it). Both re-checked after reload. **Next:** wait for Atlassian Security to verify and close them (remediation due 9 Jan 2027); when both are closed and the human has done the Stripe identity check on ECOHELP-196692, Claude drafts the "all 4 required actions done" comment on ECOHELP-196691 for the human's OK.
 
