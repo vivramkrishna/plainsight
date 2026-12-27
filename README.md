@@ -12,12 +12,16 @@
 [![Install](https://img.shields.io/badge/Install-Confluence%20%2B%20Jira-0052CC?logo=atlassian&logoColor=white)][install-link]
 [![Demo video](https://img.shields.io/badge/YouTube-4%3A43%20demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/kp0DMqWZqUs)
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
-[![Marketplace](https://img.shields.io/badge/Marketplace-in%20review-0052CC?logo=atlassian&logoColor=white)](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
+[![Marketplace](https://img.shields.io/badge/Marketplace-submitted%20%C2%B7%20in%20review-0052CC?logo=atlassian&logoColor=white)](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · Devpost: _coming soon_ <!-- TODO -->
 
-**Install:** [one-click install link][install-link] (Confluence + Jira, no Marketplace needed) · **Demo:** [youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs) · **Marketplace submission:** [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (free Confluence edition, in Atlassian review; the ticket is visible only to the submitter)
+**Install:** [one-click install link][install-link] (Confluence + Jira, no Marketplace needed) · **Demo:** [youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs)
+
+> **Submitted to the Atlassian Marketplace.** The free Confluence edition of Plainsight was submitted for listing on **12 Dec 2026** and is in Atlassian's app review.
+> Review ticket: **[ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)** (Marketplace Approval for Plainsight; Atlassian shows the ticket only to the submitter).
+> Partner verification is approved and all required review actions are done. The listing link will go here once the app is approved.
 
 [![Watch the demo on YouTube](docs/images/video-thumbnail.jpg)](https://youtu.be/kp0DMqWZqUs)
 
@@ -110,7 +114,7 @@ No external hosts. Background scans read as the app; agent checks read as the us
 |---|---|
 | Agents | `check-content-safety` skill + Plainsight Guard; the skill works on a second, blank agent ([V-172](docs/VERIFY-LOG.md)) |
 | MCP | Four `rovo:mcp` tools, tested live from Claude Code ([V-190–V-192](docs/VERIFY-LOG.md)) |
-| Marketplace | Free Confluence edition submitted 12 Dec 2026, review ticket [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (visible only to the submitter); listing link after approval <!-- TODO --> |
+| Marketplace | **Submitted for Marketplace listing** on 12 Dec 2026 (free Confluence edition), in Atlassian review; review ticket [ECOHELP-196691](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691) (visible only to the submitter); listing link after approval <!-- TODO --> |
 
 ## Screenshots
 
