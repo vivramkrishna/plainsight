@@ -11,11 +11,11 @@
 [![Tests](https://img.shields.io/badge/tests-1171%20passing-36B37E)](#tests)
 [![Install](https://img.shields.io/badge/Install-Confluence%20%2B%20Jira-0052CC?logo=atlassian&logoColor=white)][install-link]
 [![Demo video](https://img.shields.io/badge/YouTube-4%3A43%20demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/kp0DMqWZqUs)
-[![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](#) <!-- TODO: Devpost URL -->
+[![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-FF5630)](https://devpost.com/software/plainsight-wvbhin)
 [![Marketplace](https://img.shields.io/badge/Marketplace-submitted%20%C2%B7%20in%20review-0052CC?logo=atlassian&logoColor=white)](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-196691)
 [![MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
-Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · Devpost: _coming soon_ <!-- TODO -->
+Codegeist 2026 entry · **Apps for Business Teams** · bonus prizes: Marketplace, Agents, MCP · **Devpost:** [devpost.com/software/plainsight-wvbhin](https://devpost.com/software/plainsight-wvbhin) (submitted)
 
 **Install:** [one-click install link][install-link] (Confluence + Jira, no Marketplace needed) · **Demo:** [youtu.be/kp0DMqWZqUs](https://youtu.be/kp0DMqWZqUs)
 
